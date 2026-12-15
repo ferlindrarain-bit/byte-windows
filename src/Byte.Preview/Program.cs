@@ -1,0 +1,133 @@
+using System;
+using System.IO;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using ByteIsland;
+using ByteIsland.Services;
+
+// Merender setiap keadaan pulau ke PNG, di atas latar contoh.
+var outDir = args.Length > 0 ? args[0] : "previews";
+Directory.CreateDirectory(outDir);
+
+App.PreviewMode = true;
+IslandView.AnimationsEnabled = false;
+EqBars.AnimationsEnabled = false;
+
+AppBuilder.Configure<App>()
+    .UseSkia()
+    .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+    .WithInterFont()
+    .SetupWithoutStarting();
+
+// Lirik contoh untuk lagu demo (teks karangan sendiri), supaya pratinjau tidak butuh internet.
+var demoLines = new (double t, string text)[]
+{
+    (60, "Lampu kapal mulai menyala"), (66, "Angin selatan membawa kabar"), (72, "Ombak kecil memanggil nama"),
+    (78, "Di dermaga aku menunggu"), (84, "Senja turun pelan-pelan"), (90, "Warna jingga di matamu"),
+    (96, "Kita pulang sebelum malam"),
+};
+IslandView.LyricsProvider = m => System.Threading.Tasks.Task.FromResult<Lyrics?>(new Lyrics
+{
+    Synced = Array.ConvertAll(demoLines, l => new LyricLine { Time = TimeSpan.FromSeconds(l.t), Text = l.text }),
+});
+
+void Render(string name, Action<IslandView, DemoSource> setup, double h = 220, bool lyrics = false)
+{
+    Settings.Current.LyricsEnabled = lyrics;
+    var src = new DemoSource();
+    var view = new IslandView { Margin = new Thickness(0, 10, 0, 0) };
+    var bg = new LinearGradientBrush
+    {
+        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+        GradientStops = { new GradientStop(Color.Parse("#5B7FD6"), 0), new GradientStop(Color.Parse("#B98AD9"), 0.55), new GradientStop(Color.Parse("#F2B48C"), 1) },
+    };
+    var clr = Environment.GetEnvironmentVariable("BYTE_PREV_CLEAR");
+    IBrush back = clr == "black" ? Brushes.Black : clr == "white" ? Brushes.White : bg;
+    var win = new Window { Width = 520, Height = h, Background = back, Content = view, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent } };
+    win.Show();
+    view.Attach(src);
+    setup(view, src);
+    Dispatcher.UIThread.RunJobs();
+    System.Threading.Thread.Sleep(80);
+    Dispatcher.UIThread.RunJobs();
+    win.UpdateLayout();
+    Dispatcher.UIThread.RunJobs();
+    setup(view, src); // ulang setelah layout supaya lebar bar benar
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    Dispatcher.UIThread.RunJobs();
+    var frame = win.CaptureRenderedFrame();
+    frame?.Save(Path.Combine(outDir, name + ".png"));
+    win.Close();
+    Console.WriteLine("ok " + name);
+}
+
+Render("1-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); });
+Render("2-ringkas-musik", (v, s) => { s.Start(); });
+Render("3-terbuka-musik", (v, s) => { s.Start(); v.ForceExpanded(true); });
+Render("4-terbuka-jam", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, true, true)); v.ForceExpanded(true); });
+Render("5-volume", (v, s) => { s.RaiseVolume(0.62); });
+Render("6-kecerahan", (v, s) => { s.RaiseBrightness(40); });
+Render("7-mengisi-daya", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaiseBattery(new BatteryInfo(true, 76, true, true)); });
+Render("8-capslock", (v, s) => { s.RaiseCaps(true); });
+Render("9-baterai-lemah", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 25, false, false)); s.RaiseBattery(new BatteryInfo(true, 18, false, false)); });
+Render("10-lagu-baru", (v, s) => { s.Start(); v.PreviewTrack(); });
+Render("11-ringkas-lirik", (v, s) => { s.Start(); }, h: 310, lyrics: true);
+Render("12-terbuka-lirik", (v, s) => { s.Start(); v.ForceExpanded(true); }, h: 310, lyrics: true);
+Render("13-menyingkir", (v, s) => { s.Start(); v.PreviewTopCovered(true); });
+Render("14-mikrofon", (v, s) => { s.Start(); s.RaisePrivacy(new PrivacyInfo(true, "Zoom", false, "")); });
+Render("15-ringkas-tanda", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaisePrivacy(new PrivacyInfo(true, "Zoom", true, "Zoom")); v.PreviewEndPopup(); });
+Render("16-terbuka-timer", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 64, false, false, 8100)); v.StartTimer(25); v.PreviewEndPopup(); v.ForceExpanded(true); });
+Render("17-ringkas-timer", (v, s) => { s.Start(); v.StartTimer(15); v.PreviewEndPopup(); });
+Render("18-internet-putus", (v, s) => { s.RaiseInternet(false); });
+Render("19-sapaan", (v, s) => { v.ShowWelcome(); });
+
+// Jendela Pengaturan, tiap halaman.
+foreach (var page in new[] { "home", "general", "look", "features", "about" })
+{
+    Settings.Current.LyricsEnabled = true;
+    var sw = new SettingsWindow(page) { Width = 800, Height = 560 };
+    sw.Show();
+    for (int i = 0; i < 3; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+    sw.UpdateLayout();
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    Dispatcher.UIThread.RunJobs();
+    sw.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "pengaturan-" + page + ".png"));
+    sw.Close();
+    Console.WriteLine("ok pengaturan-" + page);
+}
+
+// Uji animasi: dari ringkas ke terbuka, ambil beberapa frame di tengah transisi.
+if (args.Length > 1 && args[1] == "--anim")
+{
+    IslandView.AnimationsEnabled = true;
+    Settings.Current.LyricsEnabled = false;
+    var src = new DemoSource();
+    var view = new IslandView { Margin = new Thickness(0, 10, 0, 0) };
+    var win = new Window { Width = 520, Height = 220, Background = Brushes.SlateBlue, Content = view };
+    win.Show();
+    view.Attach(src);
+    src.Start();
+    for (int i = 0; i < 5; i++) { AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+    view.ForceExpanded(true);
+    var widths = new System.Collections.Generic.List<string>();
+    for (int f = 0; f < 50; f++)
+    {
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        widths.Add($"{view.PillRect.Width:0}x{view.PillRect.Height:0}");
+        if (f is 3 or 8 or 14) win.CaptureRenderedFrame()?.Save(Path.Combine(outDir, $"anim-{f:00}.png"));
+    }
+    Console.WriteLine(string.Join(" ", widths));
+    src.RaiseVolume(0.3);
+    view.ForceExpanded(false);
+    for (int f = 0; f < 40; f++) { AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+    Console.WriteLine($"after volume: {view.PillRect.Width:0}x{view.PillRect.Height:0}");
+}
+

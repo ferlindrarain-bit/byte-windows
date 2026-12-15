@@ -1,0 +1,239 @@
+using System;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace ByteIsland;
+
+/// <summary>Batang equalizer kecil yang bergerak saat media diputar.</summary>
+public sealed class EqBars : Control
+{
+    public static bool AnimationsEnabled { get; set; } = true;
+
+    public static readonly StyledProperty<double> BarHeightProperty =
+        AvaloniaProperty.Register<EqBars, double>(nameof(BarHeight), 16);
+    public static readonly StyledProperty<bool> IsPlayingProperty =
+        AvaloniaProperty.Register<EqBars, bool>(nameof(IsPlaying), true);
+    public static readonly StyledProperty<Color> ColorProperty =
+        AvaloniaProperty.Register<EqBars, Color>(nameof(Color), Color.FromRgb(120, 230, 160));
+
+    public double BarHeight { get => GetValue(BarHeightProperty); set => SetValue(BarHeightProperty, value); }
+    public bool IsPlaying { get => GetValue(IsPlayingProperty); set => SetValue(IsPlayingProperty, value); }
+    public Color Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
+
+    private const int Count = 4;
+    private readonly double[] _h = { 0.5, 0.8, 0.4, 0.7 };
+    // Tiap batang punya irama sendiri (gabungan dua gelombang), jadi geraknya mengalir, tidak loncat-loncat.
+    private static readonly double[] W1 = { 7.1, 9.3, 8.2, 10.4 }, W2 = { 13.7, 11.9, 16.3, 14.6 };
+    private static readonly double[] P1 = { 0.0, 1.7, 3.1, 4.4 }, P2 = { 2.2, 0.6, 5.0, 3.6 };
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+    private DispatcherTimer? _timer;
+
+    static EqBars()
+    {
+        AffectsMeasure<EqBars>(BarHeightProperty);
+        AffectsRender<EqBars>(IsPlayingProperty, ColorProperty);
+    }
+
+    protected override Size MeasureOverride(Size availableSize) => new(Count * 3 + (Count - 1) * 2.5, BarHeight);
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (!AnimationsEnabled) return;
+        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Background, (_, _) => Tick());
+        _timer.Start();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _timer?.Stop();
+        _timer = null;
+    }
+
+    // Hemat tenaga: saat tidak terlihat atau diam, periksa jarang-jarang saja.
+    private void SetRate(bool fast)
+    {
+        if (_timer == null) return;
+        var iv = TimeSpan.FromMilliseconds(fast ? 16 : 250);
+        if (_timer.Interval != iv) _timer.Interval = iv;
+    }
+
+    private void Tick()
+    {
+        if (!IsEffectivelyVisible || Opacity <= 0.01) { SetRate(false); return; }
+        // Jangan gambar ulang kalau lapisan induknya transparan.
+        foreach (var a in this.GetVisualAncestors())
+            if (a is Visual v && v.Opacity <= 0.01) { SetRate(false); return; }
+        bool idle = !IsPlaying && Math.Abs(_h[0] - 0.2) < 0.002 && Math.Abs(_h[1] - 0.2) < 0.002
+                    && Math.Abs(_h[2] - 0.2) < 0.002 && Math.Abs(_h[3] - 0.2) < 0.002;
+        SetRate(!idle);
+        if (idle) return;
+        double t = _clock.Elapsed.TotalSeconds;
+        bool changed = false;
+        for (int i = 0; i < Count; i++)
+        {
+            double goal = IsPlaying
+                ? 0.58 + 0.24 * Math.Sin(t * W1[i] + P1[i]) + 0.16 * Math.Sin(t * W2[i] + P2[i])
+                : 0.2;
+            double nh = _h[i] + (goal - _h[i]) * 0.22;
+            if (Math.Abs(nh - _h[i]) > 0.001) { _h[i] = nh; changed = true; }
+        }
+        if (changed) InvalidateVisual();
+    }
+
+    public override void Render(DrawingContext ctx)
+    {
+        var brush = new SolidColorBrush(Color);
+        double h = Bounds.Height, x = 0;
+        for (int i = 0; i < Count; i++)
+        {
+            double f = IsPlaying || AnimationsEnabled ? _h[i] : 0.2;
+            double bh = Math.Max(3, f * h);
+            var r = new Rect(x, (h - bh) / 2, 3, bh);
+            ctx.DrawRectangle(brush, null, new RoundedRect(r, 1.5));
+            x += 5.5;
+        }
+    }
+}
+
+/// <summary>Ikon baterai kecil yang digambar sendiri.</summary>
+public sealed class BatteryGlyph : Control
+{
+    public static readonly StyledProperty<int> PercentProperty =
+        AvaloniaProperty.Register<BatteryGlyph, int>(nameof(Percent), 100);
+    public static readonly StyledProperty<bool> ChargingProperty =
+        AvaloniaProperty.Register<BatteryGlyph, bool>(nameof(Charging));
+    public static readonly StyledProperty<double> ScaleProperty =
+        AvaloniaProperty.Register<BatteryGlyph, double>(nameof(Scale), 1.0);
+
+    public int Percent { get => GetValue(PercentProperty); set => SetValue(PercentProperty, value); }
+    public bool Charging { get => GetValue(ChargingProperty); set => SetValue(ChargingProperty, value); }
+    public double Scale { get => GetValue(ScaleProperty); set => SetValue(ScaleProperty, value); }
+
+    static BatteryGlyph()
+    {
+        AffectsMeasure<BatteryGlyph>(ScaleProperty);
+        AffectsRender<BatteryGlyph>(PercentProperty, ChargingProperty, ScaleProperty);
+    }
+
+    public static readonly Color Green = Color.FromRgb(74, 222, 128);
+    public static readonly Color Red = Color.FromRgb(255, 92, 92);
+
+    protected override Size MeasureOverride(Size availableSize) => new(27 * Scale, 13 * Scale);
+
+    public override void Render(DrawingContext ctx)
+    {
+        double s = Scale;
+        var outline = new Pen(new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), 1.2 * s);
+        var body = new Rect(0.6 * s, 0.6 * s, 23.4 * s, 11.8 * s);
+        ctx.DrawRectangle(null, outline, new RoundedRect(body, 3.4 * s));
+        ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), null,
+            new RoundedRect(new Rect(25 * s, 4.2 * s, 1.8 * s, 4.6 * s), 0.9 * s));
+
+        int p = Math.Clamp(Percent, 0, 100);
+        var color = Charging ? Green : p <= 20 ? Red : Colors.White;
+        double fw = Math.Max(1.5 * s, (body.Width - 3.2 * s) * p / 100.0);
+        ctx.DrawRectangle(new SolidColorBrush(color), null,
+            new RoundedRect(new Rect(body.X + 1.6 * s, body.Y + 1.6 * s, fw, body.Height - 3.2 * s), 2 * s));
+
+        if (Charging)
+        {
+            // Petir kecil di tengah.
+            var g = StreamGeometry.Parse("M13,1 L7,7 H11 L10,12 L16,5.5 H12 Z");
+            using (ctx.PushTransform(Matrix.CreateScale(s, s)))
+            {
+                ctx.DrawGeometry(Brushes.White, new Pen(Brushes.Black, 0.8), g);
+            }
+        }
+    }
+}
+
+/// <summary>Gerakan seperti pegas: sedikit melewati target, lalu kembali.</summary>
+public sealed class SpringEasing : Avalonia.Animation.Easings.Easing
+{
+    public override double Ease(double t)
+    {
+        if (t >= 1) return 1;
+        return 1 - Math.Exp(-8.5 * t) * Math.Cos(10.5 * t);
+    }
+}
+
+/// <summary>
+/// Latar pulau yang digambar sendiri. Ukuran dan sudutnya diubah tiap bingkai tanpa menyusun
+/// ulang tata letak, jadi gerakannya ringan.
+/// </summary>
+public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
+{
+    private Rect _rect;
+    private double _radius;
+    private static readonly IBrush Fill = Brushes.Black;
+    private static readonly IPen Edge = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x16, 255, 255, 255)), 1);
+
+    public Rect PillRect => _rect;
+    public double Radius => _radius;
+
+    public void SetShape(Rect rect, double radius)
+    {
+        if (rect == _rect && radius == _radius) return;
+        _rect = rect;
+        _radius = radius;
+        InvalidateVisual();
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        if (_rect.Width <= 0 || _rect.Height <= 0) return;
+        var rr = new RoundedRect(_rect, _radius);
+        context.DrawRectangle(Fill, null, rr);
+        if (_rect.Height > 10)
+            context.DrawRectangle(null, Edge, new RoundedRect(_rect.Deflate(0.5), Math.Max(0, _radius - 0.5)));
+    }
+
+    public bool HitTest(Point point) => _rect.Contains(point);
+}
+
+/// <summary>Batang kemajuan yang digambar sendiri (tanpa menyusun ulang tata letak saat berubah).</summary>
+public sealed class FillBar : Control, Avalonia.Rendering.ICustomHitTest
+{
+    public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
+
+    private double _value;
+    private IBrush _fill = Brushes.White;
+    private static readonly IBrush Track = new ImmutableSolidColorBrush(Color.FromArgb(0x33, 255, 255, 255));
+
+    public double BarHeight { get; set; } = 6;
+
+    public double Value
+    {
+        get => _value;
+        set { value = Math.Clamp(double.IsNaN(value) ? 0 : value, 0, 1); if (Math.Abs(value - _value) < 0.0002) return; _value = value; InvalidateVisual(); }
+    }
+
+    public IBrush FillBrush
+    {
+        get => _fill;
+        set { if (ReferenceEquals(value, _fill)) return; _fill = value; InvalidateVisual(); }
+    }
+
+    protected override Size MeasureOverride(Size availableSize) => new(0, BarHeight);
+
+    public override void Render(DrawingContext context)
+    {
+        double w = Bounds.Width, h = BarHeight;
+        if (w <= 0) return;
+        var track = new Rect(0, (Bounds.Height - h) / 2, w, h);
+        var rr = new RoundedRect(track, h / 2);
+        context.DrawRectangle(Track, null, rr);
+        if (_value <= 0) return;
+        using (context.PushClip(rr))
+        {
+            double fw = _value * w;
+            context.DrawRectangle(_fill, null, new RoundedRect(new Rect(-h, track.Y, fw + h, h), h / 2));
+        }
+    }
+}

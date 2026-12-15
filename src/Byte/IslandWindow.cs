@@ -1,0 +1,202 @@
+using System;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
+using ByteIsland.Services;
+
+namespace ByteIsland;
+
+/// <summary>Jendela transparan di tengah atas layar yang berisi pulau.</summary>
+public sealed class IslandWindow : Window
+{
+    private const double WinW = 460, WinH = 300;
+    private readonly IslandView _view;
+    private readonly LayoutTransformControl _scaler;
+    private double _scale = 1;
+    private readonly DispatcherTimer _topmostTimer;
+    public IntPtr Handle { get; private set; }
+    public IslandView View => _view;
+
+    public IslandWindow(ISystemSource src)
+    {
+        Title = "Byte";
+        SystemDecorations = SystemDecorations.None;
+        Background = Brushes.Transparent;
+        TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
+        Topmost = true;
+        ShowInTaskbar = false;
+        ShowActivated = false;
+        CanResize = false;
+        _scale = Settings.Current.Scale;
+        Width = WinW * _scale;
+        Height = WinH * _scale;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+
+        _view = new IslandView { Width = WinW, Height = WinH };
+        _scaler = new LayoutTransformControl
+        {
+            Child = _view,
+            LayoutTransform = new ScaleTransform(_scale, _scale),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+        };
+        Content = _scaler;
+        Settings.Changed += () => Dispatcher.UIThread.Post(ApplyLayoutSettings);
+        _view.Attach(src);
+        _view.PillGeometryChanged += () => { if (!_view.IsMoving) UpdateRegion(); };
+        _view.Settled += () => { UpdateRegion(); FineTimer(false); };
+        _view.AnimationStarted += () => FineTimer(true);
+        _view.TargetChanged += OnTargetChanged;
+        _view.CursorInsidePill = CursorInsidePill;
+
+        Opened += (_, _) => { PlaceOnScreen(); ApplyNativeStyle(); UpdateRegion(); };
+        ScalingChanged += (_, _) => { PlaceOnScreen(); UpdateRegion(); };
+        Screens.Changed += (_, _) => PlaceOnScreen();
+
+        _topmostTimer = new DispatcherTimer(TimeSpan.FromSeconds(3), DispatcherPriority.Background, (_, _) => KeepOnTop());
+        _topmostTimer.Start();
+    }
+
+    public void ShowIsland()
+    {
+        Show();
+        ApplyNativeStyle();
+        PlaceOnScreen();
+        UpdateRegion();
+    }
+
+    private double _gap = Settings.Current.TopGap;
+
+    /// <summary>Ukuran dan jarak dari atas diambil dari pengaturan, langsung berlaku.</summary>
+    private void ApplyLayoutSettings()
+    {
+        double sc = Settings.Current.Scale, gap = Settings.Current.TopGap;
+        if (Math.Abs(sc - _scale) < 0.001 && Math.Abs(gap - _gap) < 0.01) return;
+        _scale = sc; _gap = gap;
+        _scaler.LayoutTransform = new ScaleTransform(sc, sc);
+        Width = WinW * sc;
+        Height = WinH * sc;
+        PlaceOnScreen();
+        Dispatcher.UIThread.Post(UpdateRegion, DispatcherPriority.Background);
+    }
+
+    private void PlaceOnScreen()
+    {
+        var screen = Screens.Primary ?? Screens.ScreenFromWindow(this);
+        if (screen == null) return;
+        var b = screen.Bounds;
+        double s = screen.Scaling;
+        Position = new PixelPoint(b.X + (int)Math.Round((b.Width - WinW * _scale * s) / 2), b.Y + (int)Math.Round(_gap * s));
+        int mid = b.X + b.Width / 2, half = (int)Math.Round(175 * s * _scale);
+        _spanL = mid - half; _spanR = mid + half;
+    }
+
+    private void ApplyNativeStyle()
+    {
+#if WINDOWS
+        Handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (Handle == IntPtr.Zero) return;
+        long ex = Native.GetWindowLongPtr(Handle, Native.GWL_EXSTYLE).ToInt64();
+        ex |= Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE | Native.WS_EX_TOPMOST;
+        ex &= ~Native.WS_EX_APPWINDOW;
+        Native.SetWindowLongPtr(Handle, Native.GWL_EXSTYLE, new IntPtr(ex));
+        Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0,
+            Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | Native.SWP_FRAMECHANGED);
+#endif
+    }
+
+    /// <summary>Rentang X layar (piksel) tempat pulau berada, dibaca dari utas lain.</summary>
+    public (int left, int right) ScreenSpan => (_spanL, _spanR);
+    private volatile int _spanL, _spanR;
+
+    private bool? CursorInsidePill(double slackDip)
+    {
+        if (!IsVisible || !CursorPos.TryGet(out var c)) return null;
+        var r = _view.PillRect;
+        if (r.Width <= 0) return null;
+        var tl = _view.PointToScreen(r.TopLeft);
+        double s = RenderScaling * _scale;
+        int w = (int)Math.Ceiling(r.Width * s), h = (int)Math.Ceiling(r.Height * s);
+        int slack = (int)Math.Ceiling(slackDip * s);
+        return c.X >= tl.X - slack && c.X <= tl.X + w + slack && c.Y >= tl.Y - slack && c.Y <= tl.Y + h + slack;
+    }
+
+    private void KeepOnTop()
+    {
+#if WINDOWS
+        // Tidak diatur saat pulau sedang bergerak, supaya tidak ada sentakan.
+        if (Handle != IntPtr.Zero && IsVisible && !_view.IsMoving)
+            Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0,
+                Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+#endif
+    }
+
+#if WINDOWS
+    private (int, int, int, int, int) _lastRegion;
+#endif
+    /// <summary>
+    /// Saat ukuran pulau mulai berubah: pasang area klik sekali untuk gabungan ukuran sekarang dan
+    /// tujuan (plus ruang untuk pantulan kecil). Setelah gerakan berhenti, area dirapikan lagi.
+    /// Area jendela tidak diatur ulang di setiap bingkai, supaya animasinya tidak tersendat.
+    /// </summary>
+    private void OnTargetChanged(double w, double h, double r)
+    {
+#if WINDOWS
+        var cur = _view.PillRect.Size;
+        double uw = (Math.Max(cur.Width, w) * 1.05 + 6) * _scale, uh = (Math.Max(cur.Height, h) * 1.06 + 6) * _scale;
+        // Tanpa menggambar ulang paksa, supaya awal gerakan tidak tersendat.
+        SetRegion((Bounds.Width - uw) / 2, 0, uw, uh, false);
+#endif
+    }
+
+    /// <summary>
+    /// Hanya area pulau yang bisa diklik; di luar itu klik tembus ke jendela di belakangnya.
+    /// </summary>
+    private void UpdateRegion()
+    {
+#if WINDOWS
+        if (Handle == IntPtr.Zero) return;
+        var r = _view.PillRect;
+        if (r.Width <= 0) return;
+        var p = _view.TranslatePoint(r.TopLeft, this);
+        if (p == null) return;
+        var size = r.Size * _scale;
+        SetRegion(p.Value.X - 2, p.Value.Y - 2, size.Width + 4, size.Height + 4);
+#endif
+    }
+
+    // Kotak biasa (bukan sudut bulat): tepi pulau tetap halus karena tidak ikut terpotong.
+    /// <summary>
+    /// Selama pulau bergerak, minta Windows memakai pewaktu yang lebih teliti (1 ms), supaya jarak
+    /// antar bingkai rata dan gerakan tidak patah-patah. Dikembalikan setelah gerakan selesai.
+    /// </summary>
+#if WINDOWS
+    private bool _fineTimer;
+#endif
+    private void FineTimer(bool on)
+    {
+#if WINDOWS
+        if (on == _fineTimer) return;
+        _fineTimer = on;
+        try { if (on) Native.timeBeginPeriod(1); else Native.timeEndPeriod(1); } catch { }
+#endif
+    }
+
+    private void SetRegion(double x, double y, double w, double h, bool redraw = true)
+    {
+#if WINDOWS
+        if (Handle == IntPtr.Zero) return;
+        double s = RenderScaling;
+        int x1 = (int)Math.Floor(x * s);
+        int y1 = (int)Math.Floor(Math.Max(0, y) * s);
+        int x2 = (int)Math.Ceiling((x + w) * s) + 1;
+        int y2 = (int)Math.Ceiling((y + h) * s) + 1;
+        var key = (x1, y1, x2, y2, 0);
+        if (key == _lastRegion) return;
+        _lastRegion = key;
+        var rgn = Native.CreateRectRgn(x1, y1, x2, y2);
+        if (Native.SetWindowRgn(Handle, rgn, redraw) == 0) Native.DeleteObject(rgn);
+#endif
+    }
+}

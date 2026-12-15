@@ -1,0 +1,56 @@
+<p align="center"><img src="docs/img/icon.png" width="96" alt="Ikon Byte"></p>
+
+<h1 align="center">Byte</h1>
+
+<p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, dan timer.<br>
+Pulaunya membesar dengan gerak yang halus saat ada yang perlu kamu lihat, lalu mengecil lagi.</p>
+
+<p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
+
+<p align="center"><img src="docs/img/3-terbuka-musik.png" width="404" alt="Pulau Byte terbuka saat lagu diputar"></p>
+
+## Fitur
+
+| | |
+|---|---|
+| <img src="docs/img/11-ringkas-lirik.png" width="300" alt=""> | **Lagu dan lirik.** Sampul, judul, dan baris lirik yang sedang dinyanyikan. Klik atau seret garis waktu untuk lompat ke bagian lagu. |
+| <img src="docs/img/5-volume.png" width="300" alt=""> | **Volume dan kecerahan.** Bar yang rapi muncul saat kamu mengubahnya. Putar roda mouse di atas pulau untuk mengatur volume. |
+| <img src="docs/img/16-terbuka-timer.png" width="300" alt=""> | **Jam, baterai, dan timer.** Perkiraan sisa baterai dan timer 5, 15, atau 25 menit langsung dari pulau. |
+| <img src="docs/img/7-mengisi-daya.png" width="300" alt=""> | **Pengisi daya.** Tahu saat pengisi daya terpasang, dicabut, atau saat baterai mulai lemah. |
+| <img src="docs/img/14-mikrofon.png" width="300" alt=""> | **Mikrofon dan kamera.** Titik kecil menandai saat mikrofon atau kamera sedang dipakai, lengkap dengan nama aplikasinya. |
+| <img src="docs/img/18-internet-putus.png" width="300" alt=""> | **Internet.** Pemberitahuan singkat saat internet terputus atau tersambung lagi. |
+
+Byte juga menyingkir menjadi garis hitam tipis saat jendela atau tab browser memenuhi bagian atas layar, dan bersembunyi sendiri saat ada aplikasi layar penuh. Tekan **Ctrl + Alt + B** untuk menyembunyikan atau menampilkannya dari mana saja.
+
+Judul lagu, artis, dan lirik pada gambar hanyalah contoh.
+
+## Pengaturan
+
+Klik kanan ikon Byte di dekat jam, lalu pilih **Pengaturan…**. Atur ukuran pulau, jarak dari atas layar, gaya gerak, dan nyalakan atau matikan setiap pemberitahuan. Perubahan langsung terlihat.
+
+<p align="center"><img src="docs/img/pengaturan-home.webp" width="640" alt="Jendela Pengaturan Byte"></p>
+
+## Cara memasang
+
+1. Unduh `Byte-windows-x64.zip` dari halaman [rilis](../../releases/latest).
+2. Buka zip-nya, lalu pindahkan `Byte.exe` ke folder yang tetap, misalnya Dokumen.
+3. Klik dua kali `Byte.exe`. Pulau langsung muncul di tengah atas layar dan menyapamu.
+
+Windows mungkin menampilkan layar "Windows protected your PC" karena Byte belum ditandatangani secara digital. Pilih **More info**, lalu **Run anyway**.
+
+Petunjuk lengkap ada di [PETUNJUK.md](PETUNJUK.md).
+
+## Privasi
+
+Byte tidak mengirim data tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar dari layanan lirik gratis LRCLIB, dengan mengirim judul, artis, album, dan durasi lagu. Lirik bisa dimatikan di Pengaturan.
+
+## Membangun dari kode sumber
+
+Butuh .NET 8 SDK.
+
+```
+cd src/Byte
+dotnet publish -c Release -f net8.0-windows10.0.19041.0 -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+```
+
+Dibuat dengan C#, .NET 8, dan Avalonia UI.

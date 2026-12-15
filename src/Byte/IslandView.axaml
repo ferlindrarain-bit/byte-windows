@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:ByteIsland"
+             x:Class="ByteIsland.IslandView"
+             x:CompileBindings="False"
+             >
+  <UserControl.Resources>
+    <StreamGeometry x:Key="GPlay">M8,5 L19,12 L8,19 Z</StreamGeometry>
+    <StreamGeometry x:Key="GPause">M6.5,5 H10 V19 H6.5 Z M14,5 H17.5 V19 H14 Z</StreamGeometry>
+    <StreamGeometry x:Key="GNext">M4,5.5 L13,12 L4,18.5 Z M13,5.5 L22,12 L13,18.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="GPrev">M20,5.5 L11,12 L20,18.5 Z M11,5.5 L2,12 L11,18.5 Z</StreamGeometry>
+  </UserControl.Resources>
+
+  <Panel x:Name="PillHost">
+    <local:PillSurface x:Name="Surface" />
+    <Panel x:Name="LayerPanel" Margin="0,1,0,0">
+
+        <!-- ============ Menyingkir (garis kecil) ============ -->
+        <Grid x:Name="PeekLayer" VerticalAlignment="Top" Width="96" Height="6" />
+
+        <!-- ============ Ringkas (diam) ============ -->
+        <Grid x:Name="CompactLayer" VerticalAlignment="Top" Width="148" Height="34"
+              ColumnDefinitions="Auto,*,Auto" Margin="0">
+          <Border x:Name="CompactArt" Grid.Column="0" Width="22" Height="22" CornerRadius="6"
+                  ClipToBounds="True" Margin="7,0,0,0" VerticalAlignment="Center" Background="#222">
+            <Image x:Name="CompactArtImage" Stretch="UniformToFill" />
+          </Border>
+          <TextBlock x:Name="CompactClock" Grid.Column="1" Text="14:05" FontSize="13" FontWeight="SemiBold"
+                     VerticalAlignment="Center" HorizontalAlignment="Center" />
+          <TextBlock x:Name="CompactLyric" Grid.Column="1" FontSize="13" FontWeight="SemiBold" IsVisible="False"
+                     Margin="10,0" VerticalAlignment="Center" HorizontalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" MaxLines="1">
+          </TextBlock>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" Margin="0,0,14,0"
+                      VerticalAlignment="Center">
+            <!-- Tanda mikrofon (oranye) dan kamera (hijau) sedang dipakai -->
+            <Ellipse x:Name="MicDot" Width="6" Height="6" Fill="#FF9F0A" IsVisible="False" VerticalAlignment="Center" />
+            <Ellipse x:Name="CamDot" Width="6" Height="6" Fill="#30D158" IsVisible="False" VerticalAlignment="Center" />
+            <local:BatteryGlyph x:Name="CompactBattery" Scale="0.85" VerticalAlignment="Center" />
+            <local:EqBars x:Name="CompactEq" BarHeight="14" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+
+        <!-- ============ Aktivitas singkat (volume, kecerahan, baterai, Caps Lock) ============ -->
+        <Grid x:Name="ActivityLayer" VerticalAlignment="Top" Width="340" Height="42" ColumnDefinitions="Auto,*,Auto">
+          <Viewbox Grid.Column="0" Width="20" Height="20" Margin="18,0,0,0" VerticalAlignment="Center">
+            <Canvas Width="24" Height="24">
+              <Path x:Name="ActIconFill" Fill="White" />
+              <Path x:Name="ActIconStroke" Stroke="White" StrokeThickness="2"
+                    StrokeLineCap="Round" StrokeJoin="Round" />
+            </Canvas>
+          </Viewbox>
+          <local:BatteryGlyph x:Name="ActBattery" Grid.Column="0" Margin="16,0,0,0" Scale="1.1"
+                              VerticalAlignment="Center" />
+          <Panel Grid.Column="1" Margin="14,0">
+            <TextBlock x:Name="ActText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <local:FillBar x:Name="ActBar" BarHeight="6" VerticalAlignment="Center" />
+          </Panel>
+          <TextBlock x:Name="ActValue" Grid.Column="2" Margin="0,0,18,0" FontSize="13" FontWeight="SemiBold"
+                     VerticalAlignment="Center" MinWidth="32" TextAlignment="Right" />
+        </Grid>
+
+        <!-- ============ Lagu baru ============ -->
+        <Grid x:Name="TrackLayer" VerticalAlignment="Top" Width="360" Height="62" ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Width="42" Height="42" CornerRadius="10" ClipToBounds="True"
+                  Margin="12,0,0,0" VerticalAlignment="Center" Background="#222">
+            <Image x:Name="TrackArtImage" Stretch="UniformToFill" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
+            <TextBlock x:Name="TrackTitle" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="TrackArtist" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <local:EqBars x:Name="TrackEq" Grid.Column="2" Margin="0,0,20,0" BarHeight="18" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- ============ Terbuka: media ============ -->
+        <Grid x:Name="MediaLayer" VerticalAlignment="Top" Width="400" Height="172" RowDefinitions="Auto,Auto,Auto,*">
+          <Grid Grid.Row="0" Margin="20,20,20,0" ColumnDefinitions="Auto,*,Auto">
+            <Border x:Name="MediaArtGlow" Width="62" Height="62" CornerRadius="14" Background="#222">
+              <Border CornerRadius="14" ClipToBounds="True">
+                <Image x:Name="MediaArtImage" Stretch="UniformToFill" />
+              </Border>
+            </Border>
+            <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center" Spacing="1">
+              <TextBlock x:Name="MediaApp" Classes="dim" FontSize="11" />
+              <TextBlock x:Name="MediaTitle" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="MediaArtist" Classes="dim" FontSize="13" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" VerticalAlignment="Stretch" Spacing="8">
+              <local:EqBars x:Name="MediaEq" BarHeight="20" HorizontalAlignment="Right" Margin="0,6,2,0" />
+            <Button x:Name="BtnLyrics" Classes="icon" HorizontalAlignment="Right"
+                    Margin="0,0,-6,0" Padding="4" ToolTip.Tip="Lirik">
+              <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24">
+                <Path x:Name="LyricsGlyph" Stroke="White" StrokeThickness="2.2" StrokeLineCap="Round"
+                      Data="M4,6 H20 M4,11 H16 M4,16 H20 M4,21 H11" />
+              </Canvas></Viewbox>
+            </Button>
+            </StackPanel>
+          </Grid>
+          <!-- Lirik -->
+          <Panel x:Name="LyricsPanel" Grid.Row="1" Height="86" Margin="20,12,20,0" IsVisible="False">
+            <StackPanel x:Name="LyricsSynced" VerticalAlignment="Center" Spacing="3">
+              <TextBlock x:Name="LyrPrev" FontSize="12" Opacity="0.4" TextTrimming="CharacterEllipsis" MaxLines="1" />
+              <TextBlock x:Name="LyrCur" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
+                         TextTrimming="CharacterEllipsis">
+              </TextBlock>
+              <TextBlock x:Name="LyrNext" FontSize="13" Opacity="0.5" TextTrimming="CharacterEllipsis" MaxLines="1" />
+            </StackPanel>
+            <ScrollViewer x:Name="LyricsPlainScroll" VerticalScrollBarVisibility="Auto" IsVisible="False">
+              <TextBlock x:Name="LyrPlain" FontSize="13" Opacity="0.85" TextWrapping="Wrap" LineHeight="19" />
+            </ScrollViewer>
+            <TextBlock x:Name="LyrStatus" Classes="dim" FontSize="13" VerticalAlignment="Center"
+                       HorizontalAlignment="Center" IsVisible="False" />
+          </Panel>
+          <Grid x:Name="MediaTimeline" Grid.Row="2" Margin="20,14,20,0" ColumnDefinitions="40,*,40">
+            <TextBlock x:Name="MediaElapsed" Classes="dim" FontSize="11" VerticalAlignment="Center" />
+            <local:FillBar x:Name="MediaBar" Grid.Column="1" BarHeight="5" Height="18" Margin="6,0"
+                           VerticalAlignment="Center" Cursor="Hand" />
+            <TextBlock x:Name="MediaRemaining" Grid.Column="2" Classes="dim" FontSize="11"
+                       VerticalAlignment="Center" HorizontalAlignment="Right" />
+          </Grid>
+          <Grid Grid.Row="3" ColumnDefinitions="*,Auto,*" Margin="0,0,0,4">
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
+                      VerticalAlignment="Center" Spacing="26">
+            <Button x:Name="BtnPrev" Classes="icon" ToolTip.Tip="Sebelumnya">
+              <Viewbox Width="22" Height="22"><Canvas Width="24" Height="24">
+                <Path Classes="glyph" Data="{StaticResource GPrev}" />
+              </Canvas></Viewbox>
+            </Button>
+            <Button x:Name="BtnPlay" Classes="icon" ToolTip.Tip="Putar / jeda">
+              <Viewbox Width="28" Height="28"><Canvas Width="24" Height="24">
+                <Path x:Name="PlayGlyph" Classes="glyph" Data="{StaticResource GPause}" />
+              </Canvas></Viewbox>
+            </Button>
+            <Button x:Name="BtnNext" Classes="icon" ToolTip.Tip="Berikutnya">
+              <Viewbox Width="22" Height="22"><Canvas Width="24" Height="24">
+                <Path Classes="glyph" Data="{StaticResource GNext}" />
+              </Canvas></Viewbox>
+            </Button>
+          </StackPanel>
+          </Grid>
+        </Grid>
+
+        <!-- ============ Terbuka: jam dan baterai ============ -->
+        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="110,*">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
+              <TextBlock x:Name="InfoTime" FontSize="38" FontWeight="SemiBold" LetterSpacing="-0.5" />
+              <TextBlock x:Name="InfoDate" Classes="dim" FontSize="13" />
+            </StackPanel>
+            <StackPanel x:Name="InfoBatteryPanel" Grid.Column="1" Margin="0,0,26,0" VerticalAlignment="Center"
+                        HorizontalAlignment="Right" Spacing="6">
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <TextBlock x:Name="InfoBatteryPct" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <local:BatteryGlyph x:Name="InfoBattery" Scale="1.3" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock x:Name="InfoBatteryText" Classes="dim" FontSize="12" HorizontalAlignment="Right" />
+            </StackPanel>
+            <TextBlock x:Name="InfoHint" Grid.Column="1" Classes="dim" FontSize="12" Margin="0,0,26,0"
+                       VerticalAlignment="Center" TextAlignment="Right" Text="Tidak ada&#x0a;media diputar" />
+          </Grid>
+
+          <!-- Timer -->
+          <Border Grid.Row="1" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" Margin="22,0" />
+          <Grid Grid.Row="1" Margin="22,0,22,4" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                <Path x:Name="TimerGlyph" Stroke="#B3FFFFFF" StrokeThickness="2.2" StrokeLineCap="Round"
+                      Data="M12,8 V13 L15,15 M9.5,2.8 H14.5 M12,21.5 A8.5,8.5 0 1 1 12.01,21.5 Z" />
+              </Canvas></Viewbox>
+              <TextBlock x:Name="TimerLabel" Classes="dim" FontSize="13" Text="Timer" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="TimerLeft" Grid.Column="1" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,0"
+                       Foreground="#FF9F0A" VerticalAlignment="Center" IsVisible="False" />
+            <StackPanel x:Name="TimerChips" Grid.Column="2" Orientation="Horizontal" Spacing="6">
+              <Button x:Name="Timer5" Classes="chip" Content="5 mnt" />
+              <Button x:Name="Timer15" Classes="chip" Content="15 mnt" />
+              <Button x:Name="Timer25" Classes="chip" Content="25 mnt" />
+            </StackPanel>
+            <Button x:Name="TimerCancel" Grid.Column="2" Classes="chip" Content="Batal" IsVisible="False" />
+          </Grid>
+        </Grid>
+
+    </Panel>
+  </Panel>
+</UserControl>

@@ -1,0 +1,79 @@
+using System;
+using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
+
+namespace ByteIsland.Services;
+
+public sealed class MediaInfo
+{
+    public string Title { get; init; } = "";
+    public string Artist { get; init; } = "";
+    public string Album { get; init; } = "";
+    public string AppName { get; init; } = "";
+    public Bitmap? Thumbnail { get; init; }
+    public bool IsPlaying { get; init; }
+    public TimeSpan Position { get; init; }
+    public TimeSpan Duration { get; init; }
+    /// <summary>Waktu saat Position dicatat, untuk menghitung posisi sekarang.</summary>
+    public DateTimeOffset PositionUpdatedAt { get; init; } = DateTimeOffset.Now;
+    public bool CanSkip { get; init; } = true;
+
+    public TimeSpan CurrentPosition
+    {
+        get
+        {
+            var p = Position;
+            if (IsPlaying) p += DateTimeOffset.Now - PositionUpdatedAt;
+            if (Duration > TimeSpan.Zero && p > Duration) p = Duration;
+            return p < TimeSpan.Zero ? TimeSpan.Zero : p;
+        }
+    }
+
+    /// <summary>True kalau ini lagu yang sama (judul dan artis sama).</summary>
+    public bool SameTrack(MediaInfo? other) =>
+        other != null && other.Title == Title && other.Artist == Artist;
+}
+
+/// <summary>SecondsLeft: perkiraan sisa waktu baterai dalam detik, atau -1 kalau tidak diketahui.</summary>
+public readonly record struct BatteryInfo(bool HasBattery, int Percent, bool Charging, bool PluggedIn, int SecondsLeft = -1);
+
+/// <summary>Sumber info sistem: media, volume, kecerahan, baterai, Caps Lock.</summary>
+/// <summary>Apakah mikrofon dan kamera sedang dipakai, dan oleh aplikasi apa.</summary>
+public sealed record PrivacyInfo(bool Mic, string MicApp, bool Camera, string CameraApp)
+{
+    public static readonly PrivacyInfo None = new(false, "", false, "");
+}
+
+public interface ISystemSource : IDisposable
+{
+    /// <summary>Media yang sedang aktif berubah. Null kalau tidak ada media.</summary>
+    event Action<MediaInfo?>? MediaChanged;
+    /// <summary>Volume berubah: level 0..1, dan apakah dibisukan.</summary>
+    event Action<double, bool>? VolumeChanged;
+    /// <summary>Kecerahan layar berubah: 0..100.</summary>
+    event Action<int>? BrightnessChanged;
+    event Action<BatteryInfo>? BatteryChanged;
+    event Action<bool>? CapsLockChanged;
+    /// <summary>Ada aplikasi layar penuh di layar utama (true) atau tidak (false).</summary>
+    event Action<bool>? FullscreenChanged;
+    /// <summary>
+    /// Jendela aktif menutupi bagian atas layar di bawah pulau (misalnya browser penuh dengan banyak tab).
+    /// </summary>
+    event Action<bool>? TopCoveredChanged;
+    /// <summary>Mikrofon atau kamera mulai/berhenti dipakai. Nama aplikasi bisa kosong.</summary>
+    event Action<PrivacyInfo>? PrivacyChanged;
+    /// <summary>Komputer tersambung ke internet (true) atau terputus (false).</summary>
+    event Action<bool>? InternetChanged;
+
+    MediaInfo? CurrentMedia { get; }
+    BatteryInfo Battery { get; }
+
+    void Start();
+    Task PlayPauseAsync();
+    Task NextAsync();
+    Task PreviousAsync();
+    /// <summary>Lompat ke posisi tertentu di lagu yang sedang diputar.</summary>
+    Task SeekAsync(TimeSpan position);
+    /// <summary>Naikkan atau turunkan volume (misalnya +0,04 = 4%).</summary>
+    void ChangeVolume(double delta);
+}

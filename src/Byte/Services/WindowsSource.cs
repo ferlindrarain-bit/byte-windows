@@ -1,0 +1,466 @@
+#if WINDOWS
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Management;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Windows.Media.Control;
+
+namespace ByteIsland.Services;
+
+/// <summary>Membaca info sistem Windows yang asli.</summary>
+public sealed class WindowsSource : ISystemSource
+{
+    public event Action<MediaInfo?>? MediaChanged;
+    public event Action<double, bool>? VolumeChanged;
+    public event Action<int>? BrightnessChanged;
+    public event Action<BatteryInfo>? BatteryChanged;
+    public event Action<bool>? CapsLockChanged;
+    public event Action<bool>? FullscreenChanged;
+    public event Action<bool>? TopCoveredChanged;
+    public event Action<PrivacyInfo>? PrivacyChanged;
+    public event Action<bool>? InternetChanged;
+    private bool? _internet;
+    private int _internetFlips;
+    private INetworkListManager? _nlm;
+    private PrivacyInfo _privacy = PrivacyInfo.None;
+
+    public MediaInfo? CurrentMedia { get; private set; }
+    public BatteryInfo Battery { get; private set; }
+
+    /// <summary>Handle jendela Byte sendiri, supaya tidak dianggap aplikasi layar penuh.</summary>
+    public IntPtr OwnWindow { get; set; }
+
+    private readonly CancellationTokenSource _cts = new();
+    private GlobalSystemMediaTransportControlsSessionManager? _manager;
+    private GlobalSystemMediaTransportControlsSession? _session;
+    private CancellationTokenSource? _refreshDebounce;
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private ManagementEventWatcher? _brightnessWatcher;
+    private DispatcherTimer? _capsTimer;
+    private bool? _caps;
+    private bool _fullscreen, _topCovered;
+
+    /// <summary>Kotak pulau di layar (piksel fisik), diisi jendela. Dipakai untuk cek tumpang tindih.</summary>
+    public Func<(int left, int right)>? IslandSpan { get; set; }
+
+    public void Start()
+    {
+        Battery = ReadBattery();
+        _ = StartMediaAsync();
+        StartBrightness();
+
+        _caps = IsCapsOn();
+        _capsTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) =>
+        {
+            var now = IsCapsOn();
+            if (now != _caps) { _caps = now; CapsLockChanged?.Invoke(now); }
+        });
+        _capsTimer.Start();
+
+        var t = new Thread(PollLoop) { IsBackground = true, Name = "Byte.Poll" };
+        t.Start();
+    }
+
+    private static bool IsCapsOn() => (Native.GetKeyState(Native.VK_CAPITAL) & 1) != 0;
+
+    private void Post(Action a) => Dispatcher.UIThread.Post(a);
+
+    // ---------------- Volume, baterai, layar penuh ----------------
+    private void PollLoop()
+    {
+        IAudioEndpointVolume? vol = null;
+        string? deviceId = null;
+        float lastLevel = -1; bool lastMute = false;
+        int tick = 0;
+
+        while (!_cts.IsCancellationRequested)
+        {
+            try
+            {
+                // Volume: periksa perangkat audio bawaan tiap ~3 detik (bisa berganti, misal headset).
+                if (vol == null || tick % 60 == 0)
+                {
+                    var (v, id) = OpenDefaultVolume();
+                    if (id != deviceId || vol == null)
+                    {
+                        vol = v; deviceId = id; lastLevel = -1;
+                    }
+                }
+                double pend;
+                lock (_volLock) { pend = _pendingVolume; _pendingVolume = 0; }
+                if (vol != null && pend != 0 && vol.GetMasterVolumeLevelScalar(out float cur) == 0)
+                {
+                    var ctx = Guid.Empty;
+                    float nl = (float)Math.Clamp(Math.Round((cur + pend) * 50) / 50, 0, 1);
+                    if (pend > 0 && vol.GetMute(out bool wasMuted) == 0 && wasMuted) vol.SetMute(false, ref ctx);
+                    vol.SetMasterVolumeLevelScalar(nl, ref ctx);
+                    if (lastLevel < 0) lastLevel = cur;
+                }
+                if (vol != null && vol.GetMasterVolumeLevelScalar(out float level) == 0 && vol.GetMute(out bool mute) == 0)
+                {
+                    if (lastLevel >= 0 && (Math.Abs(level - lastLevel) > 0.004f || mute != lastMute))
+                    {
+                        double l = level; bool m = mute;
+                        Post(() => VolumeChanged?.Invoke(l, m));
+                    }
+                    lastLevel = level; lastMute = mute;
+                }
+            }
+            catch { vol = null; }
+
+            if (tick % 40 == 0)
+            {
+                try
+                {
+                    var b = ReadBattery();
+                    if (b != Battery) { Battery = b; Post(() => BatteryChanged?.Invoke(b)); }
+                }
+                catch { }
+            }
+
+            if (tick % 5 == 0)
+            {
+                try
+                {
+                    var (fs, covered) = CheckForeground();
+                    if (fs != _fullscreen) { _fullscreen = fs; Post(() => FullscreenChanged?.Invoke(fs)); }
+                    if (covered != _topCovered) { _topCovered = covered; Post(() => TopCoveredChanged?.Invoke(covered)); }
+                }
+                catch { }
+            }
+
+            if (tick % 40 == 10)
+            {
+                try
+                {
+                    _nlm ??= (INetworkListManager)new NetworkListManagerCom();
+                    if (_nlm.get_IsConnectedToInternet(out short on) == 0)
+                    {
+                        bool now = on != 0;
+                        // Harus sama di dua pemeriksaan berturut-turut, supaya putus sesaat tidak dilaporkan.
+                        if (!_internet.HasValue) _internet = now;
+                        else if (now != _internet.Value)
+                        {
+                            if (++_internetFlips >= 2) { _internet = now; _internetFlips = 0; Post(() => InternetChanged?.Invoke(now)); }
+                        }
+                        else _internetFlips = 0;
+                    }
+                }
+                catch { _nlm = null; }
+            }
+
+            if (tick % 20 == 0)
+            {
+                try
+                {
+                    var (mic, micApp) = CapabilityInUse("microphone");
+                    var (cam, camApp) = CapabilityInUse("webcam");
+                    var p = new PrivacyInfo(mic, micApp, cam, camApp);
+                    if (p != _privacy) { _privacy = p; Post(() => PrivacyChanged?.Invoke(p)); }
+                }
+                catch { }
+            }
+
+            tick++;
+            Thread.Sleep(50);
+        }
+    }
+
+    private static (IAudioEndpointVolume?, string?) OpenDefaultVolume()
+    {
+        var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+        if (en.GetDefaultAudioEndpoint(0 /*eRender*/, 1 /*eMultimedia*/, out var dev) != 0 || dev == null)
+            return (null, null);
+        dev.GetId(out var id);
+        var iid = typeof(IAudioEndpointVolume).GUID;
+        if (dev.Activate(ref iid, 23 /*CLSCTX_ALL*/, IntPtr.Zero, out var o) != 0) return (null, id);
+        return ((IAudioEndpointVolume)o, id);
+    }
+
+    /// <summary>
+    /// Windows mencatat aplikasi yang memakai mikrofon atau kamera di registri. Kalau waktu mulai
+    /// sudah tercatat tapi waktu berhenti masih 0, berarti sedang dipakai sekarang.
+    /// </summary>
+    private static (bool inUse, string app) CapabilityInUse(string capability)
+    {
+        using var root = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+            @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\" + capability);
+        if (root == null) return (false, "");
+        foreach (var name in root.GetSubKeyNames())
+        {
+            using var k = root.OpenSubKey(name);
+            if (k == null) continue;
+            if (name == "NonPackaged")
+            {
+                foreach (var sub in k.GetSubKeyNames())
+                {
+                    using var kk = k.OpenSubKey(sub);
+                    if (kk != null && Active(kk)) return (true, NiceAppName(sub));
+                }
+            }
+            else if (Active(k)) return (true, NiceAppName(name));
+        }
+        return (false, "");
+
+        static bool Active(Microsoft.Win32.RegistryKey k)
+        {
+            long start = Convert.ToInt64(k.GetValue("LastUsedTimeStart") ?? 0L);
+            long stop = Convert.ToInt64(k.GetValue("LastUsedTimeStop") ?? 0L);
+            return start > 0 && stop == 0;
+        }
+    }
+
+    private static string NiceAppName(string key)
+    {
+        // Contoh: "C:#Program Files#Zoom#bin#Zoom.exe" atau "Microsoft.WindowsCamera_8wekyb3d8bbwe".
+        var s = key;
+        int hash = s.LastIndexOf('#');
+        if (hash >= 0) s = s[(hash + 1)..];
+        if (s.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) s = s[..^4];
+        int us = s.IndexOf('_');
+        if (us > 0) s = s[..us];
+        int dot = s.LastIndexOf('.');
+        if (dot >= 0 && dot < s.Length - 1) s = s[(dot + 1)..];
+        var lower = s.ToLowerInvariant();
+        if (lower == "windowscamera") return "Kamera";
+        if (lower.Contains("teams")) return "Teams";
+        if (lower.Contains("zoom")) return "Zoom";
+        if (lower.Contains("discord")) return "Discord";
+        if (lower == "msedge") return "Edge";
+        if (lower.Contains("chrome")) return "Chrome";
+        if (lower.Contains("firefox")) return "Firefox";
+        return s.Length > 0 ? char.ToUpper(s[0]) + s[1..] : s;
+    }
+
+    private static BatteryInfo ReadBattery()
+    {
+        if (!Native.GetSystemPowerStatus(out var s)) return new BatteryInfo(false, 0, false, true);
+        bool has = s.BatteryFlag != 255 && (s.BatteryFlag & 128) == 0;
+        int pct = s.BatteryLifePercent == 255 ? 0 : s.BatteryLifePercent;
+        bool plugged = s.ACLineStatus == 1;
+        bool charging = (s.BatteryFlag & 8) != 0 || (plugged && pct < 100);
+        // Perkiraan sisa waktu dibulatkan ke 5 menit supaya tidak berubah-ubah terus.
+        int left = !plugged && s.BatteryLifeTime > 0 ? (int)Math.Round(s.BatteryLifeTime / 300.0) * 300 : -1;
+        return new BatteryInfo(has, pct, has && charging, plugged, left);
+    }
+
+    /// <summary>
+    /// Cek jendela aktif: layar penuh (pulau disembunyikan), atau menutupi bagian atas layar
+    /// di bawah pulau, misalnya browser yang dimaksimalkan dengan deretan tab (pulau menyingkir).
+    /// </summary>
+    private (bool fullscreen, bool topCovered) CheckForeground()
+    {
+        var fg = Native.GetForegroundWindow();
+        if (fg == IntPtr.Zero || fg == OwnWindow || fg == Native.GetShellWindow() || fg == Native.GetDesktopWindow())
+            return (false, false);
+        var cls = Native.ClassName(fg);
+        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
+            or "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland" or "Windows.UI.Core.CoreWindow"
+            or "XamlExplorerHostIslandWindow" or "ForegroundStaging")
+            return (false, false);
+        Native.GetWindowThreadProcessId(fg, out uint pid);
+        if (pid == (uint)Environment.ProcessId) return (false, false);
+        if (Native.IsIconic(fg) || !Native.IsWindowVisible(fg)) return (false, false);
+        if (!Native.GetWindowRect(fg, out var r)) return (false, false);
+        var mon = Native.MonitorFromWindow(fg, Native.MONITOR_DEFAULTTONEAREST);
+        var mi = new Native.MONITORINFO { cbSize = Marshal.SizeOf<Native.MONITORINFO>() };
+        if (!Native.GetMonitorInfo(mon, ref mi)) return (false, false);
+        if ((mi.dwFlags & Native.MONITORINFOF_PRIMARY) == 0) return (false, false);
+
+        bool fs = r.Left <= mi.rcMonitor.Left && r.Top <= mi.rcMonitor.Top &&
+                  r.Right >= mi.rcMonitor.Right && r.Bottom >= mi.rcMonitor.Bottom;
+
+        // Jendela yang bagian atasnya menempel ke atas layar dan melewati posisi pulau.
+        var span = IslandSpan?.Invoke() ?? ((mi.rcMonitor.Left + mi.rcMonitor.Right) / 2 - 120,
+                                           (mi.rcMonitor.Left + mi.rcMonitor.Right) / 2 + 120);
+        bool nearTop = r.Top <= mi.rcWork.Top + 12;
+        bool overlaps = r.Left < span.right && r.Right > span.left;
+        bool tall = r.Bottom - r.Top > 200;
+        return (fs, !fs && nearTop && overlaps && tall);
+    }
+
+    // ---------------- Kecerahan (laptop) ----------------
+    private void StartBrightness()
+    {
+        try
+        {
+            var scope = new ManagementScope(@"root\WMI");
+            var q = new EventQuery("SELECT * FROM WmiMonitorBrightnessEvent");
+            _brightnessWatcher = new ManagementEventWatcher(scope, q);
+            _brightnessWatcher.EventArrived += (_, e) =>
+            {
+                try
+                {
+                    int b = Convert.ToInt32(e.NewEvent.Properties["Brightness"].Value);
+                    Post(() => BrightnessChanged?.Invoke(b));
+                }
+                catch { }
+            };
+            _brightnessWatcher.Start();
+        }
+        catch
+        {
+            // Monitor eksternal / PC desktop biasanya tidak mendukung ini. Tidak apa-apa.
+            _brightnessWatcher = null;
+        }
+    }
+
+    // ---------------- Media ----------------
+    private async Task StartMediaAsync()
+    {
+        try
+        {
+            _manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+            _manager.CurrentSessionChanged += (_, _) => AttachSession();
+            _manager.SessionsChanged += (_, _) => AttachSession();
+            AttachSession();
+        }
+        catch (Exception ex) { Debug.WriteLine(ex); }
+    }
+
+    private void AttachSession()
+    {
+        var s = _manager?.GetCurrentSession();
+        if (!ReferenceEquals(s, _session))
+        {
+            if (_session != null)
+            {
+                _session.MediaPropertiesChanged -= OnSessionEvent;
+                _session.PlaybackInfoChanged -= OnSessionEvent;
+                _session.TimelinePropertiesChanged -= OnSessionEvent;
+            }
+            _session = s;
+            if (_session != null)
+            {
+                _session.MediaPropertiesChanged += OnSessionEvent;
+                _session.PlaybackInfoChanged += OnSessionEvent;
+                _session.TimelinePropertiesChanged += OnSessionEvent;
+            }
+        }
+        ScheduleRefresh();
+    }
+
+    private void OnSessionEvent(GlobalSystemMediaTransportControlsSession sender, object args) => ScheduleRefresh();
+
+    private void ScheduleRefresh()
+    {
+        _refreshDebounce?.Cancel();
+        var cts = _refreshDebounce = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(150, cts.Token); await RefreshMediaAsync(); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Debug.WriteLine(ex); }
+        });
+    }
+
+    private async Task RefreshMediaAsync()
+    {
+        await _refreshLock.WaitAsync();
+        try
+        {
+            var s = _session;
+            MediaInfo? info = null;
+            if (s != null)
+            {
+                var props = await s.TryGetMediaPropertiesAsync();
+                var pb = s.GetPlaybackInfo();
+                var tl = s.GetTimelineProperties();
+                if (props != null && !string.IsNullOrWhiteSpace(props.Title))
+                {
+                    var prev = CurrentMedia;
+                    Bitmap? thumb = null;
+                    bool same = prev != null && prev.Title == props.Title && prev.Artist == props.Artist;
+                    if (same && prev!.Thumbnail != null) thumb = prev.Thumbnail;
+                    else if (props.Thumbnail != null)
+                    {
+                        try
+                        {
+                            using var ras = await props.Thumbnail.OpenReadAsync();
+                            using var st = ras.AsStreamForRead();
+                            var ms = new MemoryStream();
+                            await st.CopyToAsync(ms);
+                            ms.Position = 0;
+                            thumb = Bitmap.DecodeToWidth(ms, 192);
+                        }
+                        catch { thumb = null; }
+                    }
+
+                    var dur = tl.EndTime - tl.StartTime;
+                    var pos = tl.Position - tl.StartTime;
+                    info = new MediaInfo
+                    {
+                        Title = props.Title,
+                        Album = props.AlbumTitle ?? "",
+                        Artist = string.IsNullOrWhiteSpace(props.Artist) ? props.AlbumArtist ?? "" : props.Artist,
+                        AppName = FriendlyAppName(s.SourceAppUserModelId),
+                        Thumbnail = thumb,
+                        IsPlaying = pb?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
+                        Duration = dur > TimeSpan.Zero ? dur : TimeSpan.Zero,
+                        Position = pos > TimeSpan.Zero ? pos : TimeSpan.Zero,
+                        PositionUpdatedAt = tl.LastUpdatedTime.Year > 2000 ? tl.LastUpdatedTime : DateTimeOffset.Now,
+                        CanSkip = pb?.Controls?.IsNextEnabled ?? true,
+                    };
+                }
+            }
+            CurrentMedia = info;
+            Post(() => MediaChanged?.Invoke(info));
+        }
+        finally { _refreshLock.Release(); }
+    }
+
+    private static string FriendlyAppName(string? aumid)
+    {
+        if (string.IsNullOrEmpty(aumid)) return "";
+        var s = aumid;
+        int bang = s.LastIndexOf('!');
+        if (bang >= 0) s = s[(bang + 1)..];
+        if (s.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) s = s[..^4];
+        var lower = s.ToLowerInvariant();
+        if (lower.Contains("spotify")) return "Spotify";
+        if (lower.Contains("chrome")) return "Chrome";
+        if (lower.Contains("msedge") || lower == "microsoftedge") return "Edge";
+        if (lower.Contains("firefox")) return "Firefox";
+        if (lower.Contains("zunemusic") || lower.Contains("music")) return "Media Player";
+        if (lower.Contains("vlc")) return "VLC";
+        if (lower.Contains("youtube")) return "YouTube";
+        return s.Length > 0 ? char.ToUpper(s[0]) + s[1..] : s;
+    }
+
+    public async Task PlayPauseAsync() { try { if (_session != null) await _session.TryTogglePlayPauseAsync(); } catch { } }
+    public async Task NextAsync() { try { if (_session != null) await _session.TrySkipNextAsync(); } catch { } }
+    public async Task PreviousAsync() { try { if (_session != null) await _session.TrySkipPreviousAsync(); } catch { } }
+
+    public async Task SeekAsync(TimeSpan position)
+    {
+        try
+        {
+            var s = _session;
+            if (s == null) return;
+            var tl = s.GetTimelineProperties();
+            await s.TryChangePlaybackPositionAsync((tl.StartTime + position).Ticks);
+        }
+        catch { }
+    }
+
+    // Diterapkan oleh utas pemantau (pemilik objek volume) pada putaran berikutnya.
+    private double _pendingVolume;
+    private readonly object _volLock = new();
+    public void ChangeVolume(double delta)
+    {
+        lock (_volLock) _pendingVolume += delta;
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _capsTimer?.Stop();
+        try { _brightnessWatcher?.Stop(); _brightnessWatcher?.Dispose(); } catch { }
+    }
+}
+#endif
