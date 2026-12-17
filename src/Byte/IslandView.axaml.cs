@@ -19,12 +19,13 @@ public partial class IslandView : UserControl
 {
     public static bool AnimationsEnabled { get; set; } = true;
 
-    private enum Popup { None, Activity, Track }
+    private enum Popup { None, Activity, Track, Notice }
 
     // Ukuran tiap keadaan (lebar, tinggi, sudut).
     private const double CompactH = 34, CompactR = 17;
     private const double ActW = 340, ActH = 42, ActR = 21;
     private const double TrackW = 360, TrackH = 62, TrackR = 26;
+    private const double NoticeW = 372, NoticeH = 62, NoticeR = 26;
     private const double MediaW = 400, MediaH = 172, MediaR = 36;
     private const double InfoW = 360, InfoH = 156, InfoR = 34;
     private const double CompactLyricsW = 340;       // ringkas + lirik berjalan
@@ -47,6 +48,13 @@ public partial class IslandView : UserControl
     private const string WifiArcs = "M2.8,9.2 A13.5,13.5 0 0 1 21.2,9.2 M5.8,12.4 A9,9 0 0 1 18.2,12.4 M8.8,15.4 A4.6,4.6 0 0 1 15.2,15.4";
     private const string WifiSlash = " M4,3.5 L20,19.5";
     private static readonly IBrush TimerBrush = new SolidColorBrush(Color.FromRgb(255, 159, 10));
+    private const string ClipFill = "M8.5,3 H15.5 V6 H8.5 Z";
+    private const string ClipStroke = "M8.5,4.5 H6.5 A1.5,1.5 0 0 0 5,6 V19.5 A1.5,1.5 0 0 0 6.5,21 H17.5 A1.5,1.5 0 0 0 19,19.5 V6 A1.5,1.5 0 0 0 17.5,4.5 H15.5 M9,12.5 L11.2,14.7 L15.2,10.5";
+    private const string DownStroke = "M12,3.5 V15 M7,10.5 L12,15.5 L17,10.5 M4.5,19.5 H19.5";
+    private const string SparkFill = "M12,2.5 L14.2,9.8 L21.5,12 L14.2,14.2 L12,21.5 L9.8,14.2 L2.5,12 L9.8,9.8 Z";
+    private const string MoonFill = "M12.5,2 A10,10 0 1 0 22,13.2 A7.6,7.6 0 0 1 12.5,2 Z";
+    private static readonly Color Mint = Color.FromRgb(110, 231, 168), Blue = Color.FromRgb(96, 165, 250),
+        Violet = Color.FromRgb(167, 139, 250);
     private const string CapsFill = "M12,3.5 L20.5,12.5 H15.8 V16.5 H8.2 V12.5 H3.5 Z M8.2,18.5 H15.8 V21 H8.2 Z";
 
     private ISystemSource? _src;
@@ -60,6 +68,15 @@ public partial class IslandView : UserControl
     private DateTime _pointerChangedAt = DateTime.MinValue;
     private DateTime _popupUntil = DateTime.MinValue;
     private DateTime _lastClock = DateTime.MinValue;
+    // Pemberitahuan yang bisa diklik (unduhan, tangkapan layar, versi baru).
+    private Action? _noticeAction;
+    private DateTime _noticeMax;
+    // Setelah pemberitahuan diklik, pulau tidak langsung terbuka sampai kursor keluar dulu.
+    private bool _suppressHover;
+    // Kilau tepi: kemajuan 0..1, di bawah 0 = mati.
+    private double _glowP = -1;
+    private Color _glowColor = BatteryGlyph.Green;
+    private static bool Quiet => Settings.Current.DndActive;
 
     /// <summary>
     /// Cek cadangan apakah kursor masih di atas pulau (diisi oleh jendela di Windows),
@@ -139,7 +156,7 @@ public partial class IslandView : UserControl
     public IslandView()
     {
         InitializeComponent();
-        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, MediaLayer, InfoLayer };
+        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, MediaLayer, InfoLayer };
 
         foreach (var l in _layers)
         {
@@ -171,11 +188,25 @@ public partial class IslandView : UserControl
             SetPointerInside(true);
             // Langsung terbuka tanpa jeda (kecuali saat sedang menyingkir, supaya tidak
             // terbuka sendiri ketika kursor lewat menuju tab).
-            if (!_hover && !_peeking) { _hover = true; Apply(); }
+            if (!_hover && !_peeking && !_suppressHover) { _hover = true; Apply(); }
         };
         PillHost.PointerExited += (_, _) => { Dbg("exit"); SetPointerInside(false); };
         PillHost.PointerPressed += (_, e) =>
         {
+            if (_popup == Popup.Notice && _noticeAction != null && e.GetCurrentPoint(PillHost).Properties.IsLeftButtonPressed)
+            {
+                var act = _noticeAction;
+                _noticeAction = null;
+                // Lepaskan tangkapan kursor, supaya keluar-masuk kursor tetap terbaca setelah diklik.
+                e.Pointer.Capture(null);
+                _popup = Popup.None;
+                _suppressHover = true;
+                _hover = false;
+                Apply();
+                try { act(); } catch (Exception ex) { Dbg("notice action: " + ex.Message); }
+                e.Handled = true;
+                return;
+            }
             if (!_hover && e.GetCurrentPoint(PillHost).Properties.IsLeftButtonPressed)
             {
                 _pointerInside = true; _hover = true; Apply();
@@ -214,6 +245,7 @@ public partial class IslandView : UserControl
     {
         if (_pointerInside == inside) return;
         _pointerInside = inside;
+        if (!inside) _suppressHover = false;
         _pointerChangedAt = DateTime.Now;
     }
 
@@ -230,7 +262,7 @@ public partial class IslandView : UserControl
 
         var since = now - _pointerChangedAt;
         double openDelay = _peeking ? 220 : 0;
-        if (!_hover && _pointerInside && since.TotalMilliseconds >= openDelay) { _hover = true; Apply(); }
+        if (!_hover && _pointerInside && !_suppressHover && since.TotalMilliseconds >= openDelay) { _hover = true; Apply(); }
         else if (_hover && !_pointerInside && since.TotalMilliseconds >= 260 && now >= _wheelUntil && !_dragging) { _hover = false; Apply(); }
 
         // Penjaga: kalau layar berhenti mengirim bingkai (misalnya jendela disembunyikan), selesaikan animasi.
@@ -251,9 +283,22 @@ public partial class IslandView : UserControl
 
         if (TimerRunning) TickTimer(now);
 
-        if (_popup != Popup.None && now >= _popupUntil) { _popup = Popup.None; Apply(); }
+        // Pemberitahuan tetap tampil selama kursor ada di atasnya (paling lama sampai batasnya).
+        if (_popup == Popup.Notice && _pointerInside && now < _noticeMax && _popupUntil < now.AddSeconds(1.2))
+            _popupUntil = now.AddSeconds(1.2);
+        if (_popup != Popup.None && now >= _popupUntil)
+        {
+            if (_popup == Popup.Notice) _noticeAction = null;
+            _popup = Popup.None;
+            Apply();
+        }
 
-        if ((now - _lastClock).TotalMilliseconds >= 500) { _lastClock = now; UpdateClock(); }
+        if ((now - _lastClock).TotalMilliseconds >= 500)
+        {
+            _lastClock = now;
+            UpdateClock();
+            if (DndMoon.IsVisible != Quiet) { DndMoon.IsVisible = Quiet; Apply(); }
+        }
     }
 
     private static CultureInfo SafeCulture(string name)
@@ -314,6 +359,11 @@ public partial class IslandView : UserControl
         bool m = false;
         m |= _sw.Step(dt); m |= _sh.Step(dt); m |= _sr.Step(dt);
         m |= _fill.Step(dt); m |= _lyr.Step(dt);
+        if (_glowP >= 0)
+        {
+            _glowP += dt / 1.9;
+            if (_glowP > 1) _glowP = -1; else m = true;
+        }
         foreach (var a in _la.Values) { m |= a.Op.Step(dt); m |= a.Sc.Step(dt); }
         return m;
     }
@@ -321,6 +371,7 @@ public partial class IslandView : UserControl
     private void SnapAll()
     {
         foreach (var sp in new[] { _sw, _sh, _sr, _fill, _lyr }) sp.Snap(sp.Target);
+        _glowP = -1;
         foreach (var a in _la.Values) { a.Op.Snap(a.Op.Target); a.Sc.Snap(a.Sc.Target); }
     }
 
@@ -356,6 +407,7 @@ public partial class IslandView : UserControl
         }
 
         ActBar.Value = _fill.Value;
+        Surface.SetGlow(_glowP, _glowColor);
 
         double ly = _lyr.Value;
         _lyrMove.Y = ly * 14;
@@ -376,6 +428,8 @@ public partial class IslandView : UserControl
         src.TopCoveredChanged += c => { _topCovered = c; Apply(); };
         src.PrivacyChanged += OnPrivacy;
         src.InternetChanged += OnInternet;
+        src.ClipboardChanged += OnClipboard;
+        src.FileArrived += OnFile;
         _battery = src.Battery;
         UpdateBatteryGlyphs();
         if (src.CurrentMedia != null) OnMedia(src.CurrentMedia);
@@ -386,6 +440,7 @@ public partial class IslandView : UserControl
     private void Apply()
     {
         _peeking = false;
+        if (_popup == Popup.Notice && _noticeAction != null) { Show(NoticeLayer, NoticeW, NoticeH, NoticeR); return; }
         if (_hover && !(_popup == Popup.Activity && DateTime.Now < _wheelUntil))
         {
             if (_media != null)
@@ -402,6 +457,7 @@ public partial class IslandView : UserControl
         {
             case Popup.Activity: Show(ActivityLayer, ActW, ActH, ActR); return;
             case Popup.Track: Show(TrackLayer, TrackW, TrackH, TrackR); return;
+            case Popup.Notice: Show(NoticeLayer, NoticeW, NoticeH, NoticeR); return;
         }
 
         if (Settings.Current.AutoHide && _topCovered)
@@ -415,7 +471,8 @@ public partial class IslandView : UserControl
         bool batt = _battery.HasBattery;
         bool lyricLine = CompactShowsLyrics;
         bool pi = Settings.Current.PrivacyIndicator;
-        int dots = pi ? (_privacy.Mic ? 1 : 0) + (_privacy.Camera ? 1 : 0) : 0;
+        int dots = (pi ? (_privacy.Mic ? 1 : 0) + (_privacy.Camera ? 1 : 0) : 0) + (Quiet ? 1 : 0);
+        DndMoon.IsVisible = Quiet;
         double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13;
         CompactLayer.Width = w;
         CompactArt.IsVisible = hasMedia;
@@ -509,7 +566,7 @@ public partial class IslandView : UserControl
 
     public void ShowVolume(double level, bool muted)
     {
-        if (!Settings.Current.VolumePopup && DateTime.Now >= _wheelUntil) return;
+        if ((!Settings.Current.VolumePopup || Quiet) && DateTime.Now >= _wheelUntil) return;
         if (muted || level < 0.005) SetActIcon(SpeakerFill, MuteX);
         else if (level < 0.34) SetActIcon(SpeakerFill, Wave1);
         else SetActIcon(SpeakerFill, Wave1 + " " + Wave2);
@@ -520,7 +577,7 @@ public partial class IslandView : UserControl
 
     public void ShowBrightness(int value)
     {
-        if (!Settings.Current.VolumePopup) return;
+        if (!Settings.Current.VolumePopup || Quiet) return;
         SetActIcon(SunFill, SunRays);
         SetActBar(value / 100.0);
         ActValue.Text = $"{value}%";
@@ -529,7 +586,7 @@ public partial class IslandView : UserControl
 
     public void ShowCaps(bool on)
     {
-        if (!Settings.Current.VolumePopup) return;
+        if (!Settings.Current.VolumePopup || Quiet) return;
         SetActIcon(CapsFill, null, on ? BatteryGlyph.Green : Color.FromArgb(160, 255, 255, 255));
         SetActText(on ? "Caps Lock aktif" : "Caps Lock mati", "");
         Pop(Popup.Activity, 1.6);
@@ -545,9 +602,138 @@ public partial class IslandView : UserControl
         Pop(Popup.Activity, 4);
     }
 
+    // ================= Kilau tepi =================
+    /// <summary>Cahaya yang berputar sekali mengelilingi tepi pulau.</summary>
+    public void StartGlow(Color color)
+    {
+        _glowColor = color;
+        _glowP = 0;
+        if (!AnimationsEnabled) { _glowP = -1; return; }
+        Kick();
+    }
+
+    // ================= Pemberitahuan dua baris =================
+    private bool NoticeShowing => _popup == Popup.Notice && DateTime.Now < _popupUntil;
+
+    /// <summary>
+    /// Tampilkan pemberitahuan dua baris. Kalau ada tindakan, pulau bisa diklik untuk
+    /// menjalankannya, dan pemberitahuan tetap tampil selama kursor ada di atasnya.
+    /// </summary>
+    public void ShowNotice(string title, string sub, Color tint, string? fill, string? stroke, Bitmap? image,
+                           string? actionLabel, Action? action, double seconds)
+    {
+        NoticeTitle.Text = title;
+        NoticeSub.Text = sub;
+        NoticeTile.Background = new SolidColorBrush(Color.FromArgb(56, tint.R, tint.G, tint.B));
+        var b = new SolidColorBrush(tint);
+        NoticeGlyphFill.Data = fill == null ? null : StreamGeometry.Parse(fill);
+        NoticeGlyphStroke.Data = stroke == null ? null : StreamGeometry.Parse(stroke);
+        NoticeGlyphFill.Fill = b;
+        NoticeGlyphStroke.Stroke = b;
+        var oldImg = NoticeImage.Source as Bitmap;
+        NoticeImage.Source = image;
+        if (oldImg != null && !ReferenceEquals(oldImg, image)) oldImg.Dispose();
+        NoticeImage.IsVisible = image != null;
+        NoticeGlyph.IsVisible = image == null;
+        NoticeAction.IsVisible = action != null && !string.IsNullOrEmpty(actionLabel);
+        NoticeActionText.Text = actionLabel ?? "";
+        NoticeActionText.Foreground = b;
+        NoticeAction.Background = new SolidColorBrush(Color.FromArgb(40, tint.R, tint.G, tint.B));
+        _noticeAction = action;
+        _noticeMax = DateTime.Now.AddSeconds(seconds + 10);
+        Pop(Popup.Notice, seconds);
+    }
+
+    private void OnClipboard(ClipInfo c)
+    {
+        if (!Settings.Current.ClipboardNotice || Quiet || _hover || NoticeShowing) return;
+        // Jangan menimpa pemberitahuan penting yang sedang tampil (misalnya timer selesai).
+        if (_popup == Popup.Activity && DateTime.Now < _wheelUntil) return;
+        SetActIcon(ClipFill, ClipStroke, Mint);
+        switch (c.Kind)
+        {
+            case ClipKind.Text: SetActText("Teks tersalin", $"{c.Count.ToString("N0", Indo)} karakter", Mint); break;
+            case ClipKind.Files: SetActText(c.Count == 1 ? "File tersalin" : "File tersalin", $"{c.Count} file", Mint); break;
+            default: SetActText("Gambar tersalin", "", Mint); break;
+        }
+        Pop(Popup.Activity, 1.5);
+    }
+
+    private void OnFile(FileNotice n)
+    {
+        if (Quiet) return;
+        if (n.Screenshot)
+        {
+            if (!Settings.Current.ScreenshotNotice) return;
+            Bitmap? thumb = null;
+            try { using var fs = System.IO.File.OpenRead(n.Path); thumb = Bitmap.DecodeToWidth(fs, 120); } catch { }
+            string path = n.Path;
+            ShowNotice(n.Count > 1 ? $"{n.Count} tangkapan layar tersimpan" : "Tangkapan layar tersimpan",
+                       "Di folder Gambar, Tangkapan layar", Violet, SparkFill, null, thumb, "Buka", () => OpenFile(path), 4.5);
+        }
+        else
+        {
+            if (!Settings.Current.DownloadNotice) return;
+            string path = n.Path;
+            string sub = n.Count > 1 ? $"Terakhir: {n.Name}" : $"{n.Name} · {FmtSize(n.Size)}";
+            ShowNotice(n.Count > 1 ? $"{n.Count} unduhan selesai" : "Unduhan selesai", sub, Blue, null, DownStroke, null,
+                       "Lihat", () => ShowInFolder(path), 5);
+        }
+        StartGlow(n.Screenshot ? Violet : Blue);
+    }
+
+    /// <summary>Konfirmasi singkat saat Jangan Ganggu dinyalakan atau dimatikan.</summary>
+    public void ShowDnd(DateTime? until)
+    {
+        bool on = until is { } u && u > DateTime.Now;
+        DndMoon.IsVisible = on;
+        SetActIcon(MoonFill, null, on ? Violet : Color.FromArgb(170, 255, 255, 255));
+        SetActText(on ? "Jangan Ganggu aktif" : "Jangan Ganggu mati", on ? $"s.d. {until:HH.mm}" : "", Violet);
+        _wheelUntil = DateTime.Now.AddSeconds(2);
+        Pop(Popup.Activity, 2);
+    }
+
+    /// <summary>Pemberitahuan versi baru Byte.</summary>
+    public void ShowUpdate(string version, Action open)
+    {
+        if (Quiet) return;
+        ShowNotice($"Byte {version} sudah tersedia", "Klik untuk melihat yang baru", Mint, SparkFill, null, null, "Lihat", open, 8);
+        StartGlow(Mint);
+    }
+
+    private static string FmtSize(long bytes)
+    {
+        double v = bytes;
+        string[] u = { "B", "KB", "MB", "GB", "TB" };
+        int i = 0;
+        while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
+        return (i == 0 ? v.ToString("0", Indo) : v.ToString(v < 10 ? "0.0" : "0", Indo)) + " " + u[i];
+    }
+
+    /// <summary>Tampilkan file di File Explorer (file unduhan tidak pernah dijalankan otomatis).</summary>
+    private static void ShowInFolder(string path)
+    {
+        if (OperatingSystem.IsWindows())
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{path}\"")
+            {
+                UseShellExecute = false,
+            });
+        else
+            System.Diagnostics.Process.Start("xdg-open", System.IO.Path.GetDirectoryName(path) ?? ".");
+    }
+
+    private static void OpenFile(string path)
+    {
+        if (OperatingSystem.IsWindows())
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        else
+            System.Diagnostics.Process.Start("xdg-open", path);
+    }
+
     private void ShowBatteryPopup(string text, Color valueColor)
     {
-        if (!Settings.Current.BatteryNotice) { Apply(); return; }
+        // Saat Jangan Ganggu, hanya peringatan baterai hampir habis yang tetap muncul.
+        if (!Settings.Current.BatteryNotice || (Quiet && _battery.Percent > 10)) { Apply(); return; }
         SetActIcon(null, null);
         ActBattery.IsVisible = true;
         SetActText(text, $"{_battery.Percent}%", valueColor);
@@ -561,11 +747,17 @@ public partial class IslandView : UserControl
         UpdateBatteryGlyphs();
         if (!b.HasBattery) { Apply(); return; }
         if (b.PluggedIn && !old.PluggedIn)
+        {
             ShowBatteryPopup("Mengisi daya", BatteryGlyph.Green);
+            if (Settings.Current.ChargingGlow && !Quiet) StartGlow(BatteryGlyph.Green);
+        }
         else if (!b.PluggedIn && old.PluggedIn)
             ShowBatteryPopup("Pengisi daya dicabut", Colors.White);
         else if (!b.PluggedIn && (old.Percent > 20 && b.Percent <= 20 || old.Percent > 10 && b.Percent <= 10))
+        {
             ShowBatteryPopup("Baterai lemah", BatteryGlyph.Red);
+            if (Settings.Current.ChargingGlow) StartGlow(BatteryGlyph.Red);
+        }
         else
             Apply();
     }
@@ -617,7 +809,7 @@ public partial class IslandView : UserControl
             if (!m.SameTrack(prev)) RequestLyrics(m);
 
             bool quietStart = (DateTime.Now - _startedAt).TotalSeconds < 3;
-            if (!m.SameTrack(prev) && m.IsPlaying && !quietStart && !_hover)
+            if (!m.SameTrack(prev) && m.IsPlaying && !quietStart && !_hover && !Quiet && !NoticeShowing)
                 Pop(Popup.Track, 3.2);
             else Apply();
         }
@@ -731,7 +923,7 @@ public partial class IslandView : UserControl
     // ================= Internet =================
     private void OnInternet(bool on)
     {
-        if (!Settings.Current.InternetNotice) return;
+        if (!Settings.Current.InternetNotice || Quiet) return;
         if (on)
         {
             SetActIcon(WifiDot, WifiArcs, Color.FromRgb(48, 209, 88));
@@ -753,7 +945,7 @@ public partial class IslandView : UserControl
         bool en = Settings.Current.PrivacyIndicator;
         MicDot.IsVisible = en && p.Mic;
         CamDot.IsVisible = en && p.Camera;
-        if (!en) { Apply(); return; }
+        if (!en || Quiet) { Apply(); return; }
         if (p.Camera && !old.Camera)
         {
             SetActIcon(CamFill, null, CamColor);
@@ -955,6 +1147,7 @@ public partial class IslandView : UserControl
         UpdateLyricsButton();
         MicDot.IsVisible = Settings.Current.PrivacyIndicator && _privacy.Mic;
         CamDot.IsVisible = Settings.Current.PrivacyIndicator && _privacy.Camera;
+        DndMoon.IsVisible = Quiet;
         ApplyAccent();
         if (Settings.Current.LyricsEnabled && _media != null) RequestLyrics(_media);
         else if (!Settings.Current.LyricsEnabled) { _lyricsState = LyricsState.Off; UpdateLyricsView(); }
@@ -1018,4 +1211,5 @@ public partial class IslandView : UserControl
     public void PreviewEndPopup() { _popup = Popup.None; Apply(); }
 
     public void PreviewTopCovered(bool on) { _topCovered = on; Apply(); }
+    public void PreviewGlow(double p, Color c) { _glowColor = c; _glowP = p; ApplyFrame(); }
 }

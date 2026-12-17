@@ -18,7 +18,12 @@ public sealed class DemoSource : ISystemSource
     public event Action<bool>? TopCoveredChanged;
     public event Action<PrivacyInfo>? PrivacyChanged;
     public event Action<bool>? InternetChanged;
+    public event Action<ClipInfo>? ClipboardChanged;
+    public event Action<FileNotice>? FileArrived;
     public void RaiseInternet(bool on) => InternetChanged?.Invoke(on);
+    public void RaiseClipboard(ClipInfo c) => ClipboardChanged?.Invoke(c);
+    public void RaiseFile(FileNotice n) => FileArrived?.Invoke(n);
+    private FolderWatcher? _downloads, _shots;
     public void RaisePrivacy(PrivacyInfo p) => PrivacyChanged?.Invoke(p);
 
     public MediaInfo? CurrentMedia { get; private set; }
@@ -39,6 +44,12 @@ public sealed class DemoSource : ISystemSource
         };
         MediaChanged?.Invoke(CurrentMedia);
         BatteryChanged?.Invoke(Battery);
+
+        // Di luar Windows tetap mengawasi folder Unduhan, supaya fitur ini bisa dicoba.
+        _downloads = FolderWatcher.TryStart(FolderWatcher.DownloadsFolder, false);
+        _shots = FolderWatcher.TryStart(FolderWatcher.ScreenshotsFolder, true);
+        if (_downloads != null) _downloads.Arrived += n => Avalonia.Threading.Dispatcher.UIThread.Post(() => FileArrived?.Invoke(n));
+        if (_shots != null) _shots.Arrived += n => Avalonia.Threading.Dispatcher.UIThread.Post(() => FileArrived?.Invoke(n));
     }
 
     public void SetMedia(MediaInfo? m) { CurrentMedia = m; MediaChanged?.Invoke(m); }
@@ -94,5 +105,5 @@ public sealed class DemoSource : ISystemSource
         return wb;
     }
 
-    public void Dispose() { }
+    public void Dispose() { _downloads?.Dispose(); _shots?.Dispose(); }
 }

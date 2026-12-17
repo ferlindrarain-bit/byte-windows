@@ -8,7 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Byte</AssemblyName>
     <RootNamespace>ByteIsland</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Byte</Product>
     <Company>Byte</Company>
     <Description>Byte - pulau dinamis di atas layar Windows</Description>

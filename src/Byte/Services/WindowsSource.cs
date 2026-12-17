@@ -24,6 +24,11 @@ public sealed class WindowsSource : ISystemSource
     public event Action<bool>? TopCoveredChanged;
     public event Action<PrivacyInfo>? PrivacyChanged;
     public event Action<bool>? InternetChanged;
+    public event Action<ClipInfo>? ClipboardChanged;
+    public event Action<FileNotice>? FileArrived;
+    private FolderWatcher? _downloads, _shots;
+    private uint _clipSeq, _clipSeen;
+    private int _clipStable;
     private bool? _internet;
     private int _internetFlips;
     private INetworkListManager? _nlm;
@@ -61,6 +66,12 @@ public sealed class WindowsSource : ISystemSource
             if (now != _caps) { _caps = now; CapsLockChanged?.Invoke(now); }
         });
         _capsTimer.Start();
+
+        _downloads = FolderWatcher.TryStart(FolderWatcher.DownloadsFolder, false);
+        _shots = FolderWatcher.TryStart(FolderWatcher.ScreenshotsFolder, true);
+        if (_downloads != null) _downloads.Arrived += n => Post(() => FileArrived?.Invoke(n));
+        if (_shots != null) _shots.Arrived += n => Post(() => FileArrived?.Invoke(n));
+        try { _clipSeq = _clipSeen = Native.GetClipboardSequenceNumber(); } catch { }
 
         var t = new Thread(PollLoop) { IsBackground = true, Name = "Byte.Poll" };
         t.Start();
@@ -166,9 +177,109 @@ public sealed class WindowsSource : ISystemSource
                 catch { }
             }
 
+            if (tick % 5 == 2) CheckClipboard();
+
             tick++;
             Thread.Sleep(50);
         }
+    }
+
+    // ---------------- Papan klip ----------------
+    private static uint _fmtExclude, _fmtHistory, _fmtIgnore;
+
+    /// <summary>
+    /// Nomor urut papan klip berubah setiap ada yang menyalin. Ditunggu sebentar sampai stabil
+    /// (aplikasi sering menaruh beberapa format berturut-turut), lalu dibaca jenis dan panjangnya saja.
+    /// </summary>
+    private void CheckClipboard()
+    {
+        try
+        {
+            uint seq = Native.GetClipboardSequenceNumber();
+            if (seq != _clipSeq) { _clipSeq = seq; _clipStable = 0; return; }
+            if (seq == _clipSeen) return;
+            if (++_clipStable < 1) return;
+            _clipSeen = seq;
+            var c = ReadClip();
+            if (c is { } info) Post(() => ClipboardChanged?.Invoke(info));
+        }
+        catch { }
+    }
+
+    private static ClipInfo? ReadClip()
+    {
+        if (_fmtExclude == 0)
+        {
+            _fmtExclude = Native.RegisterClipboardFormat("ExcludeClipboardContentFromMonitorProcessing");
+            _fmtHistory = Native.RegisterClipboardFormat("CanIncludeInClipboardHistory");
+            _fmtIgnore = Native.RegisterClipboardFormat("Clipboard Viewer Ignore");
+        }
+        // Pengelola kata sandi menandai isinya supaya tidak diawasi. Itu dihormati.
+        if (Native.IsClipboardFormatAvailable(_fmtExclude) || Native.IsClipboardFormatAvailable(_fmtIgnore)) return null;
+
+        var owner = Native.GetClipboardOwner();
+        if (owner != IntPtr.Zero)
+        {
+            Native.GetWindowThreadProcessId(owner, out uint pid);
+            if (pid == (uint)Environment.ProcessId) return null;
+        }
+
+        bool opened = false;
+        for (int i = 0; i < 4 && !opened; i++)
+        {
+            opened = Native.OpenClipboard(IntPtr.Zero);
+            if (!opened) Thread.Sleep(15);
+        }
+        if (!opened) return null;
+        try
+        {
+            if (Native.IsClipboardFormatAvailable(_fmtHistory))
+            {
+                var h = Native.GetClipboardData(_fmtHistory);
+                var p = h == IntPtr.Zero ? IntPtr.Zero : Native.GlobalLock(h);
+                if (p != IntPtr.Zero)
+                {
+                    int allow = Marshal.ReadInt32(p);
+                    Native.GlobalUnlock(h);
+                    if (allow == 0) return null;
+                }
+            }
+            if (Native.IsClipboardFormatAvailable(15 /*CF_HDROP*/))
+            {
+                var h = Native.GetClipboardData(15);
+                if (h != IntPtr.Zero)
+                {
+                    uint n = Native.DragQueryFile(h, 0xFFFFFFFF, null, 0);
+                    if (n > 0) return new ClipInfo(ClipKind.Files, (int)n);
+                }
+            }
+            if (Native.IsClipboardFormatAvailable(13 /*CF_UNICODETEXT*/))
+            {
+                var h = Native.GetClipboardData(13);
+                var p = h == IntPtr.Zero ? IntPtr.Zero : Native.GlobalLock(h);
+                if (p != IntPtr.Zero)
+                {
+                    try
+                    {
+                        // Paling banyak 2 juta karakter dihitung; teks sepanjang itu cukup ditulis "2.000.000+".
+                        long max = Math.Min((long)Native.GlobalSize(h).ToUInt64() / 2, 2_000_000);
+                        int count = 0;
+                        for (long i = 0; i < max; i++)
+                        {
+                            char ch = (char)Marshal.ReadInt16(p, (int)(i * 2));
+                            if (ch == '\0') break;
+                            if (!char.IsLowSurrogate(ch)) count++;
+                        }
+                        if (count > 0) return new ClipInfo(ClipKind.Text, count);
+                    }
+                    finally { Native.GlobalUnlock(h); }
+                }
+            }
+            if (Native.IsClipboardFormatAvailable(8 /*CF_DIB*/) || Native.IsClipboardFormatAvailable(2 /*CF_BITMAP*/))
+                return new ClipInfo(ClipKind.Image, 1);
+            return null;
+        }
+        finally { Native.CloseClipboard(); }
     }
 
     private static (IAudioEndpointVolume?, string?) OpenDefaultVolume()
@@ -270,7 +381,9 @@ public sealed class WindowsSource : ISystemSource
         var mon = Native.MonitorFromWindow(fg, Native.MONITOR_DEFAULTTONEAREST);
         var mi = new Native.MONITORINFO { cbSize = Marshal.SizeOf<Native.MONITORINFO>() };
         if (!Native.GetMonitorInfo(mon, ref mi)) return (false, false);
-        if ((mi.dwFlags & Native.MONITORINFOF_PRIMARY) == 0) return (false, false);
+        // Hanya jendela di layar tempat pulau berada yang diperhitungkan.
+        var own = OwnWindow != IntPtr.Zero ? Native.MonitorFromWindow(OwnWindow, Native.MONITOR_DEFAULTTONEAREST) : IntPtr.Zero;
+        if (own != IntPtr.Zero ? mon != own : (mi.dwFlags & Native.MONITORINFOF_PRIMARY) == 0) return (false, false);
 
         bool fs = r.Left <= mi.rcMonitor.Left && r.Top <= mi.rcMonitor.Top &&
                   r.Right >= mi.rcMonitor.Right && r.Bottom >= mi.rcMonitor.Bottom;
@@ -460,6 +573,8 @@ public sealed class WindowsSource : ISystemSource
     {
         _cts.Cancel();
         _capsTimer?.Stop();
+        _downloads?.Dispose();
+        _shots?.Dispose();
         try { _brightnessWatcher?.Stop(); _brightnessWatcher?.Dispose(); } catch { }
     }
 }

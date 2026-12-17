@@ -32,6 +32,19 @@ internal static class Native
     [DllImport("user32.dll")] public static extern short GetKeyState(int vKey);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+    // ---- Papan klip (hanya jenis dan panjang isi yang dibaca, isinya tidak disimpan) ----
+    [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();
+    [DllImport("user32.dll", SetLastError = true)] public static extern bool OpenClipboard(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool CloseClipboard();
+    [DllImport("user32.dll")] public static extern bool IsClipboardFormatAvailable(uint f);
+    [DllImport("user32.dll")] public static extern IntPtr GetClipboardData(uint f);
+    [DllImport("user32.dll")] public static extern IntPtr GetClipboardOwner();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterClipboardFormat(string name);
+    [DllImport("kernel32.dll")] public static extern IntPtr GlobalLock(IntPtr h);
+    [DllImport("kernel32.dll")] public static extern bool GlobalUnlock(IntPtr h);
+    [DllImport("kernel32.dll")] public static extern UIntPtr GlobalSize(IntPtr h);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern uint DragQueryFile(IntPtr hDrop, uint i, StringBuilder? s, uint cch);
+
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);

@@ -44,6 +44,15 @@ public sealed record PrivacyInfo(bool Mic, string MicApp, bool Camera, string Ca
     public static readonly PrivacyInfo None = new(false, "", false, "");
 }
 
+/// <summary>Jenis isi yang baru disalin.</summary>
+public enum ClipKind { Text, Image, Files }
+
+/// <summary>Sesuatu baru disalin. Count = jumlah karakter (teks) atau jumlah file. Isinya tidak pernah disimpan.</summary>
+public readonly record struct ClipInfo(ClipKind Kind, int Count);
+
+/// <summary>File baru selesai masuk ke folder Unduhan atau Tangkapan layar.</summary>
+public sealed record FileNotice(string Path, string Name, long Size, int Count, bool Screenshot);
+
 public interface ISystemSource : IDisposable
 {
     /// <summary>Media yang sedang aktif berubah. Null kalau tidak ada media.</summary>
@@ -64,6 +73,10 @@ public interface ISystemSource : IDisposable
     event Action<PrivacyInfo>? PrivacyChanged;
     /// <summary>Komputer tersambung ke internet (true) atau terputus (false).</summary>
     event Action<bool>? InternetChanged;
+    /// <summary>Sesuatu baru saja disalin (hanya jenis dan jumlahnya, bukan isinya).</summary>
+    event Action<ClipInfo>? ClipboardChanged;
+    /// <summary>Unduhan selesai atau tangkapan layar baru tersimpan.</summary>
+    event Action<FileNotice>? FileArrived;
 
     MediaInfo? CurrentMedia { get; }
     BatteryInfo Battery { get; }

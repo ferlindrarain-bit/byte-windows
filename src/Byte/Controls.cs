@@ -185,6 +185,21 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
         InvalidateVisual();
     }
 
+    private double _glow = -1;
+    private Color _glowColor = Color.FromRgb(74, 222, 128);
+
+    /// <summary>
+    /// Kilau cahaya yang berputar di tepi pulau (misalnya saat pengisi daya dicolok).
+    /// 0..1 = kemajuan kilau, di bawah 0 = mati.
+    /// </summary>
+    public void SetGlow(double progress, Color color)
+    {
+        if (progress == _glow && color == _glowColor) return;
+        _glow = progress;
+        _glowColor = color;
+        InvalidateVisual();
+    }
+
     public override void Render(DrawingContext context)
     {
         if (_rect.Width <= 0 || _rect.Height <= 0) return;
@@ -192,7 +207,37 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
         context.DrawRectangle(Fill, null, rr);
         if (_rect.Height > 10)
             context.DrawRectangle(null, Edge, new RoundedRect(_rect.Deflate(0.5), Math.Max(0, _radius - 0.5)));
+        if (_glow >= 0 && _glow <= 1 && _rect.Height > 10) DrawGlow(context);
     }
+
+    private void DrawGlow(DrawingContext context)
+    {
+        double p = _glow;
+        // Muncul cepat, lalu memudar pelan.
+        double fade = p < 0.15 ? p / 0.15 : 1 - Math.Pow((p - 0.15) / 0.85, 1.6);
+        fade = Math.Clamp(fade, 0, 1);
+        var c = _glowColor;
+        Color A(double a) => Color.FromArgb((byte)Math.Round(255 * Math.Clamp(a * fade, 0, 1)), c.R, c.G, c.B);
+        // Dua kilau berlawanan yang berputar mengelilingi pulau.
+        var brush = new ConicGradientBrush
+        {
+            Center = new RelativePoint(_rect.Center, RelativeUnit.Absolute),
+            Angle = -90 + EaseOut(p) * 420,
+            GradientStops =
+            {
+                new GradientStop(A(0), 0), new GradientStop(A(1), 0.14), new GradientStop(A(0), 0.3),
+                new GradientStop(A(0), 0.5), new GradientStop(A(0.85), 0.64), new GradientStop(A(0), 0.8),
+                new GradientStop(A(0), 1),
+            },
+        };
+        var inner = _rect.Deflate(1.1);
+        context.DrawRectangle(null, new Pen(brush, 2.6), new RoundedRect(inner, Math.Max(0, _radius - 1.1)));
+        // Garis tepi tipis yang ikut menyala, supaya bentuk pulau terlihat jelas.
+        var soft = new Pen(new SolidColorBrush(A(0.22)), 1);
+        context.DrawRectangle(null, soft, new RoundedRect(_rect.Deflate(0.5), Math.Max(0, _radius - 0.5)));
+    }
+
+    private static double EaseOut(double t) => 1 - Math.Pow(1 - Math.Clamp(t, 0, 1), 2.2);
 
     public bool HitTest(Point point) => _rect.Contains(point);
 }

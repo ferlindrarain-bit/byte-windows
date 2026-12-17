@@ -9,6 +9,14 @@ using Avalonia.Threading;
 using ByteIsland;
 using ByteIsland.Services;
 
+// Uji pemeriksa versi: cetak hasilnya saja.
+if (args.Length > 0 && args[0] == "--update")
+{
+    var r = UpdateChecker.CheckAsync().GetAwaiter().GetResult();
+    Console.WriteLine($"ok={r.Ok} newer={r.Newer} latest={r.Latest} url={r.Url}");
+    return;
+}
+
 // Merender setiap keadaan pulau ke PNG, di atas latar contoh.
 var outDir = args.Length > 0 ? args[0] : "previews";
 Directory.CreateDirectory(outDir);
@@ -86,12 +94,23 @@ Render("16-terbuka-timer", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 64, 
 Render("17-ringkas-timer", (v, s) => { s.Start(); v.StartTimer(15); v.PreviewEndPopup(); });
 Render("18-internet-putus", (v, s) => { s.RaiseInternet(false); });
 Render("19-sapaan", (v, s) => { v.ShowWelcome(); });
+Render("20-unduhan", (v, s) => { s.RaiseFile(new FileNotice("/tmp/Laporan Keuangan Q4.pdf", "Laporan Keuangan Q4.pdf", 2_831_155, 1, false)); });
+var shot = Environment.GetEnvironmentVariable("BYTE_PREV_SHOT");
+if (shot != null && File.Exists(shot))
+    Render("21-tangkapan-layar", (v, s) => { s.RaiseFile(new FileNotice(shot, Path.GetFileName(shot), new FileInfo(shot).Length, 1, true)); });
+Render("22-tersalin", (v, s) => { s.RaiseClipboard(new ClipInfo(ClipKind.Text, 1284)); });
+Render("23-jangan-ganggu", (v, s) => { v.ShowDnd(DateTime.Today.AddHours(15).AddMinutes(30) > DateTime.Now ? DateTime.Today.AddHours(15).AddMinutes(30) : DateTime.Now.AddHours(1)); });
+Settings.Current.DndUntil = DateTime.Now.AddHours(1);
+Render("24-ringkas-jangan-ganggu", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
+Settings.Current.DndUntil = null;
+Render("25-kilau-mengisi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaiseBattery(new BatteryInfo(true, 76, true, true)); v.PreviewGlow(0.32, BatteryGlyph.Green); });
+Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.3.0", () => { }); });
 
 // Jendela Pengaturan, tiap halaman.
 foreach (var page in new[] { "home", "general", "look", "features", "about" })
 {
     Settings.Current.LyricsEnabled = true;
-    var sw = new SettingsWindow(page) { Width = 800, Height = 560 };
+    var sw = new SettingsWindow(page) { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") == "1" ? 1500 : 560 };
     sw.Show();
     for (int i = 0; i < 3; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
     sw.UpdateLayout();

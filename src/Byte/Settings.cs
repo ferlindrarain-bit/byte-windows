@@ -26,6 +26,21 @@ public sealed class Settings
     public bool TimerSound { get; set; } = true;
     public bool FirstRunDone { get; set; }
 
+    // ---- Baru di 1.2 ----
+    public bool DownloadNotice { get; set; } = true;
+    public bool ScreenshotNotice { get; set; } = true;
+    public bool ClipboardNotice { get; set; } = true;
+    public bool ChargingGlow { get; set; } = true;
+    public bool CheckUpdates { get; set; } = true;
+    public DateTime LastUpdateCheck { get; set; }
+    /// <summary>Layar tempat pulau tampil: 0 = layar utama, 1 dan seterusnya = urutan layar.</summary>
+    public int Monitor { get; set; }
+    /// <summary>Jangan Ganggu aktif sampai waktu ini (waktu lokal). Null = mati.</summary>
+    public DateTime? DndUntil { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool DndActive => DndUntil is { } u && u > DateTime.Now;
+
     [System.Text.Json.Serialization.JsonIgnore]
     public double Scale => Size switch { "Kecil" => 0.88, "Besar" => 1.16, _ => 1.0 };
 
@@ -46,6 +61,7 @@ public sealed class Settings
             if (File.Exists(FilePath))
                 Current = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
             Current.TopGap = Math.Clamp(Current.TopGap, 0, 40);
+            if (Current.Monitor < 0 || Current.Monitor > 8) Current.Monitor = 0;
         }
         catch { Current = new Settings(); }
     }

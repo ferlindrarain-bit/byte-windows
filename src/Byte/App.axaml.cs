@@ -19,6 +19,8 @@ public partial class App : Application
     private TrayIcon? _tray;
     private NativeMenuItem? _startItem;
     private SettingsWindow? _settingsWin;
+    private NativeMenuItem? _updateItem, _dndItem, _dndOff;
+    private string? _updateUrl;
 
     /// <summary>Buka jendela Pengaturan (hanya satu yang terbuka).</summary>
     private void OpenSettings(string page)
@@ -29,7 +31,12 @@ public partial class App : Application
             _settingsWin.Activate();
             return;
         }
-        var w = new SettingsWindow(page) { OnTryIsland = () => { if (_userHidden) SetHidden(false); _win?.View.ShowWelcome(); } };
+        var w = new SettingsWindow(page)
+        {
+            OnTryIsland = () => { if (_userHidden) SetHidden(false); _win?.View.ShowWelcome(); },
+            OnUpdateFound = r => UpdateFound(r),
+            OnDnd = u => { UpdateDndMenu(); _win?.View.ShowDnd(u); },
+        };
         w.Closed += (_, _) => _settingsWin = null;
         _settingsWin = w;
         w.Show();
@@ -78,6 +85,12 @@ public partial class App : Application
                 Avalonia.Threading.DispatcherTimer.RunOnce(() => OpenSettings("home"), TimeSpan.FromSeconds(2.4));
             }
             desktop.Exit += (_, _) => _src?.Dispose();
+
+            // Periksa versi baru paling banyak sekali sehari, sesudah Byte berjalan sebentar.
+            Avalonia.Threading.DispatcherTimer.RunOnce(() => _ = AutoCheckUpdate(), TimeSpan.FromSeconds(25));
+            var upd = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromHours(3), Avalonia.Threading.DispatcherPriority.Background,
+                (_, _) => _ = AutoCheckUpdate());
+            upd.Start();
         }
         base.OnFrameworkInitializationCompleted();
     }
@@ -120,11 +133,36 @@ public partial class App : Application
         timerMenu.Add(cancelTimer);
         if (_win != null) _win.View.TimerChanged += () => cancelTimer.IsEnabled = _win.View.TimerRunning;
         menu.Add(new NativeMenuItem("Timer") { Menu = timerMenu });
+
+        // Jangan Ganggu: pemberitahuan kecil disembunyikan untuk sementara.
+        var dndMenu = new NativeMenu();
+        foreach (var (label, get) in new (string, Func<DateTime>)[]
+                 {
+                     ("Selama 1 jam", () => DateTime.Now.AddHours(1)),
+                     ("Selama 3 jam", () => DateTime.Now.AddHours(3)),
+                     ("Sampai besok pagi", NextMorning),
+                 })
+        {
+            var it = new NativeMenuItem(label);
+            it.Click += (_, _) => SetDnd(get());
+            dndMenu.Add(it);
+        }
+        dndMenu.Add(new NativeMenuItemSeparator());
+        _dndOff = new NativeMenuItem("Matikan");
+        _dndOff.Click += (_, _) => SetDnd(null);
+        dndMenu.Add(_dndOff);
+        _dndItem = new NativeMenuItem("Jangan ganggu") { Menu = dndMenu };
+        menu.Add(_dndItem);
+        UpdateDndMenu();
+        var dndWatch = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromSeconds(20), Avalonia.Threading.DispatcherPriority.Background,
+            (_, _) => UpdateDndMenu());
+        dndWatch.Start();
         Settings.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             lyrics.IsChecked = Settings.Current.LyricsEnabled;
             if (!Settings.Current.MeasureSmoothness && _tray != null) _tray.ToolTipText = "Byte";
             if (_startItem != null) _startItem.IsChecked = StartupManager.IsEnabled;
+            UpdateDndMenu();
         });
         if (StartupManager.Supported)
         {
@@ -142,6 +180,9 @@ public partial class App : Application
             menu.Add(start);
         }
         menu.Add(new NativeMenuItemSeparator());
+        _updateItem = new NativeMenuItem("Unduh versi baru…") { IsVisible = false };
+        _updateItem.Click += (_, _) => UpdateChecker.OpenPage(_updateUrl);
+        menu.Add(_updateItem);
         var exit = new NativeMenuItem("Keluar");
         exit.Click += (_, _) => desktop.Shutdown();
         menu.Add(exit);
@@ -165,6 +206,54 @@ public partial class App : Application
         }));
         if (Hotkey.Registered) hide.Header = "Sembunyikan Byte (Ctrl+Alt+B)";
         TrayIcon.SetIcons(this, new TrayIcons { tray });
+    }
+
+    // ---------------- Versi baru ----------------
+    private async System.Threading.Tasks.Task AutoCheckUpdate()
+    {
+        if (PreviewMode || !Settings.Current.CheckUpdates) return;
+        if ((DateTime.Now - Settings.Current.LastUpdateCheck).TotalHours < 20) return;
+        var r = await UpdateChecker.CheckAsync();
+        if (!r.Ok) return;
+        Settings.Current.LastUpdateCheck = DateTime.Now;
+        Settings.Save();
+        if (r.Newer) UpdateFound(r);
+    }
+
+    private void UpdateFound(UpdateChecker.Result r)
+    {
+        if (!r.Newer) return;
+        _updateUrl = r.Url;
+        if (_updateItem != null)
+        {
+            _updateItem.Header = $"Unduh Byte {r.Latest}…";
+            _updateItem.IsVisible = true;
+        }
+        _win?.View.ShowUpdate(r.Latest, () => UpdateChecker.OpenPage(r.Url));
+    }
+
+    // ---------------- Jangan Ganggu ----------------
+    private void SetDnd(DateTime? until)
+    {
+        Settings.Current.DndUntil = until;
+        Settings.Save();
+        UpdateDndMenu();
+        _win?.View.ShowDnd(until);
+    }
+
+    private void UpdateDndMenu()
+    {
+        if (_dndItem == null || _dndOff == null) return;
+        bool on = Settings.Current.DndActive;
+        _dndItem.Header = on ? $"Jangan ganggu (sampai {Settings.Current.DndUntil:HH.mm})" : "Jangan ganggu";
+        _dndOff.IsEnabled = on;
+    }
+
+    /// <summary>Pukul 07.00 berikutnya.</summary>
+    private static DateTime NextMorning()
+    {
+        var t = DateTime.Today.AddHours(7);
+        return t > DateTime.Now ? t : t.AddDays(1);
     }
 
     private void SetHidden(bool hidden)

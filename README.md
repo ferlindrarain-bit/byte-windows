@@ -2,7 +2,7 @@
 
 <h1 align="center">Byte</h1>
 
-<p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, dan timer.<br>
+<p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, timer, dan unduhan yang selesai.<br>
 Pulaunya membesar dengan gerak yang halus saat ada yang perlu kamu lihat, lalu mengecil lagi.</p>
 
 <p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
@@ -19,8 +19,12 @@ Pulaunya membesar dengan gerak yang halus saat ada yang perlu kamu lihat, lalu m
 | <img src="docs/img/7-mengisi-daya.png" width="300" alt=""> | **Pengisi daya.** Tahu saat pengisi daya terpasang, dicabut, atau saat baterai mulai lemah. |
 | <img src="docs/img/14-mikrofon.png" width="300" alt=""> | **Mikrofon dan kamera.** Titik kecil menandai saat mikrofon atau kamera sedang dipakai, lengkap dengan nama aplikasinya. |
 | <img src="docs/img/18-internet-putus.png" width="300" alt=""> | **Internet.** Pemberitahuan singkat saat internet terputus atau tersambung lagi. |
+| <img src="docs/img/20-unduhan.png" width="300" alt=""> | **Unduhan selesai.** Nama dan ukuran file muncul begitu unduhan rampung. Klik **Lihat** untuk membuka foldernya. Baru di 1.2. |
+| <img src="docs/img/21-tangkapan-layar.png" width="300" alt=""> | **Tangkapan layar.** Gambar kecil hasil tangkapan layar, dengan tombol **Buka**. Baru di 1.2. |
+| <img src="docs/img/22-tersalin.png" width="300" alt=""> | **Teks dan file tersalin.** Tanda singkat saat kamu menyalin, tanpa pernah menampilkan isinya. Baru di 1.2. |
+| <img src="docs/img/23-jangan-ganggu.png" width="300" alt=""> | **Jangan Ganggu.** Diamkan pemberitahuan selama 1 jam, 3 jam, atau sampai besok pagi. Baru di 1.2. |
 
-Byte juga menyingkir menjadi garis hitam tipis saat jendela atau tab browser memenuhi bagian atas layar, dan bersembunyi sendiri saat ada aplikasi layar penuh. Tekan **Ctrl + Alt + B** untuk menyembunyikan atau menampilkannya dari mana saja.
+Byte juga menyingkir menjadi garis hitam tipis saat jendela atau tab browser memenuhi bagian atas layar, dan bersembunyi sendiri saat ada aplikasi layar penuh. Tekan **Ctrl + Alt + B** untuk menyembunyikan atau menampilkannya dari mana saja. Punya dua layar? Pilih layar tempat pulau muncul di Pengaturan.
 
 Judul lagu, artis, dan lirik pada gambar hanyalah contoh.
 
@@ -42,7 +46,7 @@ Petunjuk lengkap ada di [PETUNJUK.md](PETUNJUK.md).
 
 ## Privasi
 
-Byte tidak mengirim data tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar dari layanan lirik gratis LRCLIB, dengan mengirim judul, artis, album, dan durasi lagu. Lirik bisa dimatikan di Pengaturan.
+Byte tidak mengirim data tentang kamu. Internet hanya dipakai untuk dua hal: mencari lirik lagu yang sedang diputar dari layanan lirik gratis LRCLIB (dengan mengirim judul, artis, album, dan durasi lagu), dan memeriksa versi baru di halaman rilis GitHub paling sering sekali sehari. Keduanya bisa dimatikan di Pengaturan. Isi yang kamu salin dan isi file unduhan tidak pernah dibaca atau dikirim.
 
 ## Membangun dari kode sumber
 

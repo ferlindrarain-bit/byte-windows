@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 1.1.0)
+# Byte untuk Windows (versi 1.2.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -18,6 +18,12 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Mikrofon atau kamera mulai dipakai:** muncul pemberitahuan dengan nama aplikasinya, lalu titik kecil tetap tampil di pulau selama masih dipakai (oranye untuk mikrofon, hijau untuk kamera).
 - **Timer:** pilih 5, 15 atau 25 menit saat pulau terbuka tanpa musik, atau pilih lama lain dari menu tray (Timer). Hitungan mundurnya tampil di pulau berwarna oranye. Saat waktu habis, pulau memberi tahu dan Windows berbunyi sekali.
 - **Internet terputus atau tersambung lagi:** muncul pemberitahuan singkat.
+- **Unduhan selesai (baru di 1.2):** nama dan ukuran file muncul begitu unduhan dari Chrome, Edge, Firefox atau browser lain selesai. Klik pulau untuk melihat file itu di File Explorer. Byte tidak pernah menjalankan file unduhan sendiri.
+- **Tangkapan layar tersimpan (baru di 1.2):** setelah Win + PrtScn atau Snipping Tool menyimpan gambar, gambar kecilnya muncul di pulau. Klik untuk membukanya.
+- **Teks atau file tersalin (baru di 1.2):** setelah Ctrl+C, pulau menampilkan "Teks tersalin" dan jumlah karakternya, atau jumlah file. Isinya tidak ditampilkan dan tidak disimpan. Salinan dari pengelola kata sandi yang menandai isinya sebagai rahasia diabaikan.
+- **Kilau di tepi pulau (baru di 1.2):** cahaya berputar sekali saat charger dicolok (hijau), saat baterai lemah (merah), dan saat unduhan atau tangkapan layar selesai.
+- **Jangan Ganggu (baru di 1.2):** menyembunyikan pemberitahuan kecil selama 1 jam, 3 jam, atau sampai pukul 07.00 besok. Bulan sabit ungu tampil di pulau selama aktif. Lagu, timer, dan baterai hampir habis (10%) tetap tampil.
+- **Kabar versi baru (baru di 1.2):** paling banyak sekali sehari Byte memeriksa halaman rilisnya di GitHub. Kalau ada versi baru, pulau memberi tahu dan menu tray menampilkan tombol unduh.
 - **Tombol pintas Ctrl+Alt+B:** menyembunyikan atau menampilkan Byte dari mana saja.
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
@@ -41,9 +47,9 @@ Butuh Windows 10 (versi 1809 ke atas) atau Windows 11, 64-bit.
 Klik kanan ikon Byte di tray, lalu pilih **Pengaturan…**. Semua perubahan langsung tersimpan dan langsung terlihat di pulau.
 
 - **Beranda:** sambutan, cara memakai, tombol "Coba sapaan pulau", dan sakelar cepat.
-- **Umum:** Mulai bersama Windows, gaya gerak (Lembut, Normal, Cepat), menyingkir saat atas layar tertutup, dan ukur kehalusan gerak.
-- **Tampilan:** ukuran pulau (Kecil, Normal, Besar), jarak pulau dari atas layar (0 sampai 40 piksel), dan warna yang mengikuti sampul lagu.
-- **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, tanda mikrofon dan kamera, dan bunyi saat timer habis.
+- **Umum:** Mulai bersama Windows, gaya gerak (Lembut, Normal, Cepat), menyingkir saat atas layar tertutup, ukur kehalusan gerak, Jangan Ganggu, dan pemeriksaan versi baru (otomatis atau tombol "Periksa sekarang").
+- **Tampilan:** ukuran pulau (Kecil, Normal, Besar), jarak pulau dari atas layar (0 sampai 40 piksel), layar tempat pulau tampil (untuk yang memakai dua monitor), dan warna yang mengikuti sampul lagu.
+- **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, unduhan, tangkapan layar, teks tersalin, kilau di tepi pulau, tanda mikrofon dan kamera, dan bunyi saat timer habis.
 - **Tentang:** daftar pintasan, tombol untuk membuka folder pengaturan, dan tombol untuk mengembalikan pengaturan awal.
 
 ## Menu di ikon tray
@@ -54,7 +60,9 @@ Klik kanan ikon Byte di tray:
 - **Sembunyikan Byte:** menyembunyikan atau menampilkan lagi. Klik kiri pada ikon atau tombol Ctrl+Alt+B juga melakukan hal yang sama.
 - **Tampilkan lirik lagu:** menyalakan atau mematikan lirik.
 - **Timer:** mulai timer 1 sampai 60 menit, atau batalkan timer yang sedang berjalan.
+- **Jangan ganggu:** selama 1 jam, 3 jam, sampai besok pagi, atau matikan.
 - **Mulai bersama Windows:** centang supaya Byte ikut menyala setiap kali kamu masuk ke Windows.
+- **Unduh Byte versi baru…:** hanya muncul kalau ada versi baru.
 - **Keluar:** menutup Byte.
 
 Pilihan "Ukur kehalusan gerak" sekarang ada di Pengaturan > Umum. Kalau dinyalakan, arahkan kursor ke ikon Byte di tray setelah pulau bergerak untuk melihat berapa gambar per detik yang berhasil digambar. Angka sekitar 60 (atau lebih) berarti lancar.
@@ -64,6 +72,9 @@ Kalau nanti `Byte.exe` dipindah ke folder lain, cukup jalankan sekali dari folde
 ## Catatan
 
 - Lirik diambil dari layanan lirik gratis LRCLIB (lrclib.net). Untuk mencarinya, Byte mengirim judul lagu, artis, album dan durasi ke sana, jadi butuh internet. Kalau tidak mau, matikan lirik dari menu tray atau Pengaturan > Fitur. Tidak semua lagu punya lirik di sana.
+- Untuk memeriksa versi baru, Byte hanya membaca nomor versi terakhir dari halaman rilis Byte di GitHub. Tidak ada data tentang kamu yang dikirim. Bisa dimatikan di Pengaturan > Umum.
+- Unduhan dibaca dari folder Unduhan milikmu, dan tangkapan layar dari folder Gambar > Tangkapan layar. File yang dipindah atau disalin dari tempat lain ke folder Unduhan tidak dianggap unduhan.
+- Kalau memakai dua monitor, pulau hanya bersembunyi atau menyingkir karena jendela di layar tempat pulau berada.
 - Pengaturan disimpan di `%APPDATA%\Byte\settings.json`. Kalau terjadi galat, catatannya ada di `%APPDATA%\Byte\log.txt`.
 - Pop-up volume bawaan Windows tetap muncul juga. Byte tidak mematikannya.
 - Kecerahan hanya terbaca di laptop. Monitor eksternal biasanya tidak mengirim info kecerahan.
@@ -86,6 +97,8 @@ Isi folder:
 - `src/Byte/Settings.cs`: semua pilihan yang disimpan.
 - `src/Byte/Services/WindowsSource.cs`: membaca media, volume, kecerahan, baterai, Caps Lock, layar penuh, jendela yang menutupi atas layar.
 - `src/Byte/Services/LyricsService.cs`: mencari dan membaca lirik.
+- `src/Byte/Services/FolderWatcher.cs`: mengawasi folder Unduhan dan Tangkapan layar.
+- `src/Byte/Services/UpdateChecker.cs`: memeriksa versi baru di GitHub.
 - `src/Byte/Services/Hotkey.cs`: tombol pintas Ctrl+Alt+B.
 - `src/Byte/Services/CrashLog.cs`: mencatat galat ke file.
 - `src/Byte.Preview`: alat untuk membuat gambar pratinjau setiap keadaan pulau.

@@ -7,6 +7,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using ByteIsland.Services;
 
 namespace ByteIsland;
 
@@ -16,10 +17,14 @@ namespace ByteIsland;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    public const string Version = "1.1.0";
+    public const string Version = UpdateChecker.Current;
 
     /// <summary>Dipanggil saat pengguna ingin melihat contoh sapaan pulau.</summary>
     public Action? OnTryIsland { get; set; }
+    /// <summary>Dipanggil saat pemeriksaan manual menemukan versi baru.</summary>
+    public Action<UpdateChecker.Result>? OnUpdateFound { get; set; }
+    /// <summary>Dipanggil saat Jangan Ganggu diubah dari jendela ini.</summary>
+    public Action<DateTime?>? OnDnd { get; set; }
 
     private readonly Dictionary<string, RadioButton> _nav = new();
     private string _page = "home";
@@ -106,7 +111,7 @@ public partial class SettingsWindow : Window
         hs.Children.Add(new TextBlock { Text = "Selamat datang di Byte", FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 22, 0, 6) });
         hs.Children.Add(new TextBlock
         {
-            Text = "Pulau kecil di atas layar yang menampilkan lagu, lirik, volume, baterai, dan timer. Semuanya rapi di satu tempat, tanpa mengganggu kerjamu.",
+            Text = "Pulau kecil di atas layar yang menampilkan lagu, lirik, unduhan, baterai, dan timer. Semuanya rapi di satu tempat, tanpa mengganggu kerjamu.",
             FontSize = 14, Foreground = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)), TextWrapping = TextWrapping.Wrap, MaxWidth = 500, HorizontalAlignment = HorizontalAlignment.Left,
         });
         var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 20, 0, 0) };
@@ -133,6 +138,13 @@ public partial class SettingsWindow : Window
         AddTip(grid, 4, "F0 M3,6 H21 A1,1 0 0 1 22,7 V17 A1,1 0 0 1 21,18 H3 A1,1 0 0 1 2,17 V7 A1,1 0 0 1 3,6 Z M5,9 H7 V11 H5 Z M9,9 H11 V11 H9 Z M13,9 H15 V11 H13 Z M17,9 H19 V11 H17 Z M7,14 H17 V15.5 H7 Z", "Ctrl + Alt + B", "Sembunyikan atau tampilkan Byte dari mana saja.");
         p.Children.Add(grid);
 
+        p.Children.Add(Section("Baru di versi " + Version));
+        var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
+        AddTip(news, 0, "M12,3.5 V15 M7,10.5 L12,15.5 L17,10.5 M4.5,19.5 H19.5", "Unduhan selesai", "Pulau memberi tahu saat unduhan atau tangkapan layar selesai. Klik untuk melihatnya.", true);
+        AddTip(news, 2, "M12.5,2 A10,10 0 1 0 22,13.2 A7.6,7.6 0 0 1 12.5,2 Z", "Jangan Ganggu", "Sembunyikan pemberitahuan kecil selama 1 jam atau sampai besok pagi.");
+        AddTip(news, 4, "F0 M2,5 H11 V15 H2 Z M13,5 H22 V15 H13 Z M5,18 H8 V19.5 H5 Z M16,18 H19 V19.5 H16 Z", "Pilih layar", "Pakai dua monitor? Pilih di layar mana pulau tampil.");
+        p.Children.Add(news);
+
         p.Children.Add(Section("Mulai cepat"));
         p.Children.Add(Card(
             ToggleRow("Mulai bersama Windows", "Byte langsung aktif setiap kali komputer menyala.",
@@ -158,6 +170,73 @@ public partial class SettingsWindow : Window
                 () => Settings.Current.AutoHide, v => Settings.Current.AutoHide = v),
             ToggleRow("Ukur kehalusan gerak", "Arahkan kursor ke ikon Byte di tray untuk melihat hasilnya.",
                 () => Settings.Current.MeasureSmoothness, v => Settings.Current.MeasureSmoothness = v)));
+
+        p.Children.Add(Section("Jangan Ganggu"));
+        var dndState = new TextBlock { Classes = { "muted" } };
+        var dndBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        void Refresh()
+        {
+            dndState.Text = Settings.Current.DndActive
+                ? $"Aktif sampai pukul {Settings.Current.DndUntil:HH.mm}. Pemberitahuan kecil disembunyikan."
+                : "Lagu, timer, dan baterai hampir habis tetap tampil. Bisa juga dari menu ikon Byte di tray.";
+        }
+        foreach (var (label, get) in new (string, Func<DateTime?>)[]
+                 {
+                     ("1 jam", () => DateTime.Now.AddHours(1)),
+                     ("Sampai pagi", () => { var t = DateTime.Today.AddHours(7); return t > DateTime.Now ? t : t.AddDays(1); }),
+                     ("Matikan", () => null),
+                 })
+        {
+            var b = new Button { Content = label };
+            b.Classes.Add("ghost");
+            b.Click += (_, _) =>
+            {
+                Settings.Current.DndUntil = get();
+                Settings.Save();
+                OnDnd?.Invoke(Settings.Current.DndUntil);
+                Refresh();
+            };
+            dndBtns.Children.Add(b);
+        }
+        Refresh();
+        var dndCol = new StackPanel { Spacing = 3 };
+        dndCol.Children.Add(new TextBlock { Text = "Sembunyikan pemberitahuan sementara", FontSize = 14, FontWeight = FontWeight.SemiBold });
+        dndCol.Children.Add(dndState);
+        dndBtns.Margin = new Thickness(0, 10, 0, 0);
+        dndCol.Children.Add(dndBtns);
+        p.Children.Add(Card(dndCol));
+
+        p.Children.Add(Section("Pembaruan"));
+        var check = new Button { Content = "Periksa sekarang" };
+        check.Classes.Add("ghost");
+        var checkDesc = new TextBlock { Text = "Versi yang terpasang: " + Version + ".", Classes = { "muted" } };
+        string? foundUrl = null;
+        check.Click += async (_, _) =>
+        {
+            if (foundUrl != null) { UpdateChecker.OpenPage(foundUrl); return; }
+            check.IsEnabled = false;
+            check.Content = "Memeriksa…";
+            var r = await UpdateChecker.CheckAsync();
+            check.IsEnabled = true;
+            if (!r.Ok) { check.Content = "Coba lagi"; checkDesc.Text = "Belum bisa memeriksa. Pastikan internet tersambung."; return; }
+            Settings.Current.LastUpdateCheck = DateTime.Now;
+            Settings.Save();
+            if (r.Newer)
+            {
+                foundUrl = r.Url;
+                check.Content = "Unduh " + r.Latest;
+                check.Classes.Remove("ghost");
+                check.Classes.Add("primary");
+                checkDesc.Text = $"Byte {r.Latest} sudah tersedia. Kamu memakai {Version}.";
+                OnUpdateFound?.Invoke(r);
+            }
+            else { check.Content = "Periksa sekarang"; checkDesc.Text = $"Byte {Version} sudah versi terbaru."; }
+        };
+        var updGrid = RowWith("Cari versi baru", checkDesc, check);
+        p.Children.Add(Card(
+            ToggleRow("Periksa versi baru otomatis", "Paling banyak sekali sehari. Pulau memberi tahu kalau ada versi baru.",
+                () => Settings.Current.CheckUpdates, v => Settings.Current.CheckUpdates = v),
+            updGrid));
     }
 
     private void BuildLook(StackPanel p)
@@ -180,6 +259,18 @@ public partial class SettingsWindow : Window
                 new[] { ("Kecil", "Kecil"), ("Normal", "Normal"), ("Besar", "Besar") },
                 () => Settings.Current.Size, v => Settings.Current.Size = v),
             Row("Jarak dari atas layar", "Turunkan pulau kalau tertutup bagian atas aplikasi lain.", gapCtl)));
+
+        var screens = IslandWindow.OrderedScreens(Screens);
+        var monItems = new List<(string, string)> { ("0", "Utama") };
+        for (int i = 1; i < screens.Count && i < 4; i++) monItems.Add((i.ToString(), $"Layar {i + 1}"));
+        p.Children.Add(Section("Layar"));
+        p.Children.Add(Card(
+            ChoiceRow("Tampilkan di layar", screens.Count > 1
+                    ? "Pilih monitor tempat pulau muncul. Layar utama dipakai kalau monitor dilepas."
+                    : "Hanya satu layar terdeteksi. Pilihan lain muncul saat monitor kedua tersambung.",
+                monItems.ToArray(),
+                () => Math.Min(Settings.Current.Monitor, monItems.Count - 1).ToString(),
+                v => Settings.Current.Monitor = int.Parse(v))));
 
         p.Children.Add(Section("Warna"));
         p.Children.Add(Card(
@@ -205,6 +296,17 @@ public partial class SettingsWindow : Window
                 () => Settings.Current.BatteryNotice, v => Settings.Current.BatteryNotice = v),
             ToggleRow("Internet", "Saat internet terputus atau tersambung lagi.",
                 () => Settings.Current.InternetNotice, v => Settings.Current.InternetNotice = v)));
+
+        p.Children.Add(Section("File dan papan klip"));
+        p.Children.Add(Card(
+            ToggleRow("Unduhan selesai", "Nama dan ukuran file tampil. Klik pulau untuk melihatnya di folder.",
+                () => Settings.Current.DownloadNotice, v => Settings.Current.DownloadNotice = v),
+            ToggleRow("Tangkapan layar", "Gambar kecilnya tampil di pulau. Klik untuk membukanya.",
+                () => Settings.Current.ScreenshotNotice, v => Settings.Current.ScreenshotNotice = v),
+            ToggleRow("Teks dan file tersalin", "Hanya jumlah karakter atau file yang tampil, isinya tidak pernah dibaca ulang atau disimpan.",
+                () => Settings.Current.ClipboardNotice, v => Settings.Current.ClipboardNotice = v),
+            ToggleRow("Kilau di tepi pulau", "Cahaya berputar sekali saat pengisi daya dipasang atau unduhan selesai.",
+                () => Settings.Current.ChargingGlow, v => Settings.Current.ChargingGlow = v)));
 
         p.Children.Add(Section("Privasi dan timer"));
         p.Children.Add(Card(
@@ -255,7 +357,8 @@ public partial class SettingsWindow : Window
         p.Children.Add(new TextBlock
         {
             Classes = { "muted" }, Margin = new Thickness(4, 18, 0, 0),
-            Text = "Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar.",
+            TextWrapping = TextWrapping.Wrap,
+            Text = "Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar dan memeriksa versi baru.",
         });
     }
 
@@ -280,6 +383,19 @@ public partial class SettingsWindow : Window
         var b = new Border { Child = s };
         b.Classes.Add("card");
         return b;
+    }
+
+    private static Control RowWith(string title, TextBlock desc, Control right)
+    {
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var t = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        t.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeight.SemiBold });
+        t.Children.Add(desc);
+        g.Children.Add(t);
+        right.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(right, 1);
+        g.Children.Add(right);
+        return g;
     }
 
     private static Control Row(string title, string desc, Control right)
@@ -340,14 +456,18 @@ public partial class SettingsWindow : Window
         Child = new TextBlock { Text = text, FontSize = 12.5, FontWeight = FontWeight.SemiBold },
     };
 
-    private static void AddTip(Grid g, int col, string icon, string title, string desc)
+    private static void AddTip(Grid g, int col, string icon, string title, string desc, bool stroke = false)
     {
+        var accent = new SolidColorBrush(Color.Parse("#B69CFB"));
+        var glyph = stroke
+            ? new Path { Data = Geometry.Parse(icon), Stroke = accent, StrokeThickness = 2.2, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, Width = 17, Height = 17, Stretch = Stretch.Uniform }
+            : new Path { Data = Geometry.Parse(icon), Fill = accent, Width = 17, Height = 17, Stretch = Stretch.Uniform };
         var s = new StackPanel { Spacing = 6 };
         var iconBox = new Border
         {
             Width = 34, Height = 34, CornerRadius = new CornerRadius(10),
             Background = new SolidColorBrush(Color.Parse("#2A2440")), HorizontalAlignment = HorizontalAlignment.Left,
-            Child = new Path { Data = Geometry.Parse(icon), Fill = new SolidColorBrush(Color.Parse("#B69CFB")), Width = 17, Height = 17, Stretch = Stretch.Uniform },
+            Child = glyph,
             Margin = new Thickness(0, 0, 0, 4),
         };
         s.Children.Add(iconBox);

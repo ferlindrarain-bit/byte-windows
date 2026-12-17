@@ -67,13 +67,28 @@ public sealed class IslandWindow : Window
     }
 
     private double _gap = Settings.Current.TopGap;
+    private int _monitor = Settings.Current.Monitor;
+
+    /// <summary>Daftar layar: layar utama dulu, lalu layar lain dari kiri ke kanan.</summary>
+    public static System.Collections.Generic.List<Avalonia.Platform.Screen> OrderedScreens(Avalonia.Controls.Screens screens)
+    {
+        var list = new System.Collections.Generic.List<Avalonia.Platform.Screen>();
+        var primary = screens.Primary;
+        if (primary != null) list.Add(primary);
+        var rest = new System.Collections.Generic.List<Avalonia.Platform.Screen>();
+        foreach (var sc in screens.All) if (!sc.Equals(primary)) rest.Add(sc);
+        rest.Sort((a, b) => a.Bounds.X != b.Bounds.X ? a.Bounds.X.CompareTo(b.Bounds.X) : a.Bounds.Y.CompareTo(b.Bounds.Y));
+        list.AddRange(rest);
+        return list;
+    }
 
     /// <summary>Ukuran dan jarak dari atas diambil dari pengaturan, langsung berlaku.</summary>
     private void ApplyLayoutSettings()
     {
         double sc = Settings.Current.Scale, gap = Settings.Current.TopGap;
-        if (Math.Abs(sc - _scale) < 0.001 && Math.Abs(gap - _gap) < 0.01) return;
-        _scale = sc; _gap = gap;
+        int mon = Settings.Current.Monitor;
+        if (Math.Abs(sc - _scale) < 0.001 && Math.Abs(gap - _gap) < 0.01 && mon == _monitor) return;
+        _scale = sc; _gap = gap; _monitor = mon;
         _scaler.LayoutTransform = new ScaleTransform(sc, sc);
         Width = WinW * sc;
         Height = WinH * sc;
@@ -83,7 +98,9 @@ public sealed class IslandWindow : Window
 
     private void PlaceOnScreen()
     {
-        var screen = Screens.Primary ?? Screens.ScreenFromWindow(this);
+        var list = OrderedScreens(Screens);
+        var screen = list.Count == 0 ? Screens.ScreenFromWindow(this)
+            : list[Math.Clamp(_monitor, 0, list.Count - 1)];
         if (screen == null) return;
         var b = screen.Bounds;
         double s = screen.Scaling;

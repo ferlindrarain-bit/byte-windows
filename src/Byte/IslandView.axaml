@@ -36,6 +36,10 @@
             <!-- Tanda mikrofon (oranye) dan kamera (hijau) sedang dipakai -->
             <Ellipse x:Name="MicDot" Width="6" Height="6" Fill="#FF9F0A" IsVisible="False" VerticalAlignment="Center" />
             <Ellipse x:Name="CamDot" Width="6" Height="6" Fill="#30D158" IsVisible="False" VerticalAlignment="Center" />
+            <!-- Tanda Jangan Ganggu (bulan sabit ungu) -->
+            <Path x:Name="DndMoon" Width="10" Height="10" Stretch="Uniform" Fill="#A78BFA" IsVisible="False"
+                  VerticalAlignment="Center"
+                  Data="M12.5,2 A10,10 0 1 0 22,13.2 A7.6,7.6 0 0 1 12.5,2 Z" />
             <local:BatteryGlyph x:Name="CompactBattery" Scale="0.85" VerticalAlignment="Center" />
             <local:EqBars x:Name="CompactEq" BarHeight="14" VerticalAlignment="Center" />
           </StackPanel>
@@ -72,6 +76,31 @@
             <TextBlock x:Name="TrackArtist" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <local:EqBars x:Name="TrackEq" Grid.Column="2" Margin="0,0,20,0" BarHeight="18" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- ============ Pemberitahuan dua baris (unduhan, tangkapan layar, versi baru) ============ -->
+        <Grid x:Name="NoticeLayer" VerticalAlignment="Top" Width="372" Height="62" ColumnDefinitions="Auto,*,Auto">
+          <Border x:Name="NoticeTile" Grid.Column="0" Width="40" Height="40" CornerRadius="11" Margin="12,0,0,0"
+                  VerticalAlignment="Center" ClipToBounds="True" Background="#1F3A2C">
+            <Panel>
+              <Viewbox x:Name="NoticeGlyph" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Canvas Width="24" Height="24">
+                  <Path x:Name="NoticeGlyphFill" Fill="White" />
+                  <Path x:Name="NoticeGlyphStroke" Stroke="White" StrokeThickness="2"
+                        StrokeLineCap="Round" StrokeJoin="Round" />
+                </Canvas>
+              </Viewbox>
+              <Image x:Name="NoticeImage" Stretch="UniformToFill" IsVisible="False" />
+            </Panel>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center" Spacing="1">
+            <TextBlock x:Name="NoticeTitle" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
+            <TextBlock x:Name="NoticeSub" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" MaxLines="1" />
+          </StackPanel>
+          <Border x:Name="NoticeAction" Grid.Column="2" Margin="0,0,14,0" Padding="12,5" CornerRadius="13"
+                  VerticalAlignment="Center" Background="#2B2B31">
+            <TextBlock x:Name="NoticeActionText" FontSize="12" FontWeight="SemiBold" Text="Buka" />
+          </Border>
         </Grid>
 
         <!-- ============ Terbuka: media ============ -->
