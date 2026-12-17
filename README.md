@@ -7,7 +7,9 @@ Pulaunya membesar dengan gerak yang halus saat ada yang perlu kamu lihat, lalu m
 
 <p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
 
-<p align="center"><img src="docs/img/3-terbuka-musik.png" width="404" alt="Pulau Byte terbuka saat lagu diputar"></p>
+<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: lagu, volume, unduhan selesai, dan tangkapan layar"></p>
+
+<p align="center"><a href="#english">English below</a></p>
 
 ## Fitur
 
@@ -58,3 +60,17 @@ dotnet publish -c Release -f net8.0-windows10.0.19041.0 -r win-x64 --self-contai
 ```
 
 Dibuat dengan C#, .NET 8, dan Avalonia UI.
+
+## English
+
+<a id="english"></a>
+
+**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads and new screenshots. It grows smoothly when there is something to see, then shrinks back.
+
+- **Download:** get `Byte-windows-x64.zip` from the [latest release](../../releases/latest), unzip it, and run `Byte.exe`. No installer is needed.
+- **SmartScreen:** Byte is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- **Gets out of the way:** it slims down to a thin line when a window or browser tab covers the top of the screen, and hides during full-screen apps. Press **Ctrl + Alt + B** to hide or show it.
+- **Settings:** right-click the Byte icon near the clock and choose **Pengaturan…** to change the size, position, monitor and each notice.
+- **Privacy:** Byte sends nothing about you. It only goes online to fetch lyrics from the free LRCLIB service and to check GitHub for a new version at most once a day. Both can be turned off. Copied content and downloaded files are never read or sent.
+
+The interface is in Indonesian for now. Feedback and ideas are welcome in [Issues](../../issues).
