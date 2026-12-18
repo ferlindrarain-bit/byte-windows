@@ -31,6 +31,12 @@ public sealed class Settings
     public bool ScreenshotNotice { get; set; } = true;
     public bool ClipboardNotice { get; set; } = true;
     public bool DeviceNotice { get; set; } = true;
+    /// <summary>Batang equalizer mengikuti keras-pelannya suara yang sebenarnya.</summary>
+    public bool EqFollowsSound { get; set; } = true;
+    /// <summary>Warna pulau: black, graphite, midnight, plum.</summary>
+    public string? IslandColor { get; set; } = "black";
+    /// <summary>Garis tepi tipis berwarna mengikuti lagu.</summary>
+    public bool ColorEdge { get; set; }
     public bool ChargingGlow { get; set; } = true;
     public bool CheckUpdates { get; set; } = true;
     public DateTime LastUpdateCheck { get; set; }
@@ -70,6 +76,7 @@ public sealed class Settings
             // Pengguna lama sudah terbiasa dengan bahasa Indonesia; pengguna baru mengikuti bahasa Windows.
             if (Current.Language is not ("auto" or "id" or "en"))
                 Current.Language = Current.FirstRunDone ? "id" : "auto";
+            if (Current.IslandColor is not ("black" or "graphite" or "midnight" or "plum")) Current.IslandColor = "black";
         }
         catch { Current = new Settings(); }
     }

@@ -110,8 +110,15 @@ Settings.Current.DndUntil = DateTime.Now.AddHours(1);
 Render("24-ringkas-jangan-ganggu", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
 Settings.Current.DndUntil = null;
 Render("25-kilau-mengisi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaiseBattery(new BatteryInfo(true, 76, true, true)); v.PreviewGlow(0.32, BatteryGlyph.Green); });
-Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.4.0", () => { }); });
+Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.5.0", () => { }); });
 Render("27-earphone", (v, s) => { s.RaiseDevice(new DeviceInfo("Galaxy Buds2 Pro", true, DeviceKind.Audio)); });
+Settings.Current.IslandColor = "midnight"; Settings.Current.ColorEdge = true;
+Render("29-warna-biru-malam", (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); });
+Settings.Current.IslandColor = "plum";
+Render("30-warna-ungu-ringkas", (v, s) => { s.Start(); v.PreviewEndPopup(); });
+Settings.Current.IslandColor = "graphite"; Settings.Current.ColorEdge = false;
+Render("31-warna-grafit", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 64, false, false, 8100)); v.PreviewEndPopup(); v.ForceExpanded(true); });
+Settings.Current.IslandColor = "black";
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
 
 // Jendela Pengaturan, tiap halaman.
@@ -183,4 +190,28 @@ if (args.Length > 1 && args[1] == "--lang-switch")
     win.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "ganti-2-en.png"));
     sw.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "ganti-2-en-pengaturan.png"));
     Console.WriteLine("lang-switch ok, title=" + sw.Title);
+}
+
+// Uji equalizer yang mengikuti suara: denyut buatan, ambil beberapa bingkai.
+if (args.Length > 1 && args[1] == "--eq")
+{
+    IslandView.AnimationsEnabled = true;
+    EqBars.AnimationsEnabled = true;
+    var eq = new EqBars { BarHeight = 40, IsPlaying = true, Color = Color.FromRgb(120, 230, 160) };
+    var win = new Window { Width = 60, Height = 60, Background = Brushes.Black, Content = new Border { Padding = new Thickness(10), Child = eq } };
+    win.Show();
+    var frames = new System.Collections.Generic.List<string>();
+    for (int f = 0; f < 120; f++)
+    {
+        double t = f / 60.0;
+        if (f % 2 == 0) DemoSource.PushDemoBeat(t);
+        typeof(EqBars).GetMethod("Tick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(eq, null);
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        System.Threading.Thread.Sleep(16);
+        if (f % 4 == 0) win.CaptureRenderedFrame()?.Save(Path.Combine(outDir, $"eq-{f:000}.png"));
+        var hh = (double[])typeof(EqBars).GetField("_h", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(eq)!;
+        frames.Add($"{AudioMeter.Left:0.00}/{AudioMeter.Fresh}/{hh[0]:0.00},{hh[1]:0.00}");
+    }
+    Console.WriteLine(string.Join(" ", frames.GetRange(0, 40)));
 }

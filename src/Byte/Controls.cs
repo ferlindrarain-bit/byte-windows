@@ -74,13 +74,30 @@ public sealed class EqBars : Control
         SetRate(!idle);
         if (idle) return;
         double t = _clock.Elapsed.TotalSeconds;
+        bool live = false;
+        if (IsPlaying && Settings.Current.EqFollowsSound)
+        {
+            Services.AudioMeter.Want();
+            live = Services.AudioMeter.Fresh;
+        }
+        double lv = live ? Services.AudioMeter.Left : 0, rv = live ? Services.AudioMeter.Right : 0, kick = live ? Services.AudioMeter.Kick : 0;
         bool changed = false;
         for (int i = 0; i < Count; i++)
         {
-            double goal = IsPlaying
-                ? 0.58 + 0.24 * Math.Sin(t * W1[i] + P1[i]) + 0.16 * Math.Sin(t * W2[i] + P2[i])
-                : 0.2;
-            double nh = _h[i] + (goal - _h[i]) * 0.22;
+            double goal;
+            if (!IsPlaying) goal = 0.2;
+            else if (live)
+            {
+                // Batang kiri mengikuti suara kiri, batang kanan suara kanan. Gelombang kecil membuat tiap batang beda.
+                double lvl = i < 2 ? lv : rv;
+                double wobble = 0.78 + 0.22 * Math.Sin(t * W2[i] + P2[i]);
+                double punch = kick * (i is 1 or 2 ? 0.45 : 0.28);
+                goal = Math.Clamp(0.14 + 0.86 * (lvl * wobble + punch), 0.14, 1);
+            }
+            else goal = 0.58 + 0.24 * Math.Sin(t * W1[i] + P1[i]) + 0.16 * Math.Sin(t * W2[i] + P2[i]);
+            // Naik cepat mengikuti hentakan, turun lebih pelan supaya tidak berkedip.
+            double k = live ? (goal > _h[i] ? 0.55 : 0.16) : 0.22;
+            double nh = _h[i] + (goal - _h[i]) * k;
             if (Math.Abs(nh - _h[i]) > 0.001) { _h[i] = nh; changed = true; }
         }
         if (changed) InvalidateVisual();
@@ -171,8 +188,29 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
 {
     private Rect _rect;
     private double _radius;
-    private static readonly IBrush Fill = Brushes.Black;
+    private static readonly IBrush Black = Brushes.Black;
     private static readonly IPen Edge = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x16, 255, 255, 255)), 1);
+    private IBrush _fill = Black;
+    private IPen? _accentEdge;
+
+    /// <summary>Warna-warna pulau yang bisa dipilih di Pengaturan.</summary>
+    public static Color FillFor(string? name) => name switch
+    {
+        "graphite" => Color.FromRgb(0x1D, 0x1D, 0x21),
+        "midnight" => Color.FromRgb(0x0B, 0x16, 0x33),
+        "plum" => Color.FromRgb(0x1F, 0x10, 0x36),
+        _ => Colors.Black,
+    };
+
+    /// <summary>Warna isi pulau, dan garis tepi berwarna (null = tanpa garis berwarna).</summary>
+    public void SetLook(Color fill, Color? edge)
+    {
+        _fill = fill == Colors.Black ? Black : new ImmutableSolidColorBrush(fill);
+        _accentEdge = edge is { } e
+            ? new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0xD8, (byte)((e.R * 4 + 255) / 5), (byte)((e.G * 4 + 255) / 5), (byte)((e.B * 4 + 255) / 5))), 1.7)
+            : null;
+        InvalidateVisual();
+    }
 
     public Rect PillRect => _rect;
     public double Radius => _radius;
@@ -204,9 +242,11 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
     {
         if (_rect.Width <= 0 || _rect.Height <= 0) return;
         var rr = new RoundedRect(_rect, _radius);
-        context.DrawRectangle(Fill, null, rr);
-        if (_rect.Height > 10)
-            context.DrawRectangle(null, Edge, new RoundedRect(_rect.Deflate(0.5), Math.Max(0, _radius - 0.5)));
+        // Garis tipis saat menyingkir selalu hitam, supaya tidak mencolok.
+        bool thin = _rect.Height <= 10;
+        context.DrawRectangle(thin ? Black : _fill, null, rr);
+        if (!thin)
+            context.DrawRectangle(null, _accentEdge ?? Edge, new RoundedRect(_rect.Deflate(_accentEdge != null ? 0.9 : 0.6), Math.Max(0, _radius - (_accentEdge != null ? 0.9 : 0.6))));
         if (_glow >= 0 && _glow <= 1 && _rect.Height > 10) DrawGlow(context);
     }
 

@@ -52,6 +52,28 @@ public sealed class DemoSource : ISystemSource
         _shots = FolderWatcher.TryStart(FolderWatcher.ScreenshotsFolder, true);
         if (_downloads != null) _downloads.Arrived += n => Avalonia.Threading.Dispatcher.UIThread.Post(() => FileArrived?.Invoke(n));
         if (_shots != null) _shots.Arrived += n => Avalonia.Threading.Dispatcher.UIThread.Post(() => FileArrived?.Invoke(n));
+        if (Environment.GetEnvironmentVariable("BYTE_DEMO_BEAT") == "1")
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            _beat = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(30), Avalonia.Threading.DispatcherPriority.Background,
+                (_, _) => { if (AudioMeter.Wanted) PushDemoBeat(clock.Elapsed.TotalSeconds); });
+            _beat.Start();
+        }
+    }
+    private Avalonia.Threading.DispatcherTimer? _beat;
+
+    /// <summary>Untuk pratinjau dan video demo: denyut suara buatan 118 ketukan per menit.</summary>
+    public static void PushDemoBeat(double seconds)
+    {
+        double beat = seconds * 118 / 60.0;
+        double ph = beat - Math.Floor(beat);
+        double kickEnv = Math.Exp(-ph * 7);
+        double half = beat * 2 - Math.Floor(beat * 2);
+        double hat = 0.25 * Math.Exp(-half * 12);
+        double bed = 0.32 + 0.08 * Math.Sin(seconds * 2.1);
+        double l = Math.Clamp(bed + 0.55 * kickEnv + hat, 0, 1);
+        double r = Math.Clamp(bed * 0.92 + 0.5 * kickEnv + hat * 1.2 + 0.05 * Math.Sin(seconds * 5.3), 0, 1);
+        AudioMeter.Push(l * 0.6, r * 0.6);
     }
 
     public void SetMedia(MediaInfo? m) { CurrentMedia = m; MediaChanged?.Invoke(m); }
@@ -107,5 +129,5 @@ public sealed class DemoSource : ISystemSource
         return wb;
     }
 
-    public void Dispose() { _downloads?.Dispose(); _shots?.Dispose(); }
+    public void Dispose() { _downloads?.Dispose(); _shots?.Dispose(); _beat?.Stop(); }
 }

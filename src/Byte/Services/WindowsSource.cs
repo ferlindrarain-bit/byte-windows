@@ -79,6 +79,9 @@ public sealed class WindowsSource : ISystemSource
 
         var t = new Thread(PollLoop) { IsBackground = true, Name = "Byte.Poll" };
         t.Start();
+        var mt = new Thread(MeterLoop) { IsBackground = true, Name = "Byte.Meter", Priority = ThreadPriority.BelowNormal };
+        mt.SetApartmentState(ApartmentState.MTA);
+        mt.Start();
     }
 
     private static bool IsCapsOn() => (Native.GetKeyState(Native.VK_CAPITAL) & 1) != 0;
@@ -284,6 +287,77 @@ public sealed class WindowsSource : ISystemSource
             return null;
         }
         finally { Native.CloseClipboard(); }
+    }
+
+    /// <summary>
+    /// Membaca tingkat suara speaker (hanya angka puncak, bukan isi suaranya) untuk equalizer.
+    /// Hanya berjalan selama batang equalizer sedang tampil.
+    /// </summary>
+    private void MeterLoop()
+    {
+        IAudioMeterInformation? meter = null;
+        long reopenAt = 0;
+        var peaks = new float[2];
+        int failures = 0;
+        while (!_cts.IsCancellationRequested)
+        {
+            if (!AudioMeter.Wanted)
+            {
+                if (meter != null) { try { Marshal.ReleaseComObject(meter); } catch { } meter = null; }
+                AudioMeter.Silence();
+                Thread.Sleep(250);
+                continue;
+            }
+            try
+            {
+                long now = Environment.TickCount64;
+                if (meter == null || now >= reopenAt)
+                {
+                    // Perangkat bawaan bisa berganti (misalnya earphone dicolok), jadi dibuka ulang sesekali.
+                    if (meter != null) { try { Marshal.ReleaseComObject(meter); } catch { } meter = null; }
+                    var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+                    IMMDevice? dev = null;
+                    try
+                    {
+                        if (en.GetDefaultAudioEndpoint(0, 1, out dev) == 0 && dev != null)
+                        {
+                            var iid = typeof(IAudioMeterInformation).GUID;
+                            if (dev.Activate(ref iid, 23, IntPtr.Zero, out var o) == 0) meter = (IAudioMeterInformation)o;
+                        }
+                    }
+                    finally
+                    {
+                        if (dev != null) { try { Marshal.ReleaseComObject(dev); } catch { } }
+                        try { Marshal.ReleaseComObject(en); } catch { }
+                    }
+                    reopenAt = now + 3000;
+                }
+                if (meter != null)
+                {
+                    double l, r;
+                    if (meter.GetMeteringChannelCount(out uint ch) == 0 && ch >= 2 && ch <= 32)
+                    {
+                        // Jumlah kanal harus persis sama (misalnya 6 untuk speaker 5.1); yang dipakai kiri dan kanan depan.
+                        if (peaks.Length != ch) peaks = new float[ch];
+                        if (meter.GetChannelsPeakValues(ch, peaks) == 0) { l = peaks[0]; r = peaks[1]; }
+                        else if (meter.GetPeakValue(out float p2) == 0) { l = r = p2; }
+                        else { l = r = 0; }
+                    }
+                    else if (meter.GetPeakValue(out float pk) == 0) { l = r = pk; }
+                    else { l = r = 0; }
+                    AudioMeter.Push(l, r);
+                    failures = 0;
+                }
+            }
+            catch
+            {
+                meter = null;
+                // Kalau terus gagal, berhenti saja; batang kembali ke gerak biasa.
+                if (++failures > 20) return;
+                Thread.Sleep(500);
+            }
+            Thread.Sleep(30);
+        }
     }
 
     private static (IAudioEndpointVolume?, string?) OpenDefaultVolume()

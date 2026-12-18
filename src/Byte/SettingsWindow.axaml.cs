@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
@@ -166,9 +167,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M12,2.5 A9.5,9.5 0 1 1 11.99,2.5 Z M12,2.5 C9,5.5 8.4,9 8.4,12 C8.4,15 9,18.5 12,21.5 M12,2.5 C15,5.5 15.6,9 15.6,12 C15.6,15 15,18.5 12,21.5 M3,12 H21", L.T("Bahasa Inggris", "English"), L.T("Byte kini bisa tampil dalam bahasa Inggris. Pilih di Mulai cepat di bawah.", "Byte now speaks English and Indonesian. Pick one in Quick start below."), stroke: true);
-        AddTip(news, 2, "M4,14.5 V12 A8,8 0 0 1 20,12 V14.5 M4.5,13 H7.5 V20.5 H4.5 Z M16.5,13 H19.5 V20.5 H16.5 Z", L.T("Earphone", "Earphones"), L.T("Nama earphone atau perangkat Bluetooth tampil saat tersambung.", "Your earbuds or Bluetooth device name shows when it connects."), stroke: true);
-        AddTip(news, 4, "M12.5,2 A10,10 0 1 0 22,13.2 A7.6,7.6 0 0 1 12.5,2 Z", L.T("Jangan Ganggu", "Do Not Disturb"), L.T("Sembunyikan pemberitahuan kecil selama 1 jam atau sampai besok pagi.", "Mute small notices for an hour or until tomorrow morning."));
+        AddTip(news, 0, "M5,15 V9 M9.5,18 V6 M14,16 V8 M18.5,14 V10", L.T("Equalizer berirama", "Beat-synced bars"), L.T("Batang kecil di samping lagu kini bergerak mengikuti suara yang sebenarnya.", "The little bars next to the song now move with the real sound."), stroke: true);
+        AddTip(news, 2, "M12,3 A9,9 0 1 0 12,21 C13.4,21 13.8,19.8 13.2,18.8 C12.5,17.6 13.3,16.4 14.6,16.4 H16.5 A4.5,4.5 0 0 0 21,11.9 C21,7 17,3 12,3 Z M7.5,12 A1.2,1.2 0 1 0 7.49,12 Z M10,7.8 A1.2,1.2 0 1 0 9.99,7.8 Z M15,8.2 A1.2,1.2 0 1 0 14.99,8.2 Z", L.T("Warna pulau", "Island colors"), L.T("Pilih hitam, grafit, biru malam, atau ungu tua, plus garis tepi berwarna. Ada di Tampilan.", "Pick black, graphite, midnight or plum, plus a colored edge. It's in Appearance."), stroke: true);
+        AddTip(news, 4, "M4,14.5 V12 A8,8 0 0 1 20,12 V14.5 M4.5,13 H7.5 V20.5 H4.5 Z M16.5,13 H19.5 V20.5 H16.5 Z", L.T("Earphone", "Earphones"), L.T("Nama earphone atau perangkat Bluetooth tampil saat tersambung.", "Your earbuds or Bluetooth device name shows when it connects."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -269,7 +270,7 @@ public partial class SettingsWindow : Window
 
     private void BuildLook(StackPanel p)
     {
-        Header(p, L.T("Tampilan", "Appearance"), L.T("Atur ukuran dan letak pulau. Perubahan langsung terlihat.", "Set the island's size and position. Changes show right away."));
+        Header(p, L.T("Tampilan", "Appearance"), L.T("Atur ukuran, letak, dan warna pulau. Perubahan langsung terlihat.", "Set the island's size, position and color. Changes show right away."));
         p.Children.Add(Section(L.T("Pulau", "Island")));
         var gapLabel = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#B69CFB")), MinWidth = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         var slider = new Slider { Minimum = 0, Maximum = 40, Value = Settings.Current.TopGap, Width = 200, TickFrequency = 2, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
@@ -302,8 +303,13 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Warna", "Color")));
         p.Children.Add(Card(
+            SwatchRow(),
+            ToggleRow(L.T("Garis tepi berwarna", "Colored edge"), L.T("Garis tipis di tepi pulau, berwarna mengikuti sampul lagu.", "A thin line around the island, colored by the album art."),
+                () => Settings.Current.ColorEdge, v => Settings.Current.ColorEdge = v),
             ToggleRow(L.T("Warna mengikuti sampul lagu", "Colors from album art"), L.T("Garis waktu dan cahaya di belakang sampul memakai warna dari sampul lagu.", "The timeline and the glow behind the cover use colors from the album art."),
-                () => Settings.Current.AccentFromArt, v => Settings.Current.AccentFromArt = v)));
+                () => Settings.Current.AccentFromArt, v => Settings.Current.AccentFromArt = v),
+            ToggleRow(L.T("Equalizer mengikuti irama", "Equalizer follows the beat"), L.T("Batang kecil di samping lagu bergerak sesuai keras-pelannya suara. Hanya tingkat suaranya yang dibaca.", "The little bars next to the song move with how loud the sound is. Only the level is read."),
+                () => Settings.Current.EqFollowsSound, v => Settings.Current.EqFollowsSound = v)));
     }
 
     private void BuildFeatures(StackPanel p)
@@ -476,6 +482,54 @@ public partial class SettingsWindow : Window
         return Row(title, desc, box);
     }
 
+    /// <summary>Pilihan warna pulau: lingkaran warna yang bisa diklik.</summary>
+    private static Control SwatchRow()
+    {
+        var items = new[]
+        {
+            ("black", L.T("Hitam", "Black")), ("graphite", L.T("Grafit", "Graphite")),
+            ("midnight", L.T("Biru malam", "Midnight")), ("plum", L.T("Ungu tua", "Plum")),
+        };
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        var name = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#B69CFB")), MinWidth = 78, VerticalAlignment = VerticalAlignment.Center };
+        var rings = new List<(string key, Border ring)>();
+        void Refresh()
+        {
+            string cur = Settings.Current.IslandColor ?? "black";
+            foreach (var (k, r) in rings)
+                r.BorderBrush = new SolidColorBrush(k == cur ? Color.Parse("#B69CFB") : Color.FromArgb(0, 0, 0, 0));
+            name.Text = Array.Find(items, i => i.Item1 == cur).Item2 ?? items[0].Item2;
+        }
+        foreach (var (key, label) in items)
+        {
+            var dot = new Border
+            {
+                Width = 24, Height = 24, CornerRadius = new CornerRadius(12),
+                Background = new SolidColorBrush(PillSurface.FillFor(key)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), BorderThickness = new Thickness(1),
+            };
+            var ring = new Border
+            {
+                Width = 32, Height = 32, CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(2),
+                Padding = new Thickness(2), Child = dot, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand),
+            };
+            ToolTip.SetTip(ring, label);
+            var k = key;
+            ring.PointerPressed += (_, _) =>
+            {
+                if (Settings.Current.IslandColor == k) return;
+                Settings.Current.IslandColor = k;
+                Settings.Save();
+                Refresh();
+            };
+            rings.Add((key, ring));
+            sp.Children.Add(ring);
+        }
+        sp.Children.Add(name);
+        Refresh();
+        return Row(L.T("Warna pulau", "Island color"), L.T("Hitam paling mirip aslinya. Garis tipis saat menyingkir tetap hitam.", "Black looks most like the original. The thin line when it steps aside stays black."), sp);
+    }
+
     /// <summary>Pilihan bahasa tampilan. Berlaku langsung untuk pulau, menu tray, dan jendela ini.</summary>
     private static Control LanguageRow() =>
         ChoiceRow(L.T("Bahasa", "Language"), L.T("Otomatis mengikuti bahasa Windows.", "Auto matches your Windows language."),
@@ -521,7 +575,7 @@ public partial class SettingsWindow : Window
     {
         var pill = new Border
         {
-            Background = Brushes.Black, CornerRadius = new CornerRadius(24), Height = 48, Width = 280,
+            Background = new SolidColorBrush(PillSurface.FillFor(Settings.Current.IslandColor)), CornerRadius = new CornerRadius(24), Height = 48, Width = 280,
             HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(8, 0, 18, 0),
             BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 8, Blur = 24, Color = Color.FromArgb(90, 0, 0, 0) }),
         };

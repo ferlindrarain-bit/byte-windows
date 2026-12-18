@@ -431,6 +431,7 @@ public partial class IslandView : UserControl
         src.DeviceChanged += OnDevice;
         _battery = src.Battery;
         UpdateBatteryGlyphs();
+        ApplyAccent();
         if (src.CurrentMedia != null) OnMedia(src.CurrentMedia);
         Apply();
     }
@@ -835,6 +836,7 @@ public partial class IslandView : UserControl
             prev?.Thumbnail?.Dispose();
             ClearLyrics();
             if (_popup == Popup.Track) _popup = Popup.None;
+            ApplyAccent();
             Apply();
         }
     }
@@ -1068,6 +1070,11 @@ public partial class IslandView : UserControl
         MediaArtGlow.BoxShadow = hasArt
             ? new BoxShadows(new BoxShadow { OffsetY = 5, Blur = 22, Spread = -2, Color = Color.FromArgb(110, a.R, a.G, a.B) })
             : default;
+        // Warna pulau dan garis tepi berwarna. Tanpa lagu, garis tepi memakai ungu Byte.
+        Color? edge = null;
+        if (Settings.Current.ColorEdge)
+            edge = _media != null && Settings.Current.AccentFromArt ? _accent : Color.FromRgb(0xB6, 0x9C, 0xFB);
+        Surface.SetLook(PillSurface.FillFor(Settings.Current.IslandColor), edge);
     }
 
     public static Color AccentFrom(Bitmap bmp)

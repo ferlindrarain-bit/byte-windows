@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 1.3.0)
+# Byte untuk Windows (versi 1.4.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,6 +6,8 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
+- **Equalizer ikut irama (baru di 1.4):** batang equalizer kecil bergerak mengikuti suara yang benar-benar keluar dari speaker atau earphone, jadi naik saat dentuman dan turun saat lagu pelan. Kalau Windows tidak mengizinkan Byte membaca level suara, batangnya kembali ke gerakan biasa. Bisa dimatikan di Pengaturan, Tampilan, "Equalizer mengikuti irama".
+- **Warna pulau (baru di 1.4):** pilih hitam, grafit, biru malam, atau ungu tua di Pengaturan, Tampilan, Warna. Nyalakan "Garis tepi berwarna" untuk garis tipis di tepi pulau yang mengikuti warna sampul lagu. Saat menyingkir, garis tipisnya tetap hitam.
 - **Saat kursor di atas pulau (atau diklik):** pulau terbuka. Ada judul lagu, artis, sampul, waktu putar, dan tombol sebelumnya, putar/jeda, berikutnya. Kalau tidak ada media, yang tampil jam besar, tanggal, baterai (dengan perkiraan sisa waktunya saat tidak dicolok), dan tombol timer.
 - **Lirik lagu:** saat lagu diputar, baris lirik yang sedang dinyanyikan berjalan di pulau. Saat pulau terbuka, tampil baris sebelumnya, baris sekarang dan baris berikutnya. Kalau liriknya tidak berwaktu, lirik lengkap tampil dan bisa digulir. Lirik bisa dinyalakan atau dimatikan dengan tombol garis-garis di kanan atas pulau yang terbuka, atau dari menu tray.
 - **Geser posisi lagu:** saat pulau terbuka, klik atau seret garis waktu untuk lompat ke bagian lagu itu. Warna garis waktu dan cahaya di belakang sampul mengikuti warna sampul lagu.
