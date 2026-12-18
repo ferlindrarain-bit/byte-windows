@@ -30,6 +30,7 @@ public sealed class Settings
     public bool DownloadNotice { get; set; } = true;
     public bool ScreenshotNotice { get; set; } = true;
     public bool ClipboardNotice { get; set; } = true;
+    public bool DeviceNotice { get; set; } = true;
     public bool ChargingGlow { get; set; } = true;
     public bool CheckUpdates { get; set; } = true;
     public DateTime LastUpdateCheck { get; set; }
@@ -37,6 +38,10 @@ public sealed class Settings
     public int Monitor { get; set; }
     /// <summary>Jangan Ganggu aktif sampai waktu ini (waktu lokal). Null = mati.</summary>
     public DateTime? DndUntil { get; set; }
+
+    // ---- Baru di 1.3 ----
+    /// <summary>Bahasa tampilan: "auto", "id" atau "en".</summary>
+    public string? Language { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool DndActive => DndUntil is { } u && u > DateTime.Now;
@@ -52,7 +57,7 @@ public sealed class Settings
     private static string FilePath => Path.Combine(Folder, "settings.json");
 
     /// <summary>Kembali ke pengaturan awal (belum disimpan).</summary>
-    public static void Reset() => Current = new Settings();
+    public static void Reset() => Current = new Settings { Language = Current.Language, FirstRunDone = Current.FirstRunDone };
 
     public static void Load()
     {
@@ -62,6 +67,9 @@ public sealed class Settings
                 Current = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
             Current.TopGap = Math.Clamp(Current.TopGap, 0, 40);
             if (Current.Monitor < 0 || Current.Monitor > 8) Current.Monitor = 0;
+            // Pengguna lama sudah terbiasa dengan bahasa Indonesia; pengguna baru mengikuti bahasa Windows.
+            if (Current.Language is not ("auto" or "id" or "en"))
+                Current.Language = Current.FirstRunDone ? "id" : "auto";
         }
         catch { Current = new Settings(); }
     }

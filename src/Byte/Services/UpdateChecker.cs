@@ -12,7 +12,7 @@ namespace ByteIsland.Services;
 /// </summary>
 public static class UpdateChecker
 {
-    public const string Current = "1.2.0";
+    public const string Current = "1.3.0";
     public const string ReleasesPage = "https://github.com/ferlindrarain-bit/byte-windows/releases/latest";
     private const string Api = "https://api.github.com/repos/ferlindrarain-bit/byte-windows/releases/latest";
     private const string RepoPrefix = "https://github.com/ferlindrarain-bit/byte-windows/";

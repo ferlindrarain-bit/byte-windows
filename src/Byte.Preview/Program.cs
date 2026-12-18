@@ -30,9 +30,15 @@ AppBuilder.Configure<App>()
     .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
     .WithInterFont()
     .SetupWithoutStarting();
+Settings.Current.Language = Environment.GetEnvironmentVariable("BYTE_PREV_LANG") ?? "id";
 
 // Lirik contoh untuk lagu demo (teks karangan sendiri), supaya pratinjau tidak butuh internet.
-var demoLines = new (double t, string text)[]
+var demoLines = L.En ? new (double t, string text)[]
+{
+    (60, "Harbor lights begin to glow"), (66, "Southern wind brings the news"), (72, "Little waves are calling out"),
+    (78, "On the pier I wait for you"), (84, "Sunset settles, soft and slow"), (90, "Orange light inside your eyes"),
+    (96, "We go home before the night"),
+} : new (double t, string text)[]
 {
     (60, "Lampu kapal mulai menyala"), (66, "Angin selatan membawa kabar"), (72, "Ombak kecil memanggil nama"),
     (78, "Di dermaga aku menunggu"), (84, "Senja turun pelan-pelan"), (90, "Warna jingga di matamu"),
@@ -94,7 +100,7 @@ Render("16-terbuka-timer", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 64, 
 Render("17-ringkas-timer", (v, s) => { s.Start(); v.StartTimer(15); v.PreviewEndPopup(); });
 Render("18-internet-putus", (v, s) => { s.RaiseInternet(false); });
 Render("19-sapaan", (v, s) => { v.ShowWelcome(); });
-Render("20-unduhan", (v, s) => { s.RaiseFile(new FileNotice("/tmp/Laporan Keuangan Q4.pdf", "Laporan Keuangan Q4.pdf", 2_831_155, 1, false)); });
+Render("20-unduhan", (v, s) => { s.RaiseFile(new FileNotice(L.T("/tmp/Laporan Keuangan Q4.pdf", "/tmp/Q4 Financial Report.pdf"), L.T("Laporan Keuangan Q4.pdf", "Q4 Financial Report.pdf"), 2_831_155, 1, false)); });
 var shot = Environment.GetEnvironmentVariable("BYTE_PREV_SHOT");
 if (shot != null && File.Exists(shot))
     Render("21-tangkapan-layar", (v, s) => { s.RaiseFile(new FileNotice(shot, Path.GetFileName(shot), new FileInfo(shot).Length, 1, true)); });
@@ -104,7 +110,9 @@ Settings.Current.DndUntil = DateTime.Now.AddHours(1);
 Render("24-ringkas-jangan-ganggu", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
 Settings.Current.DndUntil = null;
 Render("25-kilau-mengisi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaiseBattery(new BatteryInfo(true, 76, true, true)); v.PreviewGlow(0.32, BatteryGlyph.Green); });
-Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.3.0", () => { }); });
+Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.4.0", () => { }); });
+Render("27-earphone", (v, s) => { s.RaiseDevice(new DeviceInfo("Galaxy Buds2 Pro", true, DeviceKind.Audio)); });
+Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
 
 // Jendela Pengaturan, tiap halaman.
 foreach (var page in new[] { "home", "general", "look", "features", "about" })
@@ -150,3 +158,29 @@ if (args.Length > 1 && args[1] == "--anim")
     Console.WriteLine($"after volume: {view.PillRect.Width:0}x{view.PillRect.Height:0}");
 }
 
+
+// Uji ganti bahasa saat aplikasi berjalan: pulau dan Pengaturan harus ikut berganti tanpa dibuka ulang.
+if (args.Length > 1 && args[1] == "--lang-switch")
+{
+    Settings.Current.Language = "id";
+    var src = new DemoSource();
+    var view = new IslandView { Margin = new Thickness(0, 10, 0, 0) };
+    var win = new Window { Width = 520, Height = 220, Background = Brushes.SlateBlue, Content = view };
+    win.Show();
+    view.Attach(src);
+    src.Start();
+    view.PreviewEndPopup();
+    view.ForceExpanded(true);
+    var sw = new SettingsWindow("general") { Width = 800, Height = 560 };
+    sw.Show();
+    void Tick() { for (int i = 0; i < 40; i++) { AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); } }
+    Tick();
+    win.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "ganti-1-id.png"));
+    sw.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "ganti-1-id-pengaturan.png"));
+    Settings.Current.Language = "en";
+    Settings.Save();
+    Tick();
+    win.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "ganti-2-en.png"));
+    sw.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "ganti-2-en-pengaturan.png"));
+    Console.WriteLine("lang-switch ok, title=" + sw.Title);
+}

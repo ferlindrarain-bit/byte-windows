@@ -20,6 +20,8 @@ public sealed class DemoSource : ISystemSource
     public event Action<bool>? InternetChanged;
     public event Action<ClipInfo>? ClipboardChanged;
     public event Action<FileNotice>? FileArrived;
+    public event Action<DeviceInfo>? DeviceChanged;
+    public void RaiseDevice(DeviceInfo d) => DeviceChanged?.Invoke(d);
     public void RaiseInternet(bool on) => InternetChanged?.Invoke(on);
     public void RaiseClipboard(ClipInfo c) => ClipboardChanged?.Invoke(c);
     public void RaiseFile(FileNotice n) => FileArrived?.Invoke(n);
@@ -33,8 +35,8 @@ public sealed class DemoSource : ISystemSource
     {
         CurrentMedia = new MediaInfo
         {
-            Title = "Senja di Pelabuhan",
-            Artist = "Orkes Angin Selatan",
+            Title = L.T("Senja di Pelabuhan", "Harbor Sunset"),
+            Artist = L.T("Orkes Angin Selatan", "Southern Wind Orchestra"),
             AppName = "Spotify",
             Thumbnail = MakeArt(),
             IsPlaying = true,

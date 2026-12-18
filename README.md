@@ -21,12 +21,13 @@ Pulaunya membesar dengan gerak yang halus saat ada yang perlu kamu lihat, lalu m
 | <img src="docs/img/7-mengisi-daya.png" width="300" alt=""> | **Pengisi daya.** Tahu saat pengisi daya terpasang, dicabut, atau saat baterai mulai lemah. |
 | <img src="docs/img/14-mikrofon.png" width="300" alt=""> | **Mikrofon dan kamera.** Titik kecil menandai saat mikrofon atau kamera sedang dipakai, lengkap dengan nama aplikasinya. |
 | <img src="docs/img/18-internet-putus.png" width="300" alt=""> | **Internet.** Pemberitahuan singkat saat internet terputus atau tersambung lagi. |
+| <img src="docs/img/27-earphone.png" width="300" alt=""> | **Earphone dan Bluetooth.** Nama perangkat muncul saat earphone, speaker, atau mouse Bluetooth tersambung atau terputus. Baru di 1.3. |
 | <img src="docs/img/20-unduhan.png" width="300" alt=""> | **Unduhan selesai.** Nama dan ukuran file muncul begitu unduhan rampung. Klik **Lihat** untuk membuka foldernya. Baru di 1.2. |
 | <img src="docs/img/21-tangkapan-layar.png" width="300" alt=""> | **Tangkapan layar.** Gambar kecil hasil tangkapan layar, dengan tombol **Buka**. Baru di 1.2. |
 | <img src="docs/img/22-tersalin.png" width="300" alt=""> | **Teks dan file tersalin.** Tanda singkat saat kamu menyalin, tanpa pernah menampilkan isinya. Baru di 1.2. |
 | <img src="docs/img/23-jangan-ganggu.png" width="300" alt=""> | **Jangan Ganggu.** Diamkan pemberitahuan selama 1 jam, 3 jam, atau sampai besok pagi. Baru di 1.2. |
 
-Byte juga menyingkir menjadi garis hitam tipis saat jendela atau tab browser memenuhi bagian atas layar, dan bersembunyi sendiri saat ada aplikasi layar penuh. Tekan **Ctrl + Alt + B** untuk menyembunyikan atau menampilkannya dari mana saja. Punya dua layar? Pilih layar tempat pulau muncul di Pengaturan.
+Byte juga menyingkir menjadi garis hitam tipis saat jendela atau tab browser memenuhi bagian atas layar, dan bersembunyi sendiri saat ada aplikasi layar penuh. Tekan **Ctrl + Alt + B** untuk menyembunyikan atau menampilkannya dari mana saja. Punya dua layar? Pilih layar tempat pulau muncul di Pengaturan. Tampilan Byte tersedia dalam bahasa Indonesia dan Inggris.
 
 Judul lagu, artis, dan lirik pada gambar hanyalah contoh.
 
@@ -65,12 +66,13 @@ Dibuat dengan C#, .NET 8, dan Avalonia UI.
 
 <a id="english"></a>
 
-**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads and new screenshots. It grows smoothly when there is something to see, then shrinks back.
+**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back.
 
 - **Download:** get `Byte-windows-x64.zip` from the [latest release](../../releases/latest), unzip it, and run `Byte.exe`. No installer is needed.
 - **SmartScreen:** Byte is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 - **Gets out of the way:** it slims down to a thin line when a window or browser tab covers the top of the screen, and hides during full-screen apps. Press **Ctrl + Alt + B** to hide or show it.
-- **Settings:** right-click the Byte icon near the clock and choose **Pengaturan…** to change the size, position, monitor and each notice.
+- **English or Indonesian:** Byte follows your Windows language. To switch, right-click the Byte icon near the clock, open **Settings…** (**Pengaturan…** in Indonesian), and pick a language under General.
+- **Settings:** change the size, position, monitor and each notice.
 - **Privacy:** Byte sends nothing about you. It only goes online to fetch lyrics from the free LRCLIB service and to check GitHub for a new version at most once a day. Both can be turned off. Copied content and downloaded files are never read or sent.
 
-The interface is in Indonesian for now. Feedback and ideas are welcome in [Issues](../../issues).
+Feedback and ideas are welcome in [Issues](../../issues).

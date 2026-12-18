@@ -101,16 +101,19 @@ public partial class App : Application
         var menu = new NativeMenu();
 
         var title = new NativeMenuItem("Byte") { IsEnabled = false };
-        var hide = new NativeMenuItem("Sembunyikan Byte") { ToggleType = NativeMenuItemToggleType.CheckBox };
+        var hide = new NativeMenuItem() { ToggleType = NativeMenuItemToggleType.CheckBox };
+        Label(hide, () => Hotkey.Registered ? L.T("Sembunyikan Byte (Ctrl+Alt+B)", "Hide Byte (Ctrl+Alt+B)") : L.T("Sembunyikan Byte", "Hide Byte"));
         hide.Click += (_, _) => { SetHidden(!_userHidden); hide.IsChecked = _userHidden; };
 
-        var lyrics = new NativeMenuItem("Tampilkan lirik lagu")
+        var lyrics = new NativeMenuItem()
         {
             ToggleType = NativeMenuItemToggleType.CheckBox,
             IsChecked = Settings.Current.LyricsEnabled,
         };
+        Label(lyrics, () => L.T("Tampilkan lirik lagu", "Show song lyrics"));
         lyrics.Click += (_, _) => { Settings.Current.LyricsEnabled = !Settings.Current.LyricsEnabled; Settings.Save(); };
-        var settings = new NativeMenuItem("Pengaturan…");
+        var settings = new NativeMenuItem();
+        Label(settings, () => L.T("Pengaturan…", "Settings…"));
         settings.Click += (_, _) => OpenSettings("general");
 
         menu.Add(title);
@@ -123,12 +126,14 @@ public partial class App : Application
         var timerMenu = new NativeMenu();
         foreach (var min in new[] { 1, 5, 10, 15, 25, 45, 60 })
         {
-            var it = new NativeMenuItem($"{min} menit");
+            var it = new NativeMenuItem();
+            Label(it, () => L.T($"{min} menit", min == 1 ? "1 minute" : $"{min} minutes"));
             it.Click += (_, _) => _win?.View.StartTimer(min);
             timerMenu.Add(it);
         }
         timerMenu.Add(new NativeMenuItemSeparator());
-        var cancelTimer = new NativeMenuItem("Batalkan timer") { IsEnabled = false };
+        var cancelTimer = new NativeMenuItem() { IsEnabled = false };
+        Label(cancelTimer, () => L.T("Batalkan timer", "Cancel timer"));
         cancelTimer.Click += (_, _) => _win?.View.CancelTimer();
         timerMenu.Add(cancelTimer);
         if (_win != null) _win.View.TimerChanged += () => cancelTimer.IsEnabled = _win.View.TimerRunning;
@@ -136,22 +141,24 @@ public partial class App : Application
 
         // Jangan Ganggu: pemberitahuan kecil disembunyikan untuk sementara.
         var dndMenu = new NativeMenu();
-        foreach (var (label, get) in new (string, Func<DateTime>)[]
+        foreach (var (label, get) in new (Func<string>, Func<DateTime>)[]
                  {
-                     ("Selama 1 jam", () => DateTime.Now.AddHours(1)),
-                     ("Selama 3 jam", () => DateTime.Now.AddHours(3)),
-                     ("Sampai besok pagi", NextMorning),
+                     (() => L.T("Selama 1 jam", "For 1 hour"), () => DateTime.Now.AddHours(1)),
+                     (() => L.T("Selama 3 jam", "For 3 hours"), () => DateTime.Now.AddHours(3)),
+                     (() => L.T("Sampai besok pagi", "Until tomorrow morning"), NextMorning),
                  })
         {
-            var it = new NativeMenuItem(label);
+            var it = new NativeMenuItem();
+            Label(it, label);
             it.Click += (_, _) => SetDnd(get());
             dndMenu.Add(it);
         }
         dndMenu.Add(new NativeMenuItemSeparator());
-        _dndOff = new NativeMenuItem("Matikan");
+        _dndOff = new NativeMenuItem();
+        Label(_dndOff, () => L.T("Matikan", "Turn off"));
         _dndOff.Click += (_, _) => SetDnd(null);
         dndMenu.Add(_dndOff);
-        _dndItem = new NativeMenuItem("Jangan ganggu") { Menu = dndMenu };
+        _dndItem = new NativeMenuItem() { Menu = dndMenu };
         menu.Add(_dndItem);
         UpdateDndMenu();
         var dndWatch = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromSeconds(20), Avalonia.Threading.DispatcherPriority.Background,
@@ -163,10 +170,11 @@ public partial class App : Application
             if (!Settings.Current.MeasureSmoothness && _tray != null) _tray.ToolTipText = "Byte";
             if (_startItem != null) _startItem.IsChecked = StartupManager.IsEnabled;
             UpdateDndMenu();
+            if (L.Resolve(Settings.Current.Language) != _menuLang) RelabelTray();
         });
         if (StartupManager.Supported)
         {
-            var start = new NativeMenuItem("Mulai bersama Windows")
+            var start = new NativeMenuItem()
             {
                 ToggleType = NativeMenuItemToggleType.CheckBox,
                 IsChecked = StartupManager.IsEnabled,
@@ -176,14 +184,17 @@ public partial class App : Application
                 StartupManager.Set(!StartupManager.IsEnabled);
                 start.IsChecked = StartupManager.IsEnabled;
             };
+            Label(start, () => L.T("Mulai bersama Windows", "Start with Windows"));
             _startItem = start;
             menu.Add(start);
         }
         menu.Add(new NativeMenuItemSeparator());
-        _updateItem = new NativeMenuItem("Unduh versi baru…") { IsVisible = false };
+        _updateItem = new NativeMenuItem() { IsVisible = false };
+        Label(_updateItem, () => _updateVersion == null ? L.T("Unduh versi baru…", "Download new version…") : L.T($"Unduh Byte {_updateVersion}…", $"Download Byte {_updateVersion}…"));
         _updateItem.Click += (_, _) => UpdateChecker.OpenPage(_updateUrl);
         menu.Add(_updateItem);
-        var exit = new NativeMenuItem("Keluar");
+        var exit = new NativeMenuItem();
+        Label(exit, () => L.T("Keluar", "Quit"));
         exit.Click += (_, _) => desktop.Shutdown();
         menu.Add(exit);
 
@@ -194,7 +205,7 @@ public partial class App : Application
             _win.View.FrameStats += (fps, worst) =>
             {
                 if (Settings.Current.MeasureSmoothness)
-                    tray.ToolTipText = $"Byte: {fps:0} gambar per detik, jeda terlama {worst:0} ms";
+                    tray.ToolTipText = L.T($"Byte: {fps:0} gambar per detik, jeda terlama {worst:0} ms", $"Byte: {fps:0} frames per second, longest pause {worst:0} ms");
             };
         tray.Clicked += (_, _) => { SetHidden(!_userHidden); hide.IsChecked = _userHidden; };
 
@@ -204,8 +215,26 @@ public partial class App : Application
             SetHidden(!_userHidden);
             hide.IsChecked = _userHidden;
         }));
-        if (Hotkey.Registered) hide.Header = "Sembunyikan Byte (Ctrl+Alt+B)";
+        RelabelTray();
         TrayIcon.SetIcons(this, new TrayIcons { tray });
+    }
+
+    // ---------------- Bahasa menu tray ----------------
+    private readonly System.Collections.Generic.List<(NativeMenuItem Item, Func<string> Text)> _labels = new();
+    private string _menuLang = "";
+    private string? _updateVersion;
+
+    private void Label(NativeMenuItem item, Func<string> text)
+    {
+        _labels.Add((item, text));
+        item.Header = text();
+    }
+
+    private void RelabelTray()
+    {
+        _menuLang = L.Resolve(Settings.Current.Language);
+        foreach (var (item, text) in _labels) item.Header = text();
+        UpdateDndMenu();
     }
 
     // ---------------- Versi baru ----------------
@@ -226,7 +255,8 @@ public partial class App : Application
         _updateUrl = r.Url;
         if (_updateItem != null)
         {
-            _updateItem.Header = $"Unduh Byte {r.Latest}…";
+            _updateVersion = r.Latest;
+            RelabelTray();
             _updateItem.IsVisible = true;
         }
         _win?.View.ShowUpdate(r.Latest, () => UpdateChecker.OpenPage(r.Url));
@@ -245,7 +275,7 @@ public partial class App : Application
     {
         if (_dndItem == null || _dndOff == null) return;
         bool on = Settings.Current.DndActive;
-        _dndItem.Header = on ? $"Jangan ganggu (sampai {Settings.Current.DndUntil:HH.mm})" : "Jangan ganggu";
+        _dndItem.Header = on ? L.T($"Jangan ganggu (sampai {L.Hm(Settings.Current.DndUntil!.Value)})", $"Do not disturb (until {L.Hm(Settings.Current.DndUntil!.Value)})") : L.T("Jangan ganggu", "Do not disturb");
         _dndOff.IsEnabled = on;
     }
 

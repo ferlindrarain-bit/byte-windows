@@ -29,13 +29,13 @@ public partial class SettingsWindow : Window
     private readonly Dictionary<string, RadioButton> _nav = new();
     private string _page = "home";
 
-    private static readonly (string key, string label, string icon)[] Pages =
+    private static readonly (string key, Func<string> label, string icon)[] Pages =
     {
-        ("home", "Beranda", "M12,2.5 L14.2,9.8 L21.5,12 L14.2,14.2 L12,21.5 L9.8,14.2 L2.5,12 L9.8,9.8 Z"),
-        ("general", "Umum", "M3,5.5 H21 V7.5 H3 Z M3,11 H21 V13 H3 Z M3,16.5 H21 V18.5 H3 Z M8,3.5 A3,3 0 1 1 8,9.5 A3,3 0 1 1 8,3.5 Z M16,9 A3,3 0 1 1 16,15 A3,3 0 1 1 16,9 Z M10,14.5 A3,3 0 1 1 10,20.5 A3,3 0 1 1 10,14.5 Z"),
-        ("look", "Tampilan", "F0 M4,3 H20 A2,2 0 0 1 22,5 V17 A2,2 0 0 1 20,19 H4 A2,2 0 0 1 2,17 V5 A2,2 0 0 1 4,3 Z M8.5,5.5 H15.5 A1.5,1.5 0 0 1 15.5,8.5 H8.5 A1.5,1.5 0 0 1 8.5,5.5 Z M9,20.5 H15 V22 H9 Z"),
-        ("features", "Fitur", "M13.5,2 L4,13.5 H11 L10,22 L20,10 H13 Z"),
-        ("about", "Tentang", "F0 M12,2 A10,10 0 1 1 11.99,2 Z M11,10.5 H13 V17 H11 Z M11,6.5 H13 V8.5 H11 Z"),
+        ("home", () => L.T("Beranda", "Home"), "M12,2.5 L14.2,9.8 L21.5,12 L14.2,14.2 L12,21.5 L9.8,14.2 L2.5,12 L9.8,9.8 Z"),
+        ("general", () => L.T("Umum", "General"), "M3,5.5 H21 V7.5 H3 Z M3,11 H21 V13 H3 Z M3,16.5 H21 V18.5 H3 Z M8,3.5 A3,3 0 1 1 8,9.5 A3,3 0 1 1 8,3.5 Z M16,9 A3,3 0 1 1 16,15 A3,3 0 1 1 16,9 Z M10,14.5 A3,3 0 1 1 10,20.5 A3,3 0 1 1 10,14.5 Z"),
+        ("look", () => L.T("Tampilan", "Appearance"), "F0 M4,3 H20 A2,2 0 0 1 22,5 V17 A2,2 0 0 1 20,19 H4 A2,2 0 0 1 2,17 V5 A2,2 0 0 1 4,3 Z M8.5,5.5 H15.5 A1.5,1.5 0 0 1 15.5,8.5 H8.5 A1.5,1.5 0 0 1 8.5,5.5 Z M9,20.5 H15 V22 H9 Z"),
+        ("features", () => L.T("Fitur", "Features"), "M13.5,2 L4,13.5 H11 L10,22 L20,10 H13 Z"),
+        ("about", () => L.T("Tentang", "About"), "F0 M12,2 A10,10 0 1 1 11.99,2 Z M11,10.5 H13 V17 H11 Z M11,6.5 H13 V8.5 H11 Z"),
     };
 
     public SettingsWindow() : this("home") { }
@@ -43,13 +43,12 @@ public partial class SettingsWindow : Window
     public SettingsWindow(string page)
     {
         AvaloniaXamlLoader.Load(this);
-        this.FindControl<TextBlock>("SideVersion")!.Text = "Versi " + Version;
         var nav = this.FindControl<StackPanel>("Nav")!;
         foreach (var (key, label, icon) in Pages)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 11 };
             row.Children.Add(new Path { Data = Geometry.Parse(icon), Width = 16, Height = 16, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center });
-            var tb = new TextBlock { Text = label, FontSize = 13.5, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
+            var tb = new TextBlock { Text = label(), FontSize = 13.5, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
             row.Children.Add(tb);
             var rb = new RadioButton { Content = row, GroupName = "nav" };
             tb[!TextBlock.ForegroundProperty] = rb[!ForegroundProperty];
@@ -57,10 +56,37 @@ public partial class SettingsWindow : Window
             var k = key;
             rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true) ShowPage(k); };
             _nav[key] = rb;
+            _navLabels.Add((tb, label));
             nav.Children.Add(rb);
         }
         Opened += (_, _) => DarkTitleBar();
+        ApplyChrome();
+        Settings.Changed += OnSettingsChanged;
+        Closed += (_, _) => Settings.Changed -= OnSettingsChanged;
         Go(page);
+    }
+
+    private readonly List<(TextBlock Text, Func<string> Label)> _navLabels = new();
+    private string _lang = "";
+
+    /// <summary>Judul jendela dan menu samping mengikuti bahasa yang dipilih.</summary>
+    private void ApplyChrome()
+    {
+        _lang = L.Resolve(Settings.Current.Language);
+        Title = L.T("Pengaturan Byte", "Byte Settings");
+        this.FindControl<TextBlock>("SideVersion")!.Text = L.T("Versi ", "Version ") + Version;
+        this.FindControl<TextBlock>("SideHint")!.Text = L.T("Ctrl + Alt + B untuk menyembunyikan", "Ctrl + Alt + B to hide");
+        foreach (var (tb, label) in _navLabels) tb.Text = label();
+    }
+
+    private void OnSettingsChanged()
+    {
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (L.Resolve(Settings.Current.Language) == _lang) return;
+            ApplyChrome();
+            ShowPage(_page);
+        });
     }
 
     public void Go(string page)
@@ -108,19 +134,19 @@ public partial class SettingsWindow : Window
         };
         var hs = new StackPanel { Spacing = 0 };
         hs.Children.Add(MiniIsland());
-        hs.Children.Add(new TextBlock { Text = "Selamat datang di Byte", FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 22, 0, 6) });
+        hs.Children.Add(new TextBlock { Text = L.T("Selamat datang di Byte", "Welcome to Byte"), FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 22, 0, 6) });
         hs.Children.Add(new TextBlock
         {
-            Text = "Pulau kecil di atas layar yang menampilkan lagu, lirik, unduhan, baterai, dan timer. Semuanya rapi di satu tempat, tanpa mengganggu kerjamu.",
+            Text = L.T("Pulau kecil di atas layar yang menampilkan lagu, lirik, unduhan, baterai, dan timer. Semuanya rapi di satu tempat, tanpa mengganggu kerjamu.", "A small island at the top of your screen for music, lyrics, downloads, battery, and timers. Everything in one tidy place, out of your way."),
             FontSize = 14, Foreground = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)), TextWrapping = TextWrapping.Wrap, MaxWidth = 500, HorizontalAlignment = HorizontalAlignment.Left,
         });
         var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 20, 0, 0) };
-        var setup = new Button { Content = "Atur Byte" };
+        var setup = new Button { Content = L.T("Atur Byte", "Set up Byte") };
         setup.Classes.Add("primary");
         setup.Background = Brushes.White;
         setup.Foreground = new SolidColorBrush(Color.Parse("#3B1C8C"));
         setup.Click += (_, _) => Go("look");
-        var tryIt = new Button { Content = "Coba sapaan pulau" };
+        var tryIt = new Button { Content = L.T("Coba sapaan pulau", "Try the greeting") };
         tryIt.Classes.Add("ghost");
         tryIt.Background = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255));
         tryIt.Foreground = Brushes.White;
@@ -131,60 +157,62 @@ public partial class SettingsWindow : Window
         hero.Child = hs;
         p.Children.Add(hero);
 
-        p.Children.Add(Section("Cara memakai"));
+        p.Children.Add(Section(L.T("Cara memakai", "How to use")));
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(grid, 0, "M5,3 L5,19 L9.5,14.8 L12.6,21.5 L15.3,20.3 L12.3,13.7 L18.5,13.4 Z", "Arahkan kursor", "Pulau membesar dan menampilkan kontrol lagu, jam, dan timer.");
-        AddTip(grid, 2, "F0 M12,2 A6,6 0 0 1 18,8 V16 A6,6 0 0 1 6,16 V8 A6,6 0 0 1 12,2 Z M11,5.5 H13 V10 H11 Z", "Putar roda mouse", "Di atas pulau untuk mengubah volume dengan cepat.");
-        AddTip(grid, 4, "F0 M3,6 H21 A1,1 0 0 1 22,7 V17 A1,1 0 0 1 21,18 H3 A1,1 0 0 1 2,17 V7 A1,1 0 0 1 3,6 Z M5,9 H7 V11 H5 Z M9,9 H11 V11 H9 Z M13,9 H15 V11 H13 Z M17,9 H19 V11 H17 Z M7,14 H17 V15.5 H7 Z", "Ctrl + Alt + B", "Sembunyikan atau tampilkan Byte dari mana saja.");
+        AddTip(grid, 0, "M5,3 L5,19 L9.5,14.8 L12.6,21.5 L15.3,20.3 L12.3,13.7 L18.5,13.4 Z", L.T("Arahkan kursor", "Hover"), L.T("Pulau membesar dan menampilkan kontrol lagu, jam, dan timer.", "The island grows to show music controls, the clock, and a timer."));
+        AddTip(grid, 2, "F0 M12,2 A6,6 0 0 1 18,8 V16 A6,6 0 0 1 6,16 V8 A6,6 0 0 1 12,2 Z M11,5.5 H13 V10 H11 Z", L.T("Putar roda mouse", "Scroll"), L.T("Di atas pulau untuk mengubah volume dengan cepat.", "Over the island to change the volume quickly."));
+        AddTip(grid, 4, "F0 M3,6 H21 A1,1 0 0 1 22,7 V17 A1,1 0 0 1 21,18 H3 A1,1 0 0 1 2,17 V7 A1,1 0 0 1 3,6 Z M5,9 H7 V11 H5 Z M9,9 H11 V11 H9 Z M13,9 H15 V11 H13 Z M17,9 H19 V11 H17 Z M7,14 H17 V15.5 H7 Z", "Ctrl + Alt + B", L.T("Sembunyikan atau tampilkan Byte dari mana saja.", "Hide or show Byte from anywhere."));
         p.Children.Add(grid);
 
-        p.Children.Add(Section("Baru di versi " + Version));
+        p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M12,3.5 V15 M7,10.5 L12,15.5 L17,10.5 M4.5,19.5 H19.5", "Unduhan selesai", "Pulau memberi tahu saat unduhan atau tangkapan layar selesai. Klik untuk melihatnya.", true);
-        AddTip(news, 2, "M12.5,2 A10,10 0 1 0 22,13.2 A7.6,7.6 0 0 1 12.5,2 Z", "Jangan Ganggu", "Sembunyikan pemberitahuan kecil selama 1 jam atau sampai besok pagi.");
-        AddTip(news, 4, "F0 M2,5 H11 V15 H2 Z M13,5 H22 V15 H13 Z M5,18 H8 V19.5 H5 Z M16,18 H19 V19.5 H16 Z", "Pilih layar", "Pakai dua monitor? Pilih di layar mana pulau tampil.");
+        AddTip(news, 0, "M12,2.5 A9.5,9.5 0 1 1 11.99,2.5 Z M12,2.5 C9,5.5 8.4,9 8.4,12 C8.4,15 9,18.5 12,21.5 M12,2.5 C15,5.5 15.6,9 15.6,12 C15.6,15 15,18.5 12,21.5 M3,12 H21", L.T("Bahasa Inggris", "English"), L.T("Byte kini bisa tampil dalam bahasa Inggris. Pilih di Mulai cepat di bawah.", "Byte now speaks English and Indonesian. Pick one in Quick start below."), stroke: true);
+        AddTip(news, 2, "M4,14.5 V12 A8,8 0 0 1 20,12 V14.5 M4.5,13 H7.5 V20.5 H4.5 Z M16.5,13 H19.5 V20.5 H16.5 Z", L.T("Earphone", "Earphones"), L.T("Nama earphone atau perangkat Bluetooth tampil saat tersambung.", "Your earbuds or Bluetooth device name shows when it connects."), stroke: true);
+        AddTip(news, 4, "M12.5,2 A10,10 0 1 0 22,13.2 A7.6,7.6 0 0 1 12.5,2 Z", L.T("Jangan Ganggu", "Do Not Disturb"), L.T("Sembunyikan pemberitahuan kecil selama 1 jam atau sampai besok pagi.", "Mute small notices for an hour or until tomorrow morning."));
         p.Children.Add(news);
 
-        p.Children.Add(Section("Mulai cepat"));
+        p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
         p.Children.Add(Card(
-            ToggleRow("Mulai bersama Windows", "Byte langsung aktif setiap kali komputer menyala.",
+            LanguageRow(),
+            ToggleRow(L.T("Mulai bersama Windows", "Start with Windows"), L.T("Byte langsung aktif setiap kali komputer menyala.", "Byte starts every time your computer turns on."),
                 () => StartupManager.IsEnabled, v => StartupManager.Set(v), StartupManager.Supported),
-            ToggleRow("Tampilkan lirik lagu", "Lirik yang pas dengan lagu muncul di pulau.",
+            ToggleRow(L.T("Tampilkan lirik lagu", "Show song lyrics"), L.T("Lirik yang pas dengan lagu muncul di pulau.", "Lyrics in time with the song appear on the island."),
                 () => Settings.Current.LyricsEnabled, v => Settings.Current.LyricsEnabled = v)));
     }
 
     private void BuildGeneral(StackPanel p)
     {
-        Header(p, "Umum", "Cara Byte berjalan dan bergerak.");
-        p.Children.Add(Section("Saat Windows menyala"));
+        Header(p, L.T("Umum", "General"), L.T("Cara Byte berjalan dan bergerak.", "How Byte runs and moves."));
+        p.Children.Add(Section(L.T("Bahasa dan mulai", "Language and startup")));
         p.Children.Add(Card(
-            ToggleRow("Mulai bersama Windows", "Byte langsung aktif setiap kali komputer menyala.",
+            LanguageRow(),
+            ToggleRow(L.T("Mulai bersama Windows", "Start with Windows"), L.T("Byte langsung aktif setiap kali komputer menyala.", "Byte starts every time your computer turns on."),
                 () => StartupManager.IsEnabled, v => StartupManager.Set(v), StartupManager.Supported)));
 
-        p.Children.Add(Section("Gerak"));
+        p.Children.Add(Section(L.T("Gerak", "Motion")));
         p.Children.Add(Card(
-            ChoiceRow("Gaya gerak", "Seberapa cepat pulau membesar dan mengecil.",
-                new[] { ("Lembut", "Lembut"), ("Normal", "Normal"), ("Cepat", "Cepat") },
+            ChoiceRow(L.T("Gaya gerak", "Motion style"), L.T("Seberapa cepat pulau membesar dan mengecil.", "How fast the island grows and shrinks."),
+                new[] { ("Lembut", L.T("Lembut", "Gentle")), ("Normal", "Normal"), ("Cepat", L.T("Cepat", "Quick")) },
                 () => Settings.Current.Motion, v => Settings.Current.Motion = v),
-            ToggleRow("Menyingkir saat atas layar tertutup", "Pulau mengecil jadi garis tipis saat jendela atau tab memenuhi bagian atas layar.",
+            ToggleRow(L.T("Menyingkir saat atas layar tertutup", "Step aside when the top is covered"), L.T("Pulau mengecil jadi garis tipis saat jendela atau tab memenuhi bagian atas layar.", "The island slims to a thin line when a window or tab fills the top of the screen."),
                 () => Settings.Current.AutoHide, v => Settings.Current.AutoHide = v),
-            ToggleRow("Ukur kehalusan gerak", "Arahkan kursor ke ikon Byte di tray untuk melihat hasilnya.",
+            ToggleRow(L.T("Ukur kehalusan gerak", "Measure smoothness"), L.T("Arahkan kursor ke ikon Byte di tray untuk melihat hasilnya.", "Hover the Byte icon in the tray to see the result."),
                 () => Settings.Current.MeasureSmoothness, v => Settings.Current.MeasureSmoothness = v)));
 
-        p.Children.Add(Section("Jangan Ganggu"));
+        p.Children.Add(Section(L.T("Jangan Ganggu", "Do Not Disturb")));
         var dndState = new TextBlock { Classes = { "muted" } };
         var dndBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         void Refresh()
         {
             dndState.Text = Settings.Current.DndActive
-                ? $"Aktif sampai pukul {Settings.Current.DndUntil:HH.mm}. Pemberitahuan kecil disembunyikan."
-                : "Lagu, timer, dan baterai hampir habis tetap tampil. Bisa juga dari menu ikon Byte di tray.";
+                ? L.T($"Aktif sampai pukul {L.Hm(Settings.Current.DndUntil!.Value)}. Pemberitahuan kecil disembunyikan.", $"On until {L.Hm(Settings.Current.DndUntil!.Value)}. Small notices are hidden.")
+                : L.T("Lagu, timer, dan baterai hampir habis tetap tampil. Bisa juga dari menu ikon Byte di tray.", "Music, timers, and a nearly empty battery still show. Also available from the Byte tray menu.");
         }
         foreach (var (label, get) in new (string, Func<DateTime?>)[]
                  {
-                     ("1 jam", () => DateTime.Now.AddHours(1)),
-                     ("Sampai pagi", () => { var t = DateTime.Today.AddHours(7); return t > DateTime.Now ? t : t.AddDays(1); }),
-                     ("Matikan", () => null),
+                     (L.T("1 jam", "1 hour"), () => DateTime.Now.AddHours(1)),
+                     (L.T("Sampai pagi", "Until morning"), () => { var t = DateTime.Today.AddHours(7); return t > DateTime.Now ? t : t.AddDays(1); }),
+                     (L.T("Matikan", "Turn off"), () => null),
                  })
         {
             var b = new Button { Content = label };
@@ -200,49 +228,49 @@ public partial class SettingsWindow : Window
         }
         Refresh();
         var dndCol = new StackPanel { Spacing = 3 };
-        dndCol.Children.Add(new TextBlock { Text = "Sembunyikan pemberitahuan sementara", FontSize = 14, FontWeight = FontWeight.SemiBold });
+        dndCol.Children.Add(new TextBlock { Text = L.T("Sembunyikan pemberitahuan sementara", "Pause notices for a while"), FontSize = 14, FontWeight = FontWeight.SemiBold });
         dndCol.Children.Add(dndState);
         dndBtns.Margin = new Thickness(0, 10, 0, 0);
         dndCol.Children.Add(dndBtns);
         p.Children.Add(Card(dndCol));
 
-        p.Children.Add(Section("Pembaruan"));
-        var check = new Button { Content = "Periksa sekarang" };
+        p.Children.Add(Section(L.T("Pembaruan", "Updates")));
+        var check = new Button { Content = L.T("Periksa sekarang", "Check now") };
         check.Classes.Add("ghost");
-        var checkDesc = new TextBlock { Text = "Versi yang terpasang: " + Version + ".", Classes = { "muted" } };
+        var checkDesc = new TextBlock { Text = L.T("Versi yang terpasang: ", "Installed version: ") + Version + ".", Classes = { "muted" } };
         string? foundUrl = null;
         check.Click += async (_, _) =>
         {
             if (foundUrl != null) { UpdateChecker.OpenPage(foundUrl); return; }
             check.IsEnabled = false;
-            check.Content = "Memeriksa…";
+            check.Content = L.T("Memeriksa…", "Checking…");
             var r = await UpdateChecker.CheckAsync();
             check.IsEnabled = true;
-            if (!r.Ok) { check.Content = "Coba lagi"; checkDesc.Text = "Belum bisa memeriksa. Pastikan internet tersambung."; return; }
+            if (!r.Ok) { check.Content = L.T("Coba lagi", "Try again"); checkDesc.Text = L.T("Belum bisa memeriksa. Pastikan internet tersambung.", "Couldn't check. Make sure you're online."); return; }
             Settings.Current.LastUpdateCheck = DateTime.Now;
             Settings.Save();
             if (r.Newer)
             {
                 foundUrl = r.Url;
-                check.Content = "Unduh " + r.Latest;
+                check.Content = L.T("Unduh ", "Download ") + r.Latest;
                 check.Classes.Remove("ghost");
                 check.Classes.Add("primary");
-                checkDesc.Text = $"Byte {r.Latest} sudah tersedia. Kamu memakai {Version}.";
+                checkDesc.Text = L.T($"Byte {r.Latest} sudah tersedia. Kamu memakai {Version}.", $"Byte {r.Latest} is available. You have {Version}.");
                 OnUpdateFound?.Invoke(r);
             }
-            else { check.Content = "Periksa sekarang"; checkDesc.Text = $"Byte {Version} sudah versi terbaru."; }
+            else { check.Content = L.T("Periksa sekarang", "Check now"); checkDesc.Text = L.T($"Byte {Version} sudah versi terbaru.", $"Byte {Version} is up to date."); }
         };
-        var updGrid = RowWith("Cari versi baru", checkDesc, check);
+        var updGrid = RowWith(L.T("Cari versi baru", "Look for a new version"), checkDesc, check);
         p.Children.Add(Card(
-            ToggleRow("Periksa versi baru otomatis", "Paling banyak sekali sehari. Pulau memberi tahu kalau ada versi baru.",
+            ToggleRow(L.T("Periksa versi baru otomatis", "Check for updates automatically"), L.T("Paling banyak sekali sehari. Pulau memberi tahu kalau ada versi baru.", "At most once a day. The island tells you when a new version is out."),
                 () => Settings.Current.CheckUpdates, v => Settings.Current.CheckUpdates = v),
             updGrid));
     }
 
     private void BuildLook(StackPanel p)
     {
-        Header(p, "Tampilan", "Atur ukuran dan letak pulau. Perubahan langsung terlihat.");
-        p.Children.Add(Section("Pulau"));
+        Header(p, L.T("Tampilan", "Appearance"), L.T("Atur ukuran dan letak pulau. Perubahan langsung terlihat.", "Set the island's size and position. Changes show right away."));
+        p.Children.Add(Section(L.T("Pulau", "Island")));
         var gapLabel = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#B69CFB")), MinWidth = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         var slider = new Slider { Minimum = 0, Maximum = 40, Value = Settings.Current.TopGap, Width = 200, TickFrequency = 2, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
         gapLabel.Text = $"{slider.Value:0} px";
@@ -255,64 +283,66 @@ public partial class SettingsWindow : Window
         };
         var gapCtl = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { slider, gapLabel } };
         p.Children.Add(Card(
-            ChoiceRow("Ukuran pulau", "Pilih yang paling nyaman untuk layarmu.",
-                new[] { ("Kecil", "Kecil"), ("Normal", "Normal"), ("Besar", "Besar") },
+            ChoiceRow(L.T("Ukuran pulau", "Island size"), L.T("Pilih yang paling nyaman untuk layarmu.", "Pick what feels right for your screen."),
+                new[] { ("Kecil", L.T("Kecil", "Small")), ("Normal", "Normal"), ("Besar", L.T("Besar", "Large")) },
                 () => Settings.Current.Size, v => Settings.Current.Size = v),
-            Row("Jarak dari atas layar", "Turunkan pulau kalau tertutup bagian atas aplikasi lain.", gapCtl)));
+            Row(L.T("Jarak dari atas layar", "Distance from the top"), L.T("Turunkan pulau kalau tertutup bagian atas aplikasi lain.", "Move the island down if other apps cover it."), gapCtl)));
 
         var screens = IslandWindow.OrderedScreens(Screens);
-        var monItems = new List<(string, string)> { ("0", "Utama") };
-        for (int i = 1; i < screens.Count && i < 4; i++) monItems.Add((i.ToString(), $"Layar {i + 1}"));
-        p.Children.Add(Section("Layar"));
+        var monItems = new List<(string, string)> { ("0", L.T("Utama", "Main")) };
+        for (int i = 1; i < screens.Count && i < 4; i++) monItems.Add((i.ToString(), L.T($"Layar {i + 1}", $"Screen {i + 1}")));
+        p.Children.Add(Section(L.T("Layar", "Screen")));
         p.Children.Add(Card(
-            ChoiceRow("Tampilkan di layar", screens.Count > 1
-                    ? "Pilih monitor tempat pulau muncul. Layar utama dipakai kalau monitor dilepas."
-                    : "Hanya satu layar terdeteksi. Pilihan lain muncul saat monitor kedua tersambung.",
+            ChoiceRow(L.T("Tampilkan di layar", "Show on screen"), screens.Count > 1
+                    ? L.T("Pilih monitor tempat pulau muncul. Layar utama dipakai kalau monitor dilepas.", "Pick the monitor for the island. The main screen is used if that monitor is unplugged.")
+                    : L.T("Hanya satu layar terdeteksi. Pilihan lain muncul saat monitor kedua tersambung.", "Only one screen found. More choices appear when a second monitor is connected."),
                 monItems.ToArray(),
                 () => Math.Min(Settings.Current.Monitor, monItems.Count - 1).ToString(),
                 v => Settings.Current.Monitor = int.Parse(v))));
 
-        p.Children.Add(Section("Warna"));
+        p.Children.Add(Section(L.T("Warna", "Color")));
         p.Children.Add(Card(
-            ToggleRow("Warna mengikuti sampul lagu", "Garis waktu dan cahaya di belakang sampul memakai warna dari sampul lagu.",
+            ToggleRow(L.T("Warna mengikuti sampul lagu", "Colors from album art"), L.T("Garis waktu dan cahaya di belakang sampul memakai warna dari sampul lagu.", "The timeline and the glow behind the cover use colors from the album art."),
                 () => Settings.Current.AccentFromArt, v => Settings.Current.AccentFromArt = v)));
     }
 
     private void BuildFeatures(StackPanel p)
     {
-        Header(p, "Fitur", "Pilih apa saja yang boleh muncul di pulau.");
-        p.Children.Add(Section("Lagu"));
+        Header(p, L.T("Fitur", "Features"), L.T("Pilih apa saja yang boleh muncul di pulau.", "Choose what may appear on the island."));
+        p.Children.Add(Section(L.T("Lagu", "Music")));
         p.Children.Add(Card(
-            ToggleRow("Lirik lagu", "Lirik yang pas dengan lagu, dicari otomatis dari internet.",
+            ToggleRow(L.T("Lirik lagu", "Song lyrics"), L.T("Lirik yang pas dengan lagu, dicari otomatis dari internet.", "Lyrics in time with the song, found online automatically."),
                 () => Settings.Current.LyricsEnabled, v => Settings.Current.LyricsEnabled = v),
-            ToggleRow("Ubah volume dengan roda mouse", "Putar roda mouse di atas pulau untuk menaikkan atau menurunkan volume.",
+            ToggleRow(L.T("Ubah volume dengan roda mouse", "Scroll to change volume"), L.T("Putar roda mouse di atas pulau untuk menaikkan atau menurunkan volume.", "Scroll over the island to turn the volume up or down."),
                 () => Settings.Current.WheelVolume, v => Settings.Current.WheelVolume = v)));
 
-        p.Children.Add(Section("Pemberitahuan"));
+        p.Children.Add(Section(L.T("Pemberitahuan", "Notices")));
         p.Children.Add(Card(
-            ToggleRow("Volume, kecerahan, dan Caps Lock", "Tampilkan perubahan saat kamu menekan tombolnya.",
+            ToggleRow(L.T("Volume, kecerahan, dan Caps Lock", "Volume, brightness, and Caps Lock"), L.T("Tampilkan perubahan saat kamu menekan tombolnya.", "Show the change when you press the key."),
                 () => Settings.Current.VolumePopup, v => Settings.Current.VolumePopup = v),
-            ToggleRow("Baterai", "Saat pengisi daya dipasang atau dicabut, dan saat baterai lemah.",
+            ToggleRow(L.T("Baterai", "Battery"), L.T("Saat pengisi daya dipasang atau dicabut, dan saat baterai lemah.", "When the charger is plugged in or out, and when the battery is low."),
                 () => Settings.Current.BatteryNotice, v => Settings.Current.BatteryNotice = v),
-            ToggleRow("Internet", "Saat internet terputus atau tersambung lagi.",
-                () => Settings.Current.InternetNotice, v => Settings.Current.InternetNotice = v)));
+            ToggleRow("Internet", L.T("Saat internet terputus atau tersambung lagi.", "When you go offline or come back online."),
+                () => Settings.Current.InternetNotice, v => Settings.Current.InternetNotice = v),
+            ToggleRow(L.T("Earphone dan Bluetooth", "Earphones and Bluetooth"), L.T("Nama perangkat tampil saat tersambung atau terputus.", "Shows the device name when it connects or disconnects."),
+                () => Settings.Current.DeviceNotice, v => Settings.Current.DeviceNotice = v)));
 
-        p.Children.Add(Section("File dan papan klip"));
+        p.Children.Add(Section(L.T("File dan papan klip", "Files and clipboard")));
         p.Children.Add(Card(
-            ToggleRow("Unduhan selesai", "Nama dan ukuran file tampil. Klik pulau untuk melihatnya di folder.",
+            ToggleRow(L.T("Unduhan selesai", "Finished downloads"), L.T("Nama dan ukuran file tampil. Klik pulau untuk melihatnya di folder.", "Shows the file name and size. Click the island to see it in its folder."),
                 () => Settings.Current.DownloadNotice, v => Settings.Current.DownloadNotice = v),
-            ToggleRow("Tangkapan layar", "Gambar kecilnya tampil di pulau. Klik untuk membukanya.",
+            ToggleRow(L.T("Tangkapan layar", "Screenshots"), L.T("Gambar kecilnya tampil di pulau. Klik untuk membukanya.", "A thumbnail shows on the island. Click to open it."),
                 () => Settings.Current.ScreenshotNotice, v => Settings.Current.ScreenshotNotice = v),
-            ToggleRow("Teks dan file tersalin", "Hanya jumlah karakter atau file yang tampil, isinya tidak pernah dibaca ulang atau disimpan.",
+            ToggleRow(L.T("Teks dan file tersalin", "Copied text and files"), L.T("Hanya jumlah karakter atau file yang tampil, isinya tidak pernah dibaca ulang atau disimpan.", "Only the number of characters or files shows. The content is never read back or saved."),
                 () => Settings.Current.ClipboardNotice, v => Settings.Current.ClipboardNotice = v),
-            ToggleRow("Kilau di tepi pulau", "Cahaya berputar sekali saat pengisi daya dipasang atau unduhan selesai.",
+            ToggleRow(L.T("Kilau di tepi pulau", "Edge glow"), L.T("Cahaya berputar sekali saat pengisi daya dipasang atau unduhan selesai.", "A light sweeps around once when you plug in or a download finishes."),
                 () => Settings.Current.ChargingGlow, v => Settings.Current.ChargingGlow = v)));
 
-        p.Children.Add(Section("Privasi dan timer"));
+        p.Children.Add(Section(L.T("Privasi dan timer", "Privacy and timer")));
         p.Children.Add(Card(
-            ToggleRow("Tanda mikrofon dan kamera", "Titik oranye untuk mikrofon dan titik hijau untuk kamera saat sedang dipakai.",
+            ToggleRow(L.T("Tanda mikrofon dan kamera", "Microphone and camera dots"), L.T("Titik oranye untuk mikrofon dan titik hijau untuk kamera saat sedang dipakai.", "An orange dot for the microphone and a green dot for the camera while in use."),
                 () => Settings.Current.PrivacyIndicator, v => Settings.Current.PrivacyIndicator = v),
-            ToggleRow("Bunyi saat timer habis", "Bunyi pendek ikut terdengar saat waktunya selesai.",
+            ToggleRow(L.T("Bunyi saat timer habis", "Timer sound"), L.T("Bunyi pendek ikut terdengar saat waktunya selesai.", "A short sound plays when time is up."),
                 () => Settings.Current.TimerSound, v => Settings.Current.TimerSound = v)));
     }
 
@@ -324,41 +354,41 @@ public partial class SettingsWindow : Window
         top.Children.Add(new Image { Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Byte/Assets/icon.png"))), Width = 64, Height = 64 });
         var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 3 };
         t.Children.Add(new TextBlock { Text = "Byte", FontSize = 26, FontWeight = FontWeight.Bold });
-        t.Children.Add(new TextBlock { Text = "Versi " + Version + " untuk Windows 10 dan 11", Classes = { "muted" }, FontSize = 13 });
+        t.Children.Add(new TextBlock { Text = L.T("Versi " + Version + " untuk Windows 10 dan 11", "Version " + Version + " for Windows 10 and 11"), Classes = { "muted" }, FontSize = 13 });
         top.Children.Add(t);
         p.Children.Add(top);
 
-        p.Children.Add(Section("Pintasan"));
+        p.Children.Add(Section(L.T("Pintasan", "Shortcuts")));
         p.Children.Add(Card(
-            Row("Sembunyikan atau tampilkan", "Bisa dipakai dari aplikasi apa pun.", Key("Ctrl + Alt + B")),
-            Row("Ubah volume", "Putar roda mouse di atas pulau.", Key("Roda mouse")),
-            Row("Lompat ke bagian lagu", "Klik atau seret garis waktu saat pulau terbuka.", Key("Klik / seret"))));
+            Row(L.T("Sembunyikan atau tampilkan", "Hide or show"), L.T("Bisa dipakai dari aplikasi apa pun.", "Works from any app."), Key("Ctrl + Alt + B")),
+            Row(L.T("Ubah volume", "Change volume"), L.T("Putar roda mouse di atas pulau.", "Scroll over the island."), Key(L.T("Roda mouse", "Mouse wheel"))),
+            Row(L.T("Lompat ke bagian lagu", "Jump in a song"), L.T("Klik atau seret garis waktu saat pulau terbuka.", "Click or drag the timeline while the island is open."), Key(L.T("Klik / seret", "Click / drag")))));
 
         p.Children.Add(Section("Data"));
-        var open = new Button { Content = "Buka folder" };
+        var open = new Button { Content = L.T("Buka folder", "Open folder") };
         open.Classes.Add("ghost");
         open.Click += (_, _) => OpenDataFolder();
-        var reset = new Button { Content = "Kembalikan" };
+        var reset = new Button { Content = L.T("Kembalikan", "Reset") };
         reset.Classes.Add("ghost");
         reset.Click += (_, _) =>
         {
-            if (!_resetArmed) { _resetArmed = true; reset.Content = "Klik lagi untuk yakin"; return; }
+            if (!_resetArmed) { _resetArmed = true; reset.Content = L.T("Klik lagi untuk yakin", "Click again to confirm"); return; }
             _resetArmed = false;
             var keep = Settings.Current.FirstRunDone;
             Settings.Reset();
             Settings.Current.FirstRunDone = keep;
             Settings.Save();
-            reset.Content = "Sudah dikembalikan";
+            reset.Content = L.T("Sudah dikembalikan", "Reset done");
         };
         p.Children.Add(Card(
-            Row("Pengaturan dan catatan", "Tersimpan di folder Byte di AppData milikmu.", open),
-            Row("Kembalikan pengaturan awal", "Semua pilihan kembali seperti saat pertama dipasang.", reset)));
+            Row(L.T("Pengaturan dan catatan", "Settings and logs"), L.T("Tersimpan di folder Byte di AppData milikmu.", "Saved in the Byte folder in your AppData."), open),
+            Row(L.T("Kembalikan pengaturan awal", "Reset settings"), L.T("Semua pilihan kembali seperti saat pertama dipasang.", "Every choice goes back to how it was at first."), reset)));
 
         p.Children.Add(new TextBlock
         {
             Classes = { "muted" }, Margin = new Thickness(4, 18, 0, 0),
             TextWrapping = TextWrapping.Wrap,
-            Text = "Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar dan memeriksa versi baru.",
+            Text = L.T("Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar dan memeriksa versi baru.", "Byte sends no data about you. It only goes online to find lyrics for the song that is playing and to check for a new version."),
         });
     }
 
@@ -446,6 +476,12 @@ public partial class SettingsWindow : Window
         return Row(title, desc, box);
     }
 
+    /// <summary>Pilihan bahasa tampilan. Berlaku langsung untuk pulau, menu tray, dan jendela ini.</summary>
+    private static Control LanguageRow() =>
+        ChoiceRow(L.T("Bahasa", "Language"), L.T("Otomatis mengikuti bahasa Windows.", "Auto matches your Windows language."),
+            new[] { ("auto", L.T("Otomatis", "Auto")), ("id", "Indonesia"), ("en", "English") },
+            () => Settings.Current.Language ?? "auto", v => Settings.Current.Language = v);
+
     private static Control Key(string text) => new Border
     {
         Background = new SolidColorBrush(Color.Parse("#2A2A33")),
@@ -501,8 +537,8 @@ public partial class SettingsWindow : Window
         };
         g.Children.Add(art);
         var txt = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        txt.Children.Add(new TextBlock { Text = "Senja di Dermaga", FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White });
-        txt.Children.Add(new TextBlock { Text = "Lagu contoh", FontSize = 11, Foreground = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)) });
+        txt.Children.Add(new TextBlock { Text = L.T("Senja di Dermaga", "Harbor Sunset"), FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White });
+        txt.Children.Add(new TextBlock { Text = L.T("Lagu contoh", "Sample song"), FontSize = 11, Foreground = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)) });
         Grid.SetColumn(txt, 1);
         g.Children.Add(txt);
         var bars = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, VerticalAlignment = VerticalAlignment.Center };

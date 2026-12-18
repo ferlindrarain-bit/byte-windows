@@ -53,6 +53,12 @@ public readonly record struct ClipInfo(ClipKind Kind, int Count);
 /// <summary>File baru selesai masuk ke folder Unduhan atau Tangkapan layar.</summary>
 public sealed record FileNotice(string Path, string Name, long Size, int Count, bool Screenshot);
 
+/// <summary>Perangkat Bluetooth (earphone, mouse, dan lainnya) baru tersambung atau terputus.</summary>
+public sealed record DeviceInfo(string Name, bool Connected, DeviceKind Kind);
+
+/// <summary>Jenis perangkat, untuk memilih ikon.</summary>
+public enum DeviceKind { Audio, Input, Other }
+
 public interface ISystemSource : IDisposable
 {
     /// <summary>Media yang sedang aktif berubah. Null kalau tidak ada media.</summary>
@@ -77,6 +83,8 @@ public interface ISystemSource : IDisposable
     event Action<ClipInfo>? ClipboardChanged;
     /// <summary>Unduhan selesai atau tangkapan layar baru tersimpan.</summary>
     event Action<FileNotice>? FileArrived;
+    /// <summary>Perangkat Bluetooth tersambung atau terputus.</summary>
+    event Action<DeviceInfo>? DeviceChanged;
 
     MediaInfo? CurrentMedia { get; }
     BatteryInfo Battery { get; }

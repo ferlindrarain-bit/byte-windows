@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 1.2.0)
+# Byte untuk Windows (versi 1.3.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -18,6 +18,8 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Mikrofon atau kamera mulai dipakai:** muncul pemberitahuan dengan nama aplikasinya, lalu titik kecil tetap tampil di pulau selama masih dipakai (oranye untuk mikrofon, hijau untuk kamera).
 - **Timer:** pilih 5, 15 atau 25 menit saat pulau terbuka tanpa musik, atau pilih lama lain dari menu tray (Timer). Hitungan mundurnya tampil di pulau berwarna oranye. Saat waktu habis, pulau memberi tahu dan Windows berbunyi sekali.
 - **Internet terputus atau tersambung lagi:** muncul pemberitahuan singkat.
+- **Earphone atau perangkat Bluetooth tersambung (baru di 1.3):** nama perangkatnya muncul sebentar di pulau, misalnya "Galaxy Buds2 Pro, Tersambung". Saat terputus juga diberi tahu. Hanya perangkat yang sudah dipasangkan di Pengaturan Bluetooth Windows. Bisa dimatikan di Pengaturan, bagian Fitur.
+- **Bahasa Inggris (baru di 1.3):** semua tulisan di pulau, menu tray, dan Pengaturan bisa tampil dalam bahasa Inggris. Pilih di Pengaturan, bagian Umum, Bahasa: Otomatis (mengikuti bahasa Windows), Indonesia, atau English. Gantinya langsung, tanpa membuka ulang Byte.
 - **Unduhan selesai (baru di 1.2):** nama dan ukuran file muncul begitu unduhan dari Chrome, Edge, Firefox atau browser lain selesai. Klik pulau untuk melihat file itu di File Explorer. Byte tidak pernah menjalankan file unduhan sendiri.
 - **Tangkapan layar tersimpan (baru di 1.2):** setelah Win + PrtScn atau Snipping Tool menyimpan gambar, gambar kecilnya muncul di pulau. Klik untuk membukanya.
 - **Teks atau file tersalin (baru di 1.2):** setelah Ctrl+C, pulau menampilkan "Teks tersalin" dan jumlah karakternya, atau jumlah file. Isinya tidak ditampilkan dan tidak disimpan. Salinan dari pengelola kata sandi yang menandai isinya sebagai rahasia diabaikan.
@@ -47,7 +49,7 @@ Butuh Windows 10 (versi 1809 ke atas) atau Windows 11, 64-bit.
 Klik kanan ikon Byte di tray, lalu pilih **Pengaturan…**. Semua perubahan langsung tersimpan dan langsung terlihat di pulau.
 
 - **Beranda:** sambutan, cara memakai, tombol "Coba sapaan pulau", dan sakelar cepat.
-- **Umum:** Mulai bersama Windows, gaya gerak (Lembut, Normal, Cepat), menyingkir saat atas layar tertutup, ukur kehalusan gerak, Jangan Ganggu, dan pemeriksaan versi baru (otomatis atau tombol "Periksa sekarang").
+- **Umum:** Bahasa, Mulai bersama Windows, gaya gerak (Lembut, Normal, Cepat), menyingkir saat atas layar tertutup, ukur kehalusan gerak, Jangan Ganggu, dan pemeriksaan versi baru (otomatis atau tombol "Periksa sekarang").
 - **Tampilan:** ukuran pulau (Kecil, Normal, Besar), jarak pulau dari atas layar (0 sampai 40 piksel), layar tempat pulau tampil (untuk yang memakai dua monitor), dan warna yang mengikuti sampul lagu.
 - **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, unduhan, tangkapan layar, teks tersalin, kilau di tepi pulau, tanda mikrofon dan kamera, dan bunyi saat timer habis.
 - **Tentang:** daftar pintasan, tombol untuk membuka folder pengaturan, dan tombol untuk mengembalikan pengaturan awal.

@@ -55,6 +55,9 @@ public partial class IslandView : UserControl
     private const string MoonFill = "M12.5,2 A10,10 0 1 0 22,13.2 A7.6,7.6 0 0 1 12.5,2 Z";
     private static readonly Color Mint = Color.FromRgb(110, 231, 168), Blue = Color.FromRgb(96, 165, 250),
         Violet = Color.FromRgb(167, 139, 250);
+    private const string HeadFill = "M3,14 A1.5,1.5 0 0 1 4.5,12.5 H7.5 V20.5 H4.5 A1.5,1.5 0 0 1 3,19 Z M21,14 A1.5,1.5 0 0 0 19.5,12.5 H16.5 V20.5 H19.5 A1.5,1.5 0 0 0 21,19 Z";
+    private const string HeadStroke = "M4,14.5 V12 A8,8 0 0 1 20,12 V14.5";
+    private const string BtStroke = "M7,7.5 L17,16.5 L12,21 V3 L17,7.5 L7,16.5";
     private const string CapsFill = "M12,3.5 L20.5,12.5 H15.8 V16.5 H8.2 V12.5 H3.5 Z M8.2,18.5 H15.8 V21 H8.2 Z";
 
     private ISystemSource? _src;
@@ -146,7 +149,6 @@ public partial class IslandView : UserControl
         "Normal" => 1.0,
         _ => 1.3,
     };
-    private static readonly CultureInfo Indo = SafeCulture("id-ID");
 
     /// <summary>Ukuran atau posisi pulau berubah (dipakai jendela untuk mengatur area klik).</summary>
     public event Action? PillGeometryChanged;
@@ -233,6 +235,7 @@ public partial class IslandView : UserControl
         };
         Settings.Changed += () => Dispatcher.UIThread.Post(OnSettingsChanged);
         UpdateLyricsButton();
+        ApplyLanguage();
 
         UpdateClock();
         Apply();
@@ -299,11 +302,6 @@ public partial class IslandView : UserControl
             UpdateClock();
             if (DndMoon.IsVisible != Quiet) { DndMoon.IsVisible = Quiet; Apply(); }
         }
-    }
-
-    private static CultureInfo SafeCulture(string name)
-    {
-        try { return CultureInfo.GetCultureInfo(name); } catch { return CultureInfo.InvariantCulture; }
     }
 
     private Geometry Geo(string key) => (Geometry)Resources[key]!;
@@ -430,6 +428,7 @@ public partial class IslandView : UserControl
         src.InternetChanged += OnInternet;
         src.ClipboardChanged += OnClipboard;
         src.FileArrived += OnFile;
+        src.DeviceChanged += OnDevice;
         _battery = src.Battery;
         UpdateBatteryGlyphs();
         if (src.CurrentMedia != null) OnMedia(src.CurrentMedia);
@@ -571,7 +570,7 @@ public partial class IslandView : UserControl
         else if (level < 0.34) SetActIcon(SpeakerFill, Wave1);
         else SetActIcon(SpeakerFill, Wave1 + " " + Wave2);
         SetActBar(muted ? 0 : level);
-        ActValue.Text = muted ? "Bisu" : $"{Math.Round(level * 100)}%";
+        ActValue.Text = muted ? L.T("Bisu", "Muted") : $"{Math.Round(level * 100)}%";
         Pop(Popup.Activity, 1.8);
     }
 
@@ -588,7 +587,7 @@ public partial class IslandView : UserControl
     {
         if (!Settings.Current.VolumePopup || Quiet) return;
         SetActIcon(CapsFill, null, on ? BatteryGlyph.Green : Color.FromArgb(160, 255, 255, 255));
-        SetActText(on ? "Caps Lock aktif" : "Caps Lock mati", "");
+        SetActText(on ? L.T("Caps Lock aktif", "Caps Lock on") : L.T("Caps Lock mati", "Caps Lock off"), "");
         Pop(Popup.Activity, 1.6);
     }
 
@@ -597,7 +596,7 @@ public partial class IslandView : UserControl
     {
         var mint = Color.FromRgb(110, 231, 168);
         SetActIcon("M12,2.5 L14.2,9.8 L21.5,12 L14.2,14.2 L12,21.5 L9.8,14.2 L2.5,12 L9.8,9.8 Z", null, mint);
-        SetActText("Halo, Byte sudah aktif", "", mint);
+        SetActText(L.T("Halo, Byte sudah aktif", "Hi, Byte is ready"), "", mint);
         _wheelUntil = DateTime.Now.AddSeconds(4);
         Pop(Popup.Activity, 4);
     }
@@ -652,9 +651,9 @@ public partial class IslandView : UserControl
         SetActIcon(ClipFill, ClipStroke, Mint);
         switch (c.Kind)
         {
-            case ClipKind.Text: SetActText("Teks tersalin", $"{c.Count.ToString("N0", Indo)} karakter", Mint); break;
-            case ClipKind.Files: SetActText(c.Count == 1 ? "File tersalin" : "File tersalin", $"{c.Count} file", Mint); break;
-            default: SetActText("Gambar tersalin", "", Mint); break;
+            case ClipKind.Text: SetActText(L.T("Teks tersalin", "Text copied"), L.T($"{c.Count.ToString("N0", L.Culture)} karakter", c.Count == 1 ? "1 character" : $"{c.Count.ToString("N0", L.Culture)} characters"), Mint); break;
+            case ClipKind.Files: SetActText(L.T("File tersalin", c.Count == 1 ? "File copied" : "Files copied"), L.T($"{c.Count} file", c.Count == 1 ? "1 file" : $"{c.Count} files"), Mint); break;
+            default: SetActText(L.T("Gambar tersalin", "Image copied"), "", Mint); break;
         }
         Pop(Popup.Activity, 1.5);
     }
@@ -668,18 +667,34 @@ public partial class IslandView : UserControl
             Bitmap? thumb = null;
             try { using var fs = System.IO.File.OpenRead(n.Path); thumb = Bitmap.DecodeToWidth(fs, 120); } catch { }
             string path = n.Path;
-            ShowNotice(n.Count > 1 ? $"{n.Count} tangkapan layar tersimpan" : "Tangkapan layar tersimpan",
-                       "Di folder Gambar, Tangkapan layar", Violet, SparkFill, null, thumb, "Buka", () => OpenFile(path), 4.5);
+            ShowNotice(n.Count > 1 ? L.T($"{n.Count} tangkapan layar tersimpan", $"{n.Count} screenshots saved") : L.T("Tangkapan layar tersimpan", "Screenshot saved"),
+                       L.T("Di folder Gambar, Tangkapan layar", "In Pictures, Screenshots"), Violet, SparkFill, null, thumb, L.T("Buka", "Open"), () => OpenFile(path), 4.5);
         }
         else
         {
             if (!Settings.Current.DownloadNotice) return;
             string path = n.Path;
-            string sub = n.Count > 1 ? $"Terakhir: {n.Name}" : $"{n.Name} · {FmtSize(n.Size)}";
-            ShowNotice(n.Count > 1 ? $"{n.Count} unduhan selesai" : "Unduhan selesai", sub, Blue, null, DownStroke, null,
-                       "Lihat", () => ShowInFolder(path), 5);
+            string sub = n.Count > 1 ? L.T($"Terakhir: {n.Name}", $"Latest: {n.Name}") : $"{n.Name} · {FmtSize(n.Size)}";
+            ShowNotice(n.Count > 1 ? L.T($"{n.Count} unduhan selesai", $"{n.Count} downloads finished") : L.T("Unduhan selesai", "Download finished"), sub, Blue, null, DownStroke, null,
+                       L.T("Lihat", "Show"), () => ShowInFolder(path), 5);
         }
         StartGlow(n.Screenshot ? Violet : Blue);
+    }
+
+    /// <summary>Earphone atau perangkat Bluetooth lain baru tersambung atau terputus.</summary>
+    private void OnDevice(DeviceInfo d)
+    {
+        if (!Settings.Current.DeviceNotice || Quiet || NoticeShowing) return;
+        if (_popup == Popup.Activity && DateTime.Now < _wheelUntil) return;
+        var dim = Color.FromArgb(170, 255, 255, 255);
+        var c = d.Connected ? Blue : dim;
+        if (d.Kind == DeviceKind.Audio) SetActIcon(HeadFill, HeadStroke, c);
+        else SetActIcon(null, BtStroke, c);
+        string name = string.IsNullOrWhiteSpace(d.Name) ? L.T("Perangkat Bluetooth", "Bluetooth device") : d.Name.Trim();
+        SetActText(name, d.Connected ? L.T("Tersambung", "Connected") : L.T("Terputus", "Disconnected"), c);
+        _wheelUntil = DateTime.Now.AddSeconds(2.2);
+        Pop(Popup.Activity, 2.2);
+        if (d.Connected) StartGlow(Blue);
     }
 
     /// <summary>Konfirmasi singkat saat Jangan Ganggu dinyalakan atau dimatikan.</summary>
@@ -688,7 +703,7 @@ public partial class IslandView : UserControl
         bool on = until is { } u && u > DateTime.Now;
         DndMoon.IsVisible = on;
         SetActIcon(MoonFill, null, on ? Violet : Color.FromArgb(170, 255, 255, 255));
-        SetActText(on ? "Jangan Ganggu aktif" : "Jangan Ganggu mati", on ? $"s.d. {until:HH.mm}" : "", Violet);
+        SetActText(on ? L.T("Jangan Ganggu aktif", "Do Not Disturb on") : L.T("Jangan Ganggu mati", "Do Not Disturb off"), on && until is { } uu ? L.T($"s.d. {L.Hm(uu)}", $"until {L.Hm(uu)}") : "", Violet);
         _wheelUntil = DateTime.Now.AddSeconds(2);
         Pop(Popup.Activity, 2);
     }
@@ -697,7 +712,7 @@ public partial class IslandView : UserControl
     public void ShowUpdate(string version, Action open)
     {
         if (Quiet) return;
-        ShowNotice($"Byte {version} sudah tersedia", "Klik untuk melihat yang baru", Mint, SparkFill, null, null, "Lihat", open, 8);
+        ShowNotice(L.T($"Byte {version} sudah tersedia", $"Byte {version} is available"), L.T("Klik untuk melihat yang baru", "Click to see what's new"), Mint, SparkFill, null, null, L.T("Lihat", "View"), open, 8);
         StartGlow(Mint);
     }
 
@@ -707,7 +722,7 @@ public partial class IslandView : UserControl
         string[] u = { "B", "KB", "MB", "GB", "TB" };
         int i = 0;
         while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
-        return (i == 0 ? v.ToString("0", Indo) : v.ToString(v < 10 ? "0.0" : "0", Indo)) + " " + u[i];
+        return (i == 0 ? v.ToString("0", L.Culture) : v.ToString(v < 10 ? "0.0" : "0", L.Culture)) + " " + u[i];
     }
 
     /// <summary>Tampilkan file di File Explorer (file unduhan tidak pernah dijalankan otomatis).</summary>
@@ -748,14 +763,14 @@ public partial class IslandView : UserControl
         if (!b.HasBattery) { Apply(); return; }
         if (b.PluggedIn && !old.PluggedIn)
         {
-            ShowBatteryPopup("Mengisi daya", BatteryGlyph.Green);
+            ShowBatteryPopup(L.T("Mengisi daya", "Charging"), BatteryGlyph.Green);
             if (Settings.Current.ChargingGlow && !Quiet) StartGlow(BatteryGlyph.Green);
         }
         else if (!b.PluggedIn && old.PluggedIn)
-            ShowBatteryPopup("Pengisi daya dicabut", Colors.White);
+            ShowBatteryPopup(L.T("Pengisi daya dicabut", "Charger unplugged"), Colors.White);
         else if (!b.PluggedIn && (old.Percent > 20 && b.Percent <= 20 || old.Percent > 10 && b.Percent <= 10))
         {
-            ShowBatteryPopup("Baterai lemah", BatteryGlyph.Red);
+            ShowBatteryPopup(L.T("Baterai lemah", "Battery low"), BatteryGlyph.Red);
             if (Settings.Current.ChargingGlow) StartGlow(BatteryGlyph.Red);
         }
         else
@@ -766,7 +781,8 @@ public partial class IslandView : UserControl
     {
         int m = seconds / 60, h = m / 60;
         m %= 60;
-        return h > 0 ? (m > 0 ? $"{h} jam {m} menit" : $"{h} jam") : $"{m} menit";
+        return L.En ? (h > 0 ? (m > 0 ? $"{h} h {m} min" : $"{h} h") : $"{m} min")
+                    : (h > 0 ? (m > 0 ? $"{h} jam {m} menit" : $"{h} jam") : $"{m} menit");
     }
 
     private void UpdateBatteryGlyphs()
@@ -779,10 +795,10 @@ public partial class IslandView : UserControl
         InfoBatteryPanel.IsVisible = _battery.HasBattery;
         InfoHint.IsVisible = !_battery.HasBattery;
         InfoBatteryPct.Text = $"{_battery.Percent}%";
-        InfoBatteryText.Text = _battery.Charging ? "Mengisi daya"
-            : _battery.PluggedIn ? "Terhubung ke listrik"
-            : _battery.SecondsLeft > 0 ? "Sisa sekitar " + FmtLeft(_battery.SecondsLeft)
-            : "Pakai baterai";
+        InfoBatteryText.Text = _battery.Charging ? L.T("Mengisi daya", "Charging")
+            : _battery.PluggedIn ? L.T("Terhubung ke listrik", "Plugged in")
+            : _battery.SecondsLeft > 0 ? L.T("Sisa sekitar ", "About ") + FmtLeft(_battery.SecondsLeft) + L.T("", " left")
+            : L.T("Pakai baterai", "On battery");
     }
 
     // ================= Media =================
@@ -800,7 +816,7 @@ public partial class IslandView : UserControl
             }
             foreach (var eq in new[] { CompactEq, TrackEq, MediaEq }) { eq.IsPlaying = m.IsPlaying; eq.Color = _accent; }
             ApplyAccent();
-            MediaApp.Text = string.IsNullOrEmpty(m.AppName) ? "Sedang diputar" : m.AppName;
+            MediaApp.Text = string.IsNullOrEmpty(m.AppName) ? L.T("Sedang diputar", "Now playing") : m.AppName;
             MediaTitle.Text = TrackTitle.Text = m.Title;
             MediaArtist.Text = TrackArtist.Text = m.Artist;
             PlayGlyph.Data = Geo(m.IsPlaying ? "GPause" : "GPlay");
@@ -868,7 +884,7 @@ public partial class IslandView : UserControl
         UpdateTimerView();
         UpdateClock();
         SetActIcon(null, "M12,8 V13 L15,15 M9.5,2.8 H14.5 M12,21.5 A8.5,8.5 0 1 1 12.01,21.5 Z", Color.FromRgb(255, 159, 10));
-        SetActText("Timer dimulai", $"{minutes} menit", Color.FromRgb(255, 159, 10));
+        SetActText(L.T("Timer dimulai", "Timer started"), L.T($"{minutes} menit", minutes == 1 ? "1 minute" : $"{minutes} minutes"), Color.FromRgb(255, 159, 10));
         Pop(Popup.Activity, 1.8);
         TimerChanged?.Invoke();
     }
@@ -892,7 +908,7 @@ public partial class IslandView : UserControl
             UpdateTimerView();
             UpdateClock();
             SetActIcon(BellFill, null, Color.FromRgb(255, 159, 10));
-            SetActText("Waktu habis", $"{_timerMinutes} menit", Color.FromRgb(255, 159, 10));
+            SetActText(L.T("Waktu habis", "Time's up"), L.T($"{_timerMinutes} menit", _timerMinutes == 1 ? "1 minute" : $"{_timerMinutes} minutes"), Color.FromRgb(255, 159, 10));
             _wheelUntil = now.AddSeconds(8); // tetap tampil walau kursor sedang di atas pulau
             Pop(Popup.Activity, 8);
 #if WINDOWS
@@ -916,7 +932,7 @@ public partial class IslandView : UserControl
         TimerChips.IsVisible = !on;
         TimerCancel.IsVisible = on;
         TimerLeft.IsVisible = on;
-        TimerLabel.Text = on ? "Sisa" : "Timer";
+        TimerLabel.Text = on ? L.T("Sisa", "Remaining") : "Timer";
         if (on) TimerLeft.Text = FmtTimer(TimerRemaining);
     }
 
@@ -927,12 +943,12 @@ public partial class IslandView : UserControl
         if (on)
         {
             SetActIcon(WifiDot, WifiArcs, Color.FromRgb(48, 209, 88));
-            SetActText("Internet tersambung lagi", "", Color.FromRgb(48, 209, 88));
+            SetActText(L.T("Internet tersambung lagi", "Back online"), "", Color.FromRgb(48, 209, 88));
         }
         else
         {
             SetActIcon(WifiDot, WifiArcs + WifiSlash, Color.FromRgb(255, 69, 58));
-            SetActText("Internet terputus", "", Color.FromRgb(255, 69, 58));
+            SetActText(L.T("Internet terputus", "No internet"), "", Color.FromRgb(255, 69, 58));
         }
         Pop(Popup.Activity, 2.6);
     }
@@ -949,13 +965,13 @@ public partial class IslandView : UserControl
         if (p.Camera && !old.Camera)
         {
             SetActIcon(CamFill, null, CamColor);
-            SetActText("Kamera sedang dipakai", p.CameraApp, CamColor);
+            SetActText(L.T("Kamera sedang dipakai", "Camera in use"), p.CameraApp, CamColor);
             Pop(Popup.Activity, 2.6);
         }
         else if (p.Mic && !old.Mic)
         {
             SetActIcon(MicFill, MicStroke, MicColor);
-            SetActText("Mikrofon sedang dipakai", p.MicApp, MicColor);
+            SetActText(L.T("Mikrofon sedang dipakai", "Microphone in use"), p.MicApp, MicColor);
             Pop(Popup.Activity, 2.6);
         }
         else Apply();
@@ -1035,7 +1051,7 @@ public partial class IslandView : UserControl
         CompactClock.Text = TimerRunning ? FmtTimer(TimerRemaining) : hm;
         CompactClock.Foreground = TimerRunning ? TimerBrush : Brushes.White;
         InfoTime.Text = hm;
-        var d = now.ToString("dddd, d MMMM", Indo);
+        var d = now.ToString(L.En ? "dddd, MMMM d" : "dddd, d MMMM", L.Culture);
         InfoDate.Text = d.Length > 0 ? char.ToUpper(d[0]) + d[1..] : d;
         if (_hover && _media != null) UpdateTimeline();
     }
@@ -1142,8 +1158,33 @@ public partial class IslandView : UserControl
         }, TaskScheduler.Default);
     }
 
+    private string _lang = "";
+
+    /// <summary>Teks tetap di pulau mengikuti bahasa yang dipilih.</summary>
+    private void ApplyLanguage()
+    {
+        var lang = L.Resolve(Settings.Current.Language);
+        if (lang == _lang) return;
+        _lang = lang;
+        ToolTip.SetTip(BtnPrev, L.T("Sebelumnya", "Previous"));
+        ToolTip.SetTip(BtnPlay, L.T("Putar / jeda", "Play / pause"));
+        ToolTip.SetTip(BtnNext, L.T("Berikutnya", "Next"));
+        InfoHint.Text = L.T("Tidak ada\nmedia diputar", "Nothing\nplaying");
+        Timer5.Content = L.T("5 mnt", "5 min");
+        Timer15.Content = L.T("15 mnt", "15 min");
+        Timer25.Content = L.T("25 mnt", "25 min");
+        TimerCancel.Content = L.T("Batal", "Cancel");
+        if (!TimerRunning) TimerLabel.Text = "Timer";
+        else TimerLabel.Text = L.T("Sisa", "Remaining");
+        UpdateClock();
+        UpdateBatteryGlyphs();
+        if (_media != null) MediaApp.Text = string.IsNullOrEmpty(_media.AppName) ? L.T("Sedang diputar", "Now playing") : _media.AppName;
+        UpdateLyricsView();
+    }
+
     private void OnSettingsChanged()
     {
+        ApplyLanguage();
         UpdateLyricsButton();
         MicDot.IsVisible = Settings.Current.PrivacyIndicator && _privacy.Mic;
         CamDot.IsVisible = Settings.Current.PrivacyIndicator && _privacy.Camera;
@@ -1157,7 +1198,7 @@ public partial class IslandView : UserControl
     private void UpdateLyricsButton()
     {
         LyricsGlyph.Opacity = Settings.Current.LyricsEnabled ? 1 : 0.4;
-        ToolTip.SetTip(BtnLyrics, Settings.Current.LyricsEnabled ? "Sembunyikan lirik" : "Tampilkan lirik");
+        ToolTip.SetTip(BtnLyrics, Settings.Current.LyricsEnabled ? L.T("Sembunyikan lirik", "Hide lyrics") : L.T("Tampilkan lirik", "Show lyrics"));
     }
 
     private void UpdateLyricsView()
@@ -1174,16 +1215,16 @@ public partial class IslandView : UserControl
         switch (_lyricsState)
         {
             case LyricsState.Loading:
-                LyrStatus.Text = "Mencari lirik…"; LyrStatus.IsVisible = true; break;
+                LyrStatus.Text = L.T("Mencari lirik…", "Finding lyrics…"); LyrStatus.IsVisible = true; break;
             case LyricsState.NotFound:
-                LyrStatus.Text = "Lirik tidak ditemukan"; LyrStatus.IsVisible = true; break;
+                LyrStatus.Text = L.T("Lirik tidak ditemukan", "No lyrics found"); LyrStatus.IsVisible = true; break;
             case LyricsState.Found when _lyrics!.HasSynced:
                 LyricsSynced.IsVisible = true; UpdateLyricLine(true); break;
             case LyricsState.Found when !string.IsNullOrWhiteSpace(_lyrics!.Plain):
                 LyrPlain.Text = _lyrics.Plain.Trim(); LyricsPlainScroll.IsVisible = true;
                 LyricsPlainScroll.Offset = new Vector(0, 0); break;
             default:
-                LyrStatus.Text = "Lagu instrumental"; LyrStatus.IsVisible = true; break;
+                LyrStatus.Text = L.T("Lagu instrumental", "Instrumental"); LyrStatus.IsVisible = true; break;
         }
     }
 

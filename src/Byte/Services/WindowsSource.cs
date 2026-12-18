@@ -26,6 +26,8 @@ public sealed class WindowsSource : ISystemSource
     public event Action<bool>? InternetChanged;
     public event Action<ClipInfo>? ClipboardChanged;
     public event Action<FileNotice>? FileArrived;
+    public event Action<DeviceInfo>? DeviceChanged;
+    private BluetoothWatcher? _bt;
     private FolderWatcher? _downloads, _shots;
     private uint _clipSeq, _clipSeen;
     private int _clipStable;
@@ -72,6 +74,8 @@ public sealed class WindowsSource : ISystemSource
         if (_downloads != null) _downloads.Arrived += n => Post(() => FileArrived?.Invoke(n));
         if (_shots != null) _shots.Arrived += n => Post(() => FileArrived?.Invoke(n));
         try { _clipSeq = _clipSeen = Native.GetClipboardSequenceNumber(); } catch { }
+        _bt = BluetoothWatcher.TryStart();
+        if (_bt != null) _bt.Changed += d => Post(() => DeviceChanged?.Invoke(d));
 
         var t = new Thread(PollLoop) { IsBackground = true, Name = "Byte.Poll" };
         t.Start();
@@ -575,6 +579,7 @@ public sealed class WindowsSource : ISystemSource
         _capsTimer?.Stop();
         _downloads?.Dispose();
         _shots?.Dispose();
+        _bt?.Dispose();
         try { _brightnessWatcher?.Stop(); _brightnessWatcher?.Dispose(); } catch { }
     }
 }
