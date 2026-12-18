@@ -49,6 +49,17 @@ public sealed class Settings
     /// <summary>Bahasa tampilan: "auto", "id" atau "en".</summary>
     public string? Language { get; set; }
 
+    // ---- Baru di 1.5 ----
+    /// <summary>Rak file: seret file ke pulau untuk disimpan sementara.</summary>
+    public bool ShelfEnabled { get; set; } = true;
+    /// <summary>Tombol bisukan mikrofon di pulau dan pada pemberitahuan mikrofon.</summary>
+    public bool MicControls { get; set; } = true;
+    /// <summary>Lama sesi fokus dan istirahat, dalam menit (25+5, 45+10, atau 50+10).</summary>
+    public int FocusMinutes { get; set; } = 25;
+    public int BreakMinutes { get; set; } = 5;
+    /// <summary>Jangan Ganggu otomatis selama sesi fokus.</summary>
+    public bool FocusDnd { get; set; } = true;
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool DndActive => DndUntil is { } u && u > DateTime.Now;
 
@@ -76,6 +87,8 @@ public sealed class Settings
             // Pengguna lama sudah terbiasa dengan bahasa Indonesia; pengguna baru mengikuti bahasa Windows.
             if (Current.Language is not ("auto" or "id" or "en"))
                 Current.Language = Current.FirstRunDone ? "id" : "auto";
+            if ((Current.FocusMinutes, Current.BreakMinutes) is not ((25, 5) or (45, 10) or (50, 10)))
+                (Current.FocusMinutes, Current.BreakMinutes) = (25, 5);
             if (Current.IslandColor is not ("black" or "graphite" or "midnight" or "plum")) Current.IslandColor = "black";
         }
         catch { Current = new Settings(); }

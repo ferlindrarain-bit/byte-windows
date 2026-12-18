@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 1.4.0)
+# Byte untuk Windows (versi 1.5.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,6 +6,9 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
+- **Rak file (baru di 1.5):** seret file atau folder dari File Explorer atau desktop ke pulau. Pulau berubah menjadi kotak "Lepaskan untuk menyimpan di rak". Setelah dilepas, angka kecil di pulau menunjukkan jumlah file di rak. Buka pulau untuk melihat isinya: klik untuk membuka file, atau seret ke luar, misalnya ke email, chat, atau folder lain. File tidak dipindah atau disalin, Byte hanya mengingat letaknya sampai Byte ditutup. Tombol tempat sampah mengosongkan rak. Paling banyak 12 file. Bisa dimatikan di Pengaturan, Fitur, "Rak file".
+- **Bisukan mikrofon (baru di 1.5):** saat aplikasi seperti Zoom, Meet, atau Teams mulai memakai mikrofon, pulau menampilkan tombol **Bisukan**. Klik untuk membisukan, atau tekan **Ctrl+Alt+M** dari mana saja. Selama bisu, tanda mikrofon merah tampil di pulau, dan tombol mikrofon ada di pulau yang terbuka untuk mengaktifkannya lagi. Byte memakai pengaturan mikrofon Windows sendiri, jadi semua aplikasi ikut tidak mendengar. Juga ada di menu tray. Tombolnya bisa disembunyikan di Pengaturan, Fitur, "Tombol bisukan mikrofon".
+- **Mode fokus (baru di 1.5):** klik **Fokus** di pulau yang terbuka (tanpa musik) atau pilih dari menu tray, Timer. Selama 25 menit hitungan mundur tampil hijau toska dan Jangan Ganggu menyala sendiri. Setelah itu pulau mengajak istirahat 5 menit, lalu memberi tahu saat istirahat selesai dan berapa sesi fokus sudah selesai hari ini, dengan tombol **Fokus lagi**. Lama sesi bisa diganti ke 45 + 10 atau 50 + 10 menit, dan Jangan Ganggu otomatis bisa dimatikan, di Pengaturan, Fitur, "Mode fokus".
 - **Equalizer ikut irama (baru di 1.4):** batang equalizer kecil bergerak mengikuti suara yang benar-benar keluar dari speaker atau earphone, jadi naik saat dentuman dan turun saat lagu pelan. Kalau Windows tidak mengizinkan Byte membaca level suara, batangnya kembali ke gerakan biasa. Bisa dimatikan di Pengaturan, Tampilan, "Equalizer mengikuti irama".
 - **Warna pulau (baru di 1.4):** pilih hitam, grafit, biru malam, atau ungu tua di Pengaturan, Tampilan, Warna. Nyalakan "Garis tepi berwarna" untuk garis tipis di tepi pulau yang mengikuti warna sampul lagu. Saat menyingkir, garis tipisnya tetap hitam.
 - **Saat kursor di atas pulau (atau diklik):** pulau terbuka. Ada judul lagu, artis, sampul, waktu putar, dan tombol sebelumnya, putar/jeda, berikutnya. Kalau tidak ada media, yang tampil jam besar, tanggal, baterai (dengan perkiraan sisa waktunya saat tidak dicolok), dan tombol timer.
@@ -18,7 +21,7 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Charger dicolok atau dicabut, dan baterai lemah (20% dan 10%).**
 - **Caps Lock dinyalakan atau dimatikan.**
 - **Mikrofon atau kamera mulai dipakai:** muncul pemberitahuan dengan nama aplikasinya, lalu titik kecil tetap tampil di pulau selama masih dipakai (oranye untuk mikrofon, hijau untuk kamera).
-- **Timer:** pilih 5, 15 atau 25 menit saat pulau terbuka tanpa musik, atau pilih lama lain dari menu tray (Timer). Hitungan mundurnya tampil di pulau berwarna oranye. Saat waktu habis, pulau memberi tahu dan Windows berbunyi sekali.
+- **Timer:** pilih 5 atau 15 menit saat pulau terbuka tanpa musik, atau pilih lama lain dari menu tray (Timer). Hitungan mundurnya tampil di pulau berwarna oranye. Saat waktu habis, pulau memberi tahu dan Windows berbunyi sekali.
 - **Internet terputus atau tersambung lagi:** muncul pemberitahuan singkat.
 - **Earphone atau perangkat Bluetooth tersambung (baru di 1.3):** nama perangkatnya muncul sebentar di pulau, misalnya "Galaxy Buds2 Pro, Tersambung". Saat terputus juga diberi tahu. Hanya perangkat yang sudah dipasangkan di Pengaturan Bluetooth Windows. Bisa dimatikan di Pengaturan, bagian Fitur.
 - **Bahasa Inggris (baru di 1.3):** semua tulisan di pulau, menu tray, dan Pengaturan bisa tampil dalam bahasa Inggris. Pilih di Pengaturan, bagian Umum, Bahasa: Otomatis (mengikuti bahasa Windows), Indonesia, atau English. Gantinya langsung, tanpa membuka ulang Byte.
@@ -29,6 +32,7 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Jangan Ganggu (baru di 1.2):** menyembunyikan pemberitahuan kecil selama 1 jam, 3 jam, atau sampai pukul 07.00 besok. Bulan sabit ungu tampil di pulau selama aktif. Lagu, timer, dan baterai hampir habis (10%) tetap tampil.
 - **Kabar versi baru (baru di 1.2):** paling banyak sekali sehari Byte memeriksa halaman rilisnya di GitHub. Kalau ada versi baru, pulau memberi tahu dan menu tray menampilkan tombol unduh.
 - **Tombol pintas Ctrl+Alt+B:** menyembunyikan atau menampilkan Byte dari mana saja.
+- **Tombol pintas Ctrl+Alt+M (baru di 1.5):** membisukan atau mengaktifkan mikrofon dari mana saja.
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
 
@@ -53,7 +57,7 @@ Klik kanan ikon Byte di tray, lalu pilih **Pengaturan…**. Semua perubahan lang
 - **Beranda:** sambutan, cara memakai, tombol "Coba sapaan pulau", dan sakelar cepat.
 - **Umum:** Bahasa, Mulai bersama Windows, gaya gerak (Lembut, Normal, Cepat), menyingkir saat atas layar tertutup, ukur kehalusan gerak, Jangan Ganggu, dan pemeriksaan versi baru (otomatis atau tombol "Periksa sekarang").
 - **Tampilan:** ukuran pulau (Kecil, Normal, Besar), jarak pulau dari atas layar (0 sampai 40 piksel), layar tempat pulau tampil (untuk yang memakai dua monitor), dan warna yang mengikuti sampul lagu.
-- **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, unduhan, tangkapan layar, teks tersalin, kilau di tepi pulau, tanda mikrofon dan kamera, dan bunyi saat timer habis.
+- **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, unduhan, tangkapan layar, teks tersalin, kilau di tepi pulau, tanda mikrofon dan kamera, tombol bisukan mikrofon, rak file, mode fokus (lama sesi dan Jangan Ganggu otomatis), dan bunyi saat timer habis.
 - **Tentang:** daftar pintasan, tombol untuk membuka folder pengaturan, dan tombol untuk mengembalikan pengaturan awal.
 
 ## Menu di ikon tray
@@ -63,7 +67,8 @@ Klik kanan ikon Byte di tray:
 - **Pengaturan…:** membuka jendela Pengaturan.
 - **Sembunyikan Byte:** menyembunyikan atau menampilkan lagi. Klik kiri pada ikon atau tombol Ctrl+Alt+B juga melakukan hal yang sama.
 - **Tampilkan lirik lagu:** menyalakan atau mematikan lirik.
-- **Timer:** mulai timer 1 sampai 60 menit, atau batalkan timer yang sedang berjalan.
+- **Timer:** mulai mode fokus, mulai timer 1 sampai 60 menit, atau batalkan timer yang sedang berjalan.
+- **Bisukan mikrofon:** centang untuk membisukan semua mikrofon, hapus centang untuk mengaktifkannya lagi.
 - **Jangan ganggu:** selama 1 jam, 3 jam, sampai besok pagi, atau matikan.
 - **Mulai bersama Windows:** centang supaya Byte ikut menyala setiap kali kamu masuk ke Windows.
 - **Unduh Byte versi baru…:** hanya muncul kalau ada versi baru.

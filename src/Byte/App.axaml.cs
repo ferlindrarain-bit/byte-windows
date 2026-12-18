@@ -132,12 +132,24 @@ public partial class App : Application
             timerMenu.Add(it);
         }
         timerMenu.Add(new NativeMenuItemSeparator());
+        var focus = new NativeMenuItem();
+        Label(focus, () => L.T($"Mode fokus ({Settings.Current.FocusMinutes} + {Settings.Current.BreakMinutes} menit)", $"Focus mode ({Settings.Current.FocusMinutes} + {Settings.Current.BreakMinutes} min)"));
+        focus.Click += (_, _) => _win?.View.StartFocus();
+        timerMenu.Add(focus);
+        timerMenu.Add(new NativeMenuItemSeparator());
         var cancelTimer = new NativeMenuItem() { IsEnabled = false };
         Label(cancelTimer, () => L.T("Batalkan timer", "Cancel timer"));
         cancelTimer.Click += (_, _) => _win?.View.CancelTimer();
         timerMenu.Add(cancelTimer);
         if (_win != null) _win.View.TimerChanged += () => cancelTimer.IsEnabled = _win.View.TimerRunning;
         menu.Add(new NativeMenuItem("Timer") { Menu = timerMenu });
+
+        // Bisukan mikrofon untuk semua aplikasi.
+        var mic = new NativeMenuItem() { ToggleType = NativeMenuItemToggleType.CheckBox, IsChecked = _src?.MicMuted == true };
+        Label(mic, () => L.T("Bisukan mikrofon (Ctrl+Alt+M)", "Mute microphone (Ctrl+Alt+M)"));
+        mic.Click += (_, _) => _win?.View.ToggleMic();
+        if (_win != null) _win.View.MicMuteChanged += m => mic.IsChecked = m;
+        menu.Add(mic);
 
         // Jangan Ganggu: pemberitahuan kecil disembunyikan untuk sementara.
         var dndMenu = new NativeMenu();
@@ -171,6 +183,7 @@ public partial class App : Application
             if (_startItem != null) _startItem.IsChecked = StartupManager.IsEnabled;
             UpdateDndMenu();
             if (L.Resolve(Settings.Current.Language) != _menuLang) RelabelTray();
+            else foreach (var (item, text) in _labels) item.Header = text();
         });
         if (StartupManager.Supported)
         {
@@ -214,7 +227,9 @@ public partial class App : Application
         {
             SetHidden(!_userHidden);
             hide.IsChecked = _userHidden;
-        }));
+        }),
+        // Ctrl+Alt+M: bisukan atau aktifkan mikrofon.
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => _win?.View.ToggleMic()));
         RelabelTray();
         TrayIcon.SetIcons(this, new TrayIcons { tray });
     }

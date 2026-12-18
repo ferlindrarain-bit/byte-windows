@@ -167,9 +167,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M5,15 V9 M9.5,18 V6 M14,16 V8 M18.5,14 V10", L.T("Equalizer berirama", "Beat-synced bars"), L.T("Batang kecil di samping lagu kini bergerak mengikuti suara yang sebenarnya.", "The little bars next to the song now move with the real sound."), stroke: true);
-        AddTip(news, 2, "M12,3 A9,9 0 1 0 12,21 C13.4,21 13.8,19.8 13.2,18.8 C12.5,17.6 13.3,16.4 14.6,16.4 H16.5 A4.5,4.5 0 0 0 21,11.9 C21,7 17,3 12,3 Z M7.5,12 A1.2,1.2 0 1 0 7.49,12 Z M10,7.8 A1.2,1.2 0 1 0 9.99,7.8 Z M15,8.2 A1.2,1.2 0 1 0 14.99,8.2 Z", L.T("Warna pulau", "Island colors"), L.T("Pilih hitam, grafit, biru malam, atau ungu tua, plus garis tepi berwarna. Ada di Tampilan.", "Pick black, graphite, midnight or plum, plus a colored edge. It's in Appearance."), stroke: true);
-        AddTip(news, 4, "M4,14.5 V12 A8,8 0 0 1 20,12 V14.5 M4.5,13 H7.5 V20.5 H4.5 Z M16.5,13 H19.5 V20.5 H16.5 Z", L.T("Earphone", "Earphones"), L.T("Nama earphone atau perangkat Bluetooth tampil saat tersambung.", "Your earbuds or Bluetooth device name shows when it connects."), stroke: true);
+        AddTip(news, 0, "M3.5,13.5 L6,5.5 A1.5,1.5 0 0 1 7.4,4.5 H16.6 A1.5,1.5 0 0 1 18,5.5 L20.5,13.5 V18.5 A1.5,1.5 0 0 1 19,20 H5 A1.5,1.5 0 0 1 3.5,18.5 Z M3.5,13.5 H8.5 L10,16 H14 L15.5,13.5 H20.5", L.T("Rak file", "File shelf"), L.T("Seret file ke pulau untuk disimpan sebentar, lalu seret lagi ke mana saja.", "Drag files onto the island to keep them handy, then drag them anywhere."), stroke: true);
+        AddTip(news, 2, "M12,3 A3,3 0 0 1 15,6 V12 A3,3 0 0 1 9,12 V6 A3,3 0 0 1 12,3 Z M6,11.5 A6,6 0 0 0 18,11.5 M12,17.5 V21 M4.5,3.5 L19.5,20.5", L.T("Bisukan mikrofon", "Mute the mic"), L.T("Sekali klik di pulau atau Ctrl + Alt + M, berlaku untuk semua aplikasi.", "One click on the island or Ctrl + Alt + M, for every app."), stroke: true);
+        AddTip(news, 4, "M12,3 A9,9 0 1 1 11.99,3 Z M12,7.5 A4.5,4.5 0 1 1 11.99,7.5 Z M12,11 A1,1 0 1 1 11.99,11 Z", L.T("Mode fokus", "Focus mode"), L.T("Fokus 25 menit dengan Jangan Ganggu otomatis, lalu istirahat 5 menit.", "Focus for 25 minutes with Do Not Disturb on, then a 5 minute break."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -344,10 +344,26 @@ public partial class SettingsWindow : Window
             ToggleRow(L.T("Kilau di tepi pulau", "Edge glow"), L.T("Cahaya berputar sekali saat pengisi daya dipasang atau unduhan selesai.", "A light sweeps around once when you plug in or a download finishes."),
                 () => Settings.Current.ChargingGlow, v => Settings.Current.ChargingGlow = v)));
 
+        p.Children.Add(Section(L.T("Rak file", "File shelf")));
+        p.Children.Add(Card(
+            ToggleRow(L.T("Rak file", "File shelf"), L.T("Seret file ke pulau untuk disimpan sebentar. File tidak dipindah atau disalin, Byte hanya mengingat letaknya sampai ditutup.", "Drag files onto the island to keep them handy. Nothing is moved or copied, Byte just remembers where they are until it closes."),
+                () => Settings.Current.ShelfEnabled, v => Settings.Current.ShelfEnabled = v)));
+
+        p.Children.Add(Section(L.T("Mode fokus", "Focus mode")));
+        p.Children.Add(Card(
+            ChoiceRow(L.T("Lama sesi", "Session length"), L.T("Fokus, lalu istirahat. Mulai dari tombol Fokus di pulau atau menu Timer.", "Focus, then a break. Start from the Focus button on the island or the Timer menu."),
+                new[] { ("25", L.T("25 + 5 mnt", "25 + 5 min")), ("45", L.T("45 + 10 mnt", "45 + 10 min")), ("50", L.T("50 + 10 mnt", "50 + 10 min")) },
+                () => Settings.Current.FocusMinutes.ToString(),
+                v => { Settings.Current.FocusMinutes = int.Parse(v); Settings.Current.BreakMinutes = v == "25" ? 5 : 10; }),
+            ToggleRow(L.T("Jangan Ganggu saat fokus", "Do Not Disturb while focusing"), L.T("Pemberitahuan kecil disembunyikan sampai sesi fokus selesai.", "Small notices stay hidden until the focus session ends."),
+                () => Settings.Current.FocusDnd, v => Settings.Current.FocusDnd = v)));
+
         p.Children.Add(Section(L.T("Privasi dan timer", "Privacy and timer")));
         p.Children.Add(Card(
             ToggleRow(L.T("Tanda mikrofon dan kamera", "Microphone and camera dots"), L.T("Titik oranye untuk mikrofon dan titik hijau untuk kamera saat sedang dipakai.", "An orange dot for the microphone and a green dot for the camera while in use."),
                 () => Settings.Current.PrivacyIndicator, v => Settings.Current.PrivacyIndicator = v),
+            ToggleRow(L.T("Tombol bisukan mikrofon", "Mic mute button"), L.T("Saat mikrofon dipakai, tombol bisukan muncul di pulau. Ctrl + Alt + M selalu bisa dipakai.", "While the mic is in use, a mute button shows on the island. Ctrl + Alt + M always works."),
+                () => Settings.Current.MicControls, v => Settings.Current.MicControls = v),
             ToggleRow(L.T("Bunyi saat timer habis", "Timer sound"), L.T("Bunyi pendek ikut terdengar saat waktunya selesai.", "A short sound plays when time is up."),
                 () => Settings.Current.TimerSound, v => Settings.Current.TimerSound = v)));
     }
@@ -367,6 +383,8 @@ public partial class SettingsWindow : Window
         p.Children.Add(Section(L.T("Pintasan", "Shortcuts")));
         p.Children.Add(Card(
             Row(L.T("Sembunyikan atau tampilkan", "Hide or show"), L.T("Bisa dipakai dari aplikasi apa pun.", "Works from any app."), Key("Ctrl + Alt + B")),
+            Row(L.T("Bisukan mikrofon", "Mute microphone"), L.T("Berlaku untuk semua aplikasi, misalnya Zoom, Meet, dan Discord.", "Works for every app, like Zoom, Meet, and Discord."), Key("Ctrl + Alt + M")),
+            Row(L.T("Simpan file di rak", "Keep a file on the shelf"), L.T("Seret file ke pulau, lalu seret keluar saat dibutuhkan.", "Drag a file onto the island, then drag it out when you need it."), Key(L.T("Seret", "Drag"))),
             Row(L.T("Ubah volume", "Change volume"), L.T("Putar roda mouse di atas pulau.", "Scroll over the island."), Key(L.T("Roda mouse", "Mouse wheel"))),
             Row(L.T("Lompat ke bagian lagu", "Jump in a song"), L.T("Klik atau seret garis waktu saat pulau terbuka.", "Click or drag the timeline while the island is open."), Key(L.T("Klik / seret", "Click / drag")))));
 

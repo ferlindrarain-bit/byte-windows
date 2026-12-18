@@ -21,6 +21,15 @@ public sealed class DemoSource : ISystemSource
     public event Action<ClipInfo>? ClipboardChanged;
     public event Action<FileNotice>? FileArrived;
     public event Action<DeviceInfo>? DeviceChanged;
+    public event Action<bool>? MicMuteChanged;
+    public bool MicMuted { get; private set; }
+    public bool MicAvailable => true;
+    public void SetMicMuted(bool muted)
+    {
+        if (muted == MicMuted) return;
+        MicMuted = muted;
+        MicMuteChanged?.Invoke(muted);
+    }
     public void RaiseDevice(DeviceInfo d) => DeviceChanged?.Invoke(d);
     public void RaiseInternet(bool on) => InternetChanged?.Invoke(on);
     public void RaiseClipboard(ClipInfo c) => ClipboardChanged?.Invoke(c);

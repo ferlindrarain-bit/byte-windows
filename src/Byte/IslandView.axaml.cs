@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia;
@@ -10,6 +12,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Transformation;
 using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using ByteIsland.Services;
 
@@ -30,6 +33,8 @@ public partial class IslandView : UserControl
     private const double InfoW = 360, InfoH = 156, InfoR = 34;
     private const double CompactLyricsW = 340;       // ringkas + lirik berjalan
     private const double PeekW = 96, PeekH = 6, PeekR = 3;
+    private const double ShelfW = 372, ShelfH = 74, ShelfR = 28;   // file sedang diseret ke pulau
+    private const double ShelfStripH = 66;                         // baris rak di bawah isi pulau
 
     // Ikon (kotak 24x24).
     private const string SpeakerFill = "M3,9.5 H7 L12,5 V19 L7,14.5 H3 Z";
@@ -47,7 +52,6 @@ public partial class IslandView : UserControl
     private const string WifiDot = "M12,17 A1.8,1.8 0 1 1 11.99,17 Z";
     private const string WifiArcs = "M2.8,9.2 A13.5,13.5 0 0 1 21.2,9.2 M5.8,12.4 A9,9 0 0 1 18.2,12.4 M8.8,15.4 A4.6,4.6 0 0 1 15.2,15.4";
     private const string WifiSlash = " M4,3.5 L20,19.5";
-    private static readonly IBrush TimerBrush = new SolidColorBrush(Color.FromRgb(255, 159, 10));
     private const string ClipFill = "M8.5,3 H15.5 V6 H8.5 Z";
     private const string ClipStroke = "M8.5,4.5 H6.5 A1.5,1.5 0 0 0 5,6 V19.5 A1.5,1.5 0 0 0 6.5,21 H17.5 A1.5,1.5 0 0 0 19,19.5 V6 A1.5,1.5 0 0 0 17.5,4.5 H15.5 M9,12.5 L11.2,14.7 L15.2,10.5";
     private const string DownStroke = "M12,3.5 V15 M7,10.5 L12,15.5 L17,10.5 M4.5,19.5 H19.5";
@@ -58,6 +62,13 @@ public partial class IslandView : UserControl
     private const string HeadFill = "M3,14 A1.5,1.5 0 0 1 4.5,12.5 H7.5 V20.5 H4.5 A1.5,1.5 0 0 1 3,19 Z M21,14 A1.5,1.5 0 0 0 19.5,12.5 H16.5 V20.5 H19.5 A1.5,1.5 0 0 0 21,19 Z";
     private const string HeadStroke = "M4,14.5 V12 A8,8 0 0 1 20,12 V14.5";
     private const string BtStroke = "M7,7.5 L17,16.5 L12,21 V3 L17,7.5 L7,16.5";
+    private const string MicSlash = " M4.5,3.5 L19.5,20.5";
+    private const string TrayStroke = "M3.5,13.5 L6,5.5 A1.5,1.5 0 0 1 7.4,4.5 H16.6 A1.5,1.5 0 0 1 18,5.5 L20.5,13.5 V18.5 A1.5,1.5 0 0 1 19,20 H5 A1.5,1.5 0 0 1 3.5,18.5 Z M3.5,13.5 H8.5 L10,16 H14 L15.5,13.5 H20.5";
+    private const string FocusStroke = "M12,3 A9,9 0 1 1 11.99,3 Z M12,7.5 A4.5,4.5 0 1 1 11.99,7.5 Z";
+    private const string FocusDot = "M12,10.3 A1.7,1.7 0 1 1 11.99,10.3 Z";
+    private const string CupStroke = "M5,9.5 H16 V13.5 A5,5 0 0 1 11,18.5 H10 A5,5 0 0 1 5,13.5 Z M16,10.5 H17.3 A2.4,2.4 0 0 1 17.3,15.3 H15.6 M8.3,3.5 V6 M11.7,3.5 V6 M4.5,21 H16.5";
+    private static readonly Color Red = Color.FromRgb(255, 69, 58), Teal = Color.FromRgb(94, 234, 212),
+        TimerOrange = Color.FromRgb(255, 159, 10);
     private const string CapsFill = "M12,3.5 L20.5,12.5 H15.8 V16.5 H8.2 V12.5 H3.5 Z M8.2,18.5 H15.8 V21 H8.2 Z";
 
     private ISystemSource? _src;
@@ -76,6 +87,7 @@ public partial class IslandView : UserControl
     private DateTime _noticeMax;
     // Setelah pemberitahuan diklik, pulau tidak langsung terbuka sampai kursor keluar dulu.
     private bool _suppressHover;
+    private DateTime _suppressSince;
     // Kilau tepi: kemajuan 0..1, di bawah 0 = mati.
     private double _glowP = -1;
     private Color _glowColor = BatteryGlyph.Green;
@@ -158,7 +170,7 @@ public partial class IslandView : UserControl
     public IslandView()
     {
         InitializeComponent();
-        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, MediaLayer, InfoLayer };
+        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, ShelfLayer, MediaLayer, InfoLayer };
 
         foreach (var l in _layers)
         {
@@ -175,7 +187,16 @@ public partial class IslandView : UserControl
         PillHost.PointerWheelChanged += OnWheel;
         Timer5.Click += (_, _) => StartTimer(5);
         Timer15.Click += (_, _) => StartTimer(15);
-        Timer25.Click += (_, _) => StartTimer(25);
+        TimerFocus.Click += (_, _) => StartFocus();
+        MicBtnMedia.Click += (_, _) => ToggleMic();
+        MicBtnInfo.Click += (_, _) => ToggleMic();
+        ShelfClearMedia.Click += (_, _) => ClearShelf();
+        ShelfClearInfo.Click += (_, _) => ClearShelf();
+        DragDrop.SetAllowDrop(PillHost, true);
+        PillHost.AddHandler(DragDrop.DragEnterEvent, OnDragEnter);
+        PillHost.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        PillHost.AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
+        PillHost.AddHandler(DragDrop.DropEvent, OnDrop);
         TimerCancel.Click += (_, _) => CancelTimer();
         MediaBar.PointerPressed += OnSeekPressed;
         MediaBar.PointerMoved += OnSeekMoved;
@@ -188,6 +209,9 @@ public partial class IslandView : UserControl
         {
             Dbg("enter");
             SetPointerInside(true);
+            // Masuk lagi setelah mengeklik pemberitahuan: buka seperti biasa. Kadang kabar
+            // "keluar" datang terlambat atau tidak datang sama sekali, jadi jangan menunggunya.
+            if (_suppressHover && (DateTime.Now - _suppressSince).TotalMilliseconds > 700) _suppressHover = false;
             // Langsung terbuka tanpa jeda (kecuali saat sedang menyingkir, supaya tidak
             // terbuka sendiri ketika kursor lewat menuju tab).
             if (!_hover && !_peeking && !_suppressHover) { _hover = true; Apply(); }
@@ -203,6 +227,7 @@ public partial class IslandView : UserControl
                 e.Pointer.Capture(null);
                 _popup = Popup.None;
                 _suppressHover = true;
+                _suppressSince = DateTime.Now;
                 _hover = false;
                 Apply();
                 try { act(); } catch (Exception ex) { Dbg("notice action: " + ex.Message); }
@@ -285,6 +310,13 @@ public partial class IslandView : UserControl
         }
 
         if (TimerRunning) TickTimer(now);
+
+        // Seret file: selesai kalau kursor sudah keluar (atau tidak ada kabar lagi dari Windows).
+        if (_dropping && ((_dragLeft && (now - _dragSeen).TotalMilliseconds > 140) || (now - _dragSeen).TotalSeconds > 8))
+        {
+            _dropping = false;
+            Apply();
+        }
 
         // Pemberitahuan tetap tampil selama kursor ada di atasnya (paling lama sampai batasnya).
         if (_popup == Popup.Notice && _pointerInside && now < _noticeMax && _popupUntil < now.AddSeconds(1.2))
@@ -429,6 +461,9 @@ public partial class IslandView : UserControl
         src.ClipboardChanged += OnClipboard;
         src.FileArrived += OnFile;
         src.DeviceChanged += OnDevice;
+        src.MicMuteChanged += OnMicMute;
+        _micMuted = src.MicMuted;
+        UpdateMicView();
         _battery = src.Battery;
         UpdateBatteryGlyphs();
         ApplyAccent();
@@ -440,17 +475,24 @@ public partial class IslandView : UserControl
     private void Apply()
     {
         _peeking = false;
+        if (_dropping) { Show(ShelfLayer, ShelfW, ShelfH, ShelfR); return; }
         if (_popup == Popup.Notice && _noticeAction != null) { Show(NoticeLayer, NoticeW, NoticeH, NoticeR); return; }
         if (_hover && !(_popup == Popup.Activity && DateTime.Now < _wheelUntil))
         {
             if (_media != null)
             {
                 UpdateTimeline();
-                double mh = MediaH + (LyricsPanel.IsVisible ? LyricsPanel.Height + 12 : 0);
+                double mh = MediaH + (LyricsPanel.IsVisible ? LyricsPanel.Height + 12 : 0) + (ShelfStripMedia.IsVisible ? ShelfStripH : 0);
                 MediaLayer.Height = mh;
                 Show(MediaLayer, MediaW, mh, MediaR);
             }
-            else { UpdateClock(); Show(InfoLayer, InfoW, InfoH, InfoR); }
+            else
+            {
+                UpdateClock();
+                double ih = InfoH + (ShelfStripInfo.IsVisible ? ShelfStripH : 0);
+                InfoLayer.Height = ih;
+                Show(InfoLayer, InfoW, ih, InfoR);
+            }
             return;
         }
         switch (_popup)
@@ -471,9 +513,12 @@ public partial class IslandView : UserControl
         bool batt = _battery.HasBattery;
         bool lyricLine = CompactShowsLyrics;
         bool pi = Settings.Current.PrivacyIndicator;
-        int dots = (pi ? (_privacy.Mic ? 1 : 0) + (_privacy.Camera ? 1 : 0) : 0) + (Quiet ? 1 : 0);
+        int dots = (pi ? (_privacy.Mic && !_micMuted ? 1 : 0) + (_privacy.Camera ? 1 : 0) : 0) + (Quiet ? 1 : 0) + (_micMuted ? 1 : 0);
         DndMoon.IsVisible = Quiet;
-        double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13;
+        bool badge = _shelf.Count > 0;
+        ShelfBadge.IsVisible = badge;
+        double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13
+                   + (badge ? 26 + 6.5 * ShelfBadgeText.Text!.Length : 0);
         CompactLayer.Width = w;
         CompactArt.IsVisible = hasMedia;
         CompactEq.IsVisible = hasMedia;
@@ -863,14 +908,24 @@ public partial class IslandView : UserControl
     private TimeSpan _seekPos;
     private DateTime? _seekAt;
 
-    // ================= Timer =================
+    // ================= Timer dan mode fokus =================
+    private enum TimerKind { Plain, Focus, Break }
     private DateTime? _timerEnd;
     private int _timerMinutes;
     private int _timerLastShown = -1;
+    private TimerKind _timerKind = TimerKind.Plain;
+    // Jangan Ganggu yang dinyalakan oleh mode fokus (dimatikan lagi saat fokus selesai atau dibatalkan).
+    private DateTime? _focusDndUntil;
+    private int _focusRounds;
+    private DateTime _focusDay = DateTime.Today;
     public bool TimerRunning => _timerEnd.HasValue;
+    /// <summary>True saat sesi fokus atau istirahatnya sedang berjalan.</summary>
+    public bool FocusRunning => TimerRunning && _timerKind != TimerKind.Plain;
     private TimeSpan TimerRemaining => _timerEnd is { } e && e > DateTime.Now ? e - DateTime.Now : TimeSpan.Zero;
     /// <summary>Timer dimulai atau berhenti (untuk menu tray).</summary>
     public event Action? TimerChanged;
+
+    private Color TimerColor => _timerKind switch { TimerKind.Focus => Teal, TimerKind.Break => Mint, _ => TimerOrange };
 
     private static string FmtTimer(TimeSpan t)
     {
@@ -878,27 +933,81 @@ public partial class IslandView : UserControl
         return s >= 3600 ? $"{s / 3600}:{s / 60 % 60:00}:{s % 60:00}" : $"{s / 60}:{s % 60:00}";
     }
 
+    private static string Minutes(int m) => L.T($"{m} menit", m == 1 ? "1 minute" : $"{m} minutes");
+
     public void StartTimer(int minutes)
     {
+        EndFocusDnd();
+        _timerKind = TimerKind.Plain;
         _timerMinutes = minutes;
         _timerEnd = DateTime.Now.AddMinutes(minutes);
         _timerLastShown = -1;
         UpdateTimerView();
         UpdateClock();
-        SetActIcon(null, "M12,8 V13 L15,15 M9.5,2.8 H14.5 M12,21.5 A8.5,8.5 0 1 1 12.01,21.5 Z", Color.FromRgb(255, 159, 10));
-        SetActText(L.T("Timer dimulai", "Timer started"), L.T($"{minutes} menit", minutes == 1 ? "1 minute" : $"{minutes} minutes"), Color.FromRgb(255, 159, 10));
+        SetActIcon(null, "M12,8 V13 L15,15 M9.5,2.8 H14.5 M12,21.5 A8.5,8.5 0 1 1 12.01,21.5 Z", TimerOrange);
+        SetActText(L.T("Timer dimulai", "Timer started"), Minutes(minutes), TimerOrange);
         Pop(Popup.Activity, 1.8);
         TimerChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Mode fokus: fokus beberapa menit dengan Jangan Ganggu otomatis, lalu istirahat singkat.
+    /// </summary>
+    public void StartFocus()
+    {
+        var now = DateTime.Now;
+        if (now.Date != _focusDay) { _focusDay = now.Date; _focusRounds = 0; }
+        EndFocusDnd();
+        _timerKind = TimerKind.Focus;
+        _timerMinutes = Settings.Current.FocusMinutes;
+        _timerEnd = now.AddMinutes(_timerMinutes);
+        _timerLastShown = -1;
+        // Jangan Ganggu sampai fokus selesai, kecuali sudah aktif lebih lama.
+        if (Settings.Current.FocusDnd && !(Settings.Current.DndUntil is { } u && u >= _timerEnd))
+        {
+            Settings.Current.DndUntil = _timerEnd;
+            _focusDndUntil = _timerEnd;
+            Settings.Save();
+        }
+        UpdateTimerView();
+        UpdateClock();
+        SetActIcon(FocusDot, FocusStroke, Teal);
+        SetActText(L.T("Mode fokus dimulai", "Focus started"), Minutes(_timerMinutes), Teal);
+        _wheelUntil = now.AddSeconds(2);
+        Pop(Popup.Activity, 2);
+        StartGlow(Teal);
+        TimerChanged?.Invoke();
+    }
+
+    /// <summary>Matikan Jangan Ganggu yang dinyalakan mode fokus (kalau belum diubah pengguna).</summary>
+    private void EndFocusDnd()
+    {
+        if (_focusDndUntil is { } fu && Settings.Current.DndUntil == fu)
+        {
+            Settings.Current.DndUntil = null;
+            Settings.Save();
+        }
+        _focusDndUntil = null;
     }
 
     public void CancelTimer()
     {
         if (!TimerRunning) return;
         _timerEnd = null;
+        EndFocusDnd();
+        _timerKind = TimerKind.Plain;
         UpdateTimerView();
         UpdateClock();
         Apply();
         TimerChanged?.Invoke();
+    }
+
+    private void Chime()
+    {
+#if WINDOWS
+        if (Settings.Current.TimerSound)
+            try { ByteIsland.Services.Native.MessageBeep(0x40); } catch { }
+#endif
     }
 
     private void TickTimer(DateTime now)
@@ -907,16 +1016,48 @@ public partial class IslandView : UserControl
         if (now >= end)
         {
             _timerEnd = null;
+            var kind = _timerKind;
+            if (kind == TimerKind.Focus)
+            {
+                // Fokus selesai: Jangan Ganggu dimatikan, istirahat langsung berjalan.
+                EndFocusDnd();
+                _focusRounds++;
+                int brk = Settings.Current.BreakMinutes;
+                _timerKind = TimerKind.Break;
+                _timerMinutes = brk;
+                _timerEnd = now.AddMinutes(brk);
+                _timerLastShown = -1;
+                UpdateTimerView();
+                UpdateClock();
+                SetActIcon(null, CupStroke, Mint);
+                SetActText(L.T("Waktunya istirahat", "Time for a break"), Minutes(brk), Mint);
+                _wheelUntil = now.AddSeconds(8);
+                Pop(Popup.Activity, 8);
+                StartGlow(Mint);
+                Chime();
+                TimerChanged?.Invoke();
+                return;
+            }
+            _timerKind = TimerKind.Plain;
             UpdateTimerView();
             UpdateClock();
-            SetActIcon(BellFill, null, Color.FromRgb(255, 159, 10));
-            SetActText(L.T("Waktu habis", "Time's up"), L.T($"{_timerMinutes} menit", _timerMinutes == 1 ? "1 minute" : $"{_timerMinutes} minutes"), Color.FromRgb(255, 159, 10));
-            _wheelUntil = now.AddSeconds(8); // tetap tampil walau kursor sedang di atas pulau
-            Pop(Popup.Activity, 8);
-#if WINDOWS
-            if (Settings.Current.TimerSound)
-                try { ByteIsland.Services.Native.MessageBeep(0x40); } catch { }
-#endif
+            if (kind == TimerKind.Break)
+            {
+                int n = _focusRounds;
+                ShowNotice(L.T("Istirahat selesai", "Break's over"),
+                           L.T(n == 1 ? "1 sesi fokus selesai hari ini" : $"{n} sesi fokus selesai hari ini",
+                               n == 1 ? "1 focus session done today" : $"{n} focus sessions done today"),
+                           Teal, FocusDot, FocusStroke, null, L.T("Fokus lagi", "Focus again"), StartFocus, 12);
+                StartGlow(Teal);
+            }
+            else
+            {
+                SetActIcon(BellFill, null, TimerOrange);
+                SetActText(L.T("Waktu habis", "Time's up"), Minutes(_timerMinutes), TimerOrange);
+                _wheelUntil = now.AddSeconds(8); // tetap tampil walau kursor sedang di atas pulau
+                Pop(Popup.Activity, 8);
+            }
+            Chime();
             TimerChanged?.Invoke();
             return;
         }
@@ -934,7 +1075,14 @@ public partial class IslandView : UserControl
         TimerChips.IsVisible = !on;
         TimerCancel.IsVisible = on;
         TimerLeft.IsVisible = on;
-        TimerLabel.Text = on ? L.T("Sisa", "Remaining") : "Timer";
+        TimerLeft.Foreground = new SolidColorBrush(TimerColor);
+        TimerLabel.Text = !on ? "Timer" : _timerKind switch
+        {
+            TimerKind.Focus => L.T("Fokus", "Focus"),
+            TimerKind.Break => L.T("Istirahat", "Break"),
+            _ => L.T("Sisa", "Remaining"),
+        };
+        TimerGlyph.Stroke = on && _timerKind != TimerKind.Plain ? new SolidColorBrush(TimerColor) : new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255));
         if (on) TimerLeft.Text = FmtTimer(TimerRemaining);
     }
 
@@ -961,7 +1109,7 @@ public partial class IslandView : UserControl
         var old = _privacy;
         _privacy = p;
         bool en = Settings.Current.PrivacyIndicator;
-        MicDot.IsVisible = en && p.Mic;
+        UpdateMicView();
         CamDot.IsVisible = en && p.Camera;
         if (!en || Quiet) { Apply(); return; }
         if (p.Camera && !old.Camera)
@@ -972,11 +1120,307 @@ public partial class IslandView : UserControl
         }
         else if (p.Mic && !old.Mic)
         {
-            SetActIcon(MicFill, MicStroke, MicColor);
-            SetActText(L.T("Mikrofon sedang dipakai", "Microphone in use"), p.MicApp, MicColor);
-            Pop(Popup.Activity, 2.6);
+            string app = string.IsNullOrWhiteSpace(p.MicApp) ? "" : p.MicApp;
+            bool canMute = Settings.Current.MicControls && _src?.MicAvailable == true;
+            if (_micMuted)
+                ShowNotice(L.T("Mikrofon sedang dibisukan", "Microphone is muted"),
+                           app.Length > 0 ? L.T($"{app} tidak mendengarmu", $"{app} can't hear you") : L.T("Aplikasi tidak mendengarmu", "Apps can't hear you"),
+                           Red, MicFill, MicStroke + MicSlash, null, canMute ? L.T("Aktifkan", "Unmute") : null, canMute ? ToggleMic : null, 4);
+            else
+                ShowNotice(L.T("Mikrofon sedang dipakai", "Microphone in use"),
+                           app.Length > 0 ? (canMute ? L.T($"{app} · bisukan dengan Ctrl+Alt+M", $"{app} · mute with Ctrl+Alt+M") : app)
+                                          : (canMute ? L.T("Bisukan dengan Ctrl+Alt+M", "Mute with Ctrl+Alt+M") : ""),
+                           MicColor, MicFill, MicStroke, null, canMute ? L.T("Bisukan", "Mute") : null, canMute ? ToggleMic : null, 3.2);
         }
         else Apply();
+    }
+
+    // ================= Bisukan mikrofon =================
+    private bool _micMuted;
+
+    /// <summary>Bisukan atau aktifkan mikrofon (tombol di pulau, Ctrl+Alt+M, menu tray).</summary>
+    public void ToggleMic()
+    {
+        if (_src == null) return;
+        if (!_src.MicAvailable)
+        {
+            var dim = Color.FromArgb(170, 255, 255, 255);
+            SetActIcon(MicFill, MicStroke + MicSlash, dim);
+            SetActText(L.T("Mikrofon tidak ditemukan", "No microphone found"), "", dim);
+            _wheelUntil = DateTime.Now.AddSeconds(2);
+            Pop(Popup.Activity, 2);
+            return;
+        }
+        _micByButton = _hover;
+        _micRequested = true;
+        _src.SetMicMuted(!_micMuted);
+    }
+    private bool _micByButton, _micRequested;
+    public bool MicMuted => _micMuted;
+    /// <summary>Mikrofon dibisukan atau diaktifkan (untuk menu tray).</summary>
+    public event Action<bool>? MicMuteChanged;
+
+    private void OnMicMute(bool muted)
+    {
+        _micMuted = muted;
+        UpdateMicView();
+        MicMuteChanged?.Invoke(muted);
+        // Keadaan awal saat Byte baru menyala tidak perlu diumumkan.
+        bool quietStart = !_micRequested && (DateTime.Now - _startedAt).TotalSeconds < 3;
+        // Ditekan dari tombol di pulau yang sedang terbuka: cukup tombolnya berubah.
+        if (quietStart || (_micByButton && _hover)) { _micByButton = false; Apply(); return; }
+        _micByButton = false;
+        var c = muted ? Red : MicColor;
+        SetActIcon(MicFill, muted ? MicStroke + MicSlash : MicStroke, c);
+        SetActText(muted ? L.T("Mikrofon dibisukan", "Microphone muted") : L.T("Mikrofon aktif", "Microphone on"),
+                   Hotkey.MicRegistered || !OperatingSystem.IsWindows() ? "Ctrl+Alt+M" : "", Color.FromArgb(150, 255, 255, 255));
+        _wheelUntil = DateTime.Now.AddSeconds(1.8);
+        Pop(Popup.Activity, 1.8);
+    }
+
+    private void UpdateMicView()
+    {
+        bool en = Settings.Current.PrivacyIndicator;
+        MicDot.IsVisible = en && _privacy.Mic && !_micMuted;
+        MicOff.IsVisible = _micMuted;
+        bool btn = Settings.Current.MicControls && _src?.MicAvailable == true && (_privacy.Mic || _micMuted);
+        MicBtnMedia.IsVisible = MicBtnInfo.IsVisible = btn;
+        var glyph = new SolidColorBrush(_micMuted ? Red : Colors.White);
+        var bg = new SolidColorBrush(_micMuted ? Color.FromArgb(56, 255, 69, 58) : Color.FromArgb(26, 255, 255, 255));
+        var stroke = StreamGeometry.Parse(_micMuted ? MicStroke + MicSlash : MicStroke);
+        foreach (var (f, st, b) in new[] { (MicBtnMediaFill, MicBtnMediaStroke, MicBtnMediaBg), (MicBtnInfoFill, MicBtnInfoStroke, MicBtnInfoBg) })
+        {
+            f.Fill = glyph; st.Stroke = glyph; st.Data = stroke; b.Background = bg;
+        }
+        var tip = _micMuted ? L.T("Aktifkan mikrofon (Ctrl+Alt+M)", "Unmute microphone (Ctrl+Alt+M)")
+                            : L.T("Bisukan mikrofon (Ctrl+Alt+M)", "Mute microphone (Ctrl+Alt+M)");
+        ToolTip.SetTip(MicBtnMedia, tip);
+        ToolTip.SetTip(MicBtnInfo, tip);
+    }
+
+    // ================= Rak file =================
+    private sealed class ShelfItem
+    {
+        public required string Path { get; init; }
+        public required string Name { get; init; }
+        public bool IsFolder { get; init; }
+        public Bitmap? Thumb { get; set; }
+        public IStorageItem? Storage { get; set; }
+    }
+    private const int ShelfMax = 12;
+    private readonly List<ShelfItem> _shelf = new();
+    private bool _dropping, _dragLeft, _shelfDragging;
+    private DateTime _dragSeen;
+    public int ShelfCount => _shelf.Count;
+
+    private static readonly string[] ImageExt = { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp" };
+
+    private bool AcceptsDrag(DragEventArgs e) =>
+        Settings.Current.ShelfEnabled && !_shelfDragging && e.Data.Contains(DataFormats.Files);
+
+    private static DragDropEffects ShelfEffect(DragEventArgs e) =>
+        // Byte hanya mengingat letak file, jadi tanda kursornya "tautan" (bukan salin atau pindah).
+        (e.DragEffects & DragDropEffects.Link) != 0 ? DragDropEffects.Link : e.DragEffects & DragDropEffects.Copy;
+
+    private void OnDragEnter(object? sender, DragEventArgs e)
+    {
+        if (!AcceptsDrag(e)) { e.DragEffects = DragDropEffects.None; return; }
+        e.DragEffects = ShelfEffect(e);
+        _dragSeen = DateTime.Now;
+        _dragLeft = false;
+        if (!_dropping) { _dropping = true; Apply(); }
+    }
+
+    private void OnDragOver(object? sender, DragEventArgs e) => OnDragEnter(sender, e);
+
+    private void OnDragLeave(object? sender, DragEventArgs e)
+    {
+        // Pindah antar bagian pulau juga memicu "keluar"; diputuskan sesaat kemudian di OnTick.
+        _dragLeft = true;
+        _dragSeen = DateTime.Now;
+    }
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        bool ok = AcceptsDrag(e);
+        _dropping = false;
+        if (!ok) { Apply(); return; }
+        e.DragEffects = ShelfEffect(e);
+        var items = e.Data.GetFiles()?.ToList() ?? new List<IStorageItem>();
+        var paths = items.Select(i => i.TryGetLocalPath()).Where(p => !string.IsNullOrEmpty(p)).Cast<string>().ToList();
+        int added = AddToShelf(paths, items);
+        if (added > 0)
+        {
+            StartGlow(Mint);
+            // Tunjukkan raknya, supaya file yang baru masuk langsung terlihat.
+            _pointerInside = true; _pointerChangedAt = DateTime.Now; _hover = true;
+        }
+        Apply();
+    }
+
+    /// <summary>Simpan letak file di rak. Mengembalikan jumlah yang masuk.</summary>
+    public int AddToShelf(IEnumerable<string> paths, IList<IStorageItem>? storage = null)
+    {
+        int n = 0;
+        foreach (var raw in paths)
+        {
+            string path;
+            try { path = System.IO.Path.GetFullPath(raw); } catch { continue; }
+            bool folder = System.IO.Directory.Exists(path);
+            if (!folder && !System.IO.File.Exists(path)) continue;
+            int old = _shelf.FindIndex(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
+            if (old >= 0) { _shelf[old].Thumb?.Dispose(); _shelf.RemoveAt(old); }
+            var name = System.IO.Path.GetFileName(path.TrimEnd(System.IO.Path.DirectorySeparatorChar));
+            var item = new ShelfItem { Path = path, Name = string.IsNullOrEmpty(name) ? path : name, IsFolder = folder };
+            item.Storage = storage?.FirstOrDefault(s => string.Equals(s.TryGetLocalPath(), raw, StringComparison.OrdinalIgnoreCase));
+            if (!folder && ImageExt.Contains(System.IO.Path.GetExtension(path).ToLowerInvariant()))
+            {
+                try
+                {
+                    var len = new System.IO.FileInfo(path).Length;
+                    if (len < 60_000_000) { using var fs = System.IO.File.OpenRead(path); item.Thumb = Bitmap.DecodeToWidth(fs, 96); }
+                }
+                catch { }
+            }
+            _shelf.Insert(0, item);
+            n++;
+        }
+        while (_shelf.Count > ShelfMax) { _shelf[^1].Thumb?.Dispose(); _shelf.RemoveAt(_shelf.Count - 1); }
+        if (n > 0) RebuildShelf();
+        return n;
+    }
+
+    public void ClearShelf()
+    {
+        foreach (var it in _shelf) it.Thumb?.Dispose();
+        _shelf.Clear();
+        RebuildShelf();
+    }
+
+    private void RemoveFromShelf(ShelfItem it)
+    {
+        if (!_shelf.Remove(it)) return;
+        it.Thumb?.Dispose();
+        RebuildShelf();
+    }
+
+    private void RebuildShelf()
+    {
+        bool any = _shelf.Count > 0;
+        ShelfStripMedia.IsVisible = ShelfStripInfo.IsVisible = any;
+        ShelfBadgeText.Text = _shelf.Count.ToString(CultureInfo.InvariantCulture);
+        foreach (var panel in new[] { ShelfTilesMedia, ShelfTilesInfo })
+        {
+            panel.Children.Clear();
+            foreach (var it in _shelf) panel.Children.Add(MakeTile(it));
+        }
+        ShelfScrollMedia.Offset = ShelfScrollInfo.Offset = new Vector(0, 0);
+        Apply();
+    }
+
+    private static Color ExtColor(string ext) => ext switch
+    {
+        ".pdf" => Color.FromRgb(255, 118, 102),
+        ".doc" or ".docx" or ".txt" or ".md" or ".rtf" => Color.FromRgb(96, 165, 250),
+        ".xls" or ".xlsx" or ".csv" => Color.FromRgb(74, 222, 128),
+        ".ppt" or ".pptx" or ".key" => Color.FromRgb(251, 146, 60),
+        ".zip" or ".rar" or ".7z" => Color.FromRgb(250, 204, 21),
+        ".mp3" or ".wav" or ".flac" or ".m4a" or ".mp4" or ".mov" or ".mkv" => Color.FromRgb(244, 114, 182),
+        _ => Color.FromRgb(196, 181, 253),
+    };
+
+    private Control MakeTile(ShelfItem it)
+    {
+        var ext = it.IsFolder ? "" : System.IO.Path.GetExtension(it.Name).ToLowerInvariant();
+        var c = it.IsFolder ? Color.FromRgb(125, 211, 252) : ExtColor(ext);
+        Control inner;
+        if (it.Thumb != null)
+            inner = new Image { Source = it.Thumb, Stretch = Stretch.UniformToFill };
+        else if (it.IsFolder)
+            inner = new Viewbox
+            {
+                Width = 20, Height = 20, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Child = new Canvas
+                {
+                    Width = 24, Height = 24,
+                    Children = { new Avalonia.Controls.Shapes.Path { Fill = new SolidColorBrush(c), Data = StreamGeometry.Parse("M2.5,6.5 A1.5,1.5 0 0 1 4,5 H9.5 L11.5,7 H20 A1.5,1.5 0 0 1 21.5,8.5 V18 A1.5,1.5 0 0 1 20,19.5 H4 A1.5,1.5 0 0 1 2.5,18 Z") } },
+                },
+            };
+        else
+        {
+            var label = ext.Length > 1 ? ext[1..].ToUpperInvariant() : "FILE";
+            if (label.Length > 4) label = label[..4];
+            inner = new TextBlock
+            {
+                Text = label, FontSize = label.Length > 3 ? 10 : 11, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(c),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            };
+        }
+        var tile = new Border
+        {
+            Width = 44, Height = 44, CornerRadius = new CornerRadius(11), ClipToBounds = true,
+            Background = new SolidColorBrush(Color.FromArgb(it.Thumb != null ? (byte)40 : (byte)34, c.R, c.G, c.B)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255)), BorderThickness = new Thickness(it.Thumb != null ? 0 : 1),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Child = inner,
+            RenderTransformOrigin = RelativePoint.Center,
+        };
+        ToolTip.SetTip(tile, it.Name + "\n" + L.T("Klik untuk membuka, seret untuk memindahkan", "Click to open, drag to move it"));
+        Point? down = null;
+        tile.PointerEntered += (_, _) => tile.RenderTransform = new ScaleTransform(1.06, 1.06);
+        tile.PointerExited += (_, _) => tile.RenderTransform = null;
+        tile.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(tile).Properties.IsLeftButtonPressed) return;
+            down = e.GetPosition(this);
+            e.Handled = true;
+        };
+        tile.PointerMoved += (_, e) =>
+        {
+            if (down is not { } d || !e.GetCurrentPoint(tile).Properties.IsLeftButtonPressed) return;
+            var p = e.GetPosition(this);
+            if (Math.Abs(p.X - d.X) + Math.Abs(p.Y - d.Y) < 6) return;
+            down = null;
+            DragOut(it, e);
+        };
+        tile.PointerReleased += (_, e) =>
+        {
+            if (down == null) return;
+            down = null;
+            e.Handled = true;
+            if (!System.IO.File.Exists(it.Path) && !System.IO.Directory.Exists(it.Path)) { RemoveFromShelf(it); return; }
+            try { OpenFile(it.Path); } catch (Exception ex) { Dbg("shelf open: " + ex.Message); }
+        };
+        return tile;
+    }
+
+    /// <summary>Seret file dari rak ke folder, email, atau aplikasi lain.</summary>
+    private async void DragOut(ShelfItem it, PointerEventArgs e)
+    {
+        try
+        {
+            var top = TopLevel.GetTopLevel(this);
+            var storage = it.Storage;
+            if (storage == null && top != null)
+            {
+                storage = it.IsFolder ? await top.StorageProvider.TryGetFolderFromPathAsync(it.Path)
+                                      : await top.StorageProvider.TryGetFileFromPathAsync(it.Path);
+                it.Storage = storage;
+            }
+            if (storage == null) return;
+            var data = new DataObject();
+            data.Set(DataFormats.Files, new[] { storage });
+            _shelfDragging = true;
+            var result = await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+            Dbg($"shelf drag result {result}");
+        }
+        catch (Exception ex) { Dbg("shelf drag: " + ex.Message); }
+        finally
+        {
+            _shelfDragging = false;
+            // Kalau file dipindahkan ke tempat lain, letaknya di rak sudah tidak berlaku.
+            if (!System.IO.File.Exists(it.Path) && !System.IO.Directory.Exists(it.Path)) RemoveFromShelf(it);
+        }
     }
 
     // ================= Garis waktu: klik atau seret =================
@@ -1051,7 +1495,7 @@ public partial class IslandView : UserControl
         var now = DateTime.Now;
         var hm = now.ToString("HH:mm", CultureInfo.InvariantCulture);
         CompactClock.Text = TimerRunning ? FmtTimer(TimerRemaining) : hm;
-        CompactClock.Foreground = TimerRunning ? TimerBrush : Brushes.White;
+        CompactClock.Foreground = TimerRunning ? new SolidColorBrush(TimerColor) : Brushes.White;
         InfoTime.Text = hm;
         var d = now.ToString(L.En ? "dddd, MMMM d" : "dddd, d MMMM", L.Culture);
         InfoDate.Text = d.Length > 0 ? char.ToUpper(d[0]) + d[1..] : d;
@@ -1179,10 +1623,16 @@ public partial class IslandView : UserControl
         InfoHint.Text = L.T("Tidak ada\nmedia diputar", "Nothing\nplaying");
         Timer5.Content = L.T("5 mnt", "5 min");
         Timer15.Content = L.T("15 mnt", "15 min");
-        Timer25.Content = L.T("25 mnt", "25 min");
+        TimerFocus.Content = L.T("Fokus", "Focus");
+        ToolTip.SetTip(TimerFocus, L.T($"Fokus {Settings.Current.FocusMinutes} menit, lalu istirahat {Settings.Current.BreakMinutes} menit",
+                                       $"Focus for {Settings.Current.FocusMinutes} minutes, then a {Settings.Current.BreakMinutes} minute break"));
+        ShelfDropTitle.Text = L.T("Lepaskan untuk menyimpan di rak", "Drop to keep it on the shelf");
+        ShelfDropSub.Text = L.T("File tetap di tempatnya, Byte hanya mengingatnya", "Files stay put, Byte only remembers where");
+        ToolTip.SetTip(ShelfClearMedia, L.T("Kosongkan rak", "Clear shelf"));
+        ToolTip.SetTip(ShelfClearInfo, L.T("Kosongkan rak", "Clear shelf"));
+        UpdateMicView();
         TimerCancel.Content = L.T("Batal", "Cancel");
-        if (!TimerRunning) TimerLabel.Text = "Timer";
-        else TimerLabel.Text = L.T("Sisa", "Remaining");
+        UpdateTimerView();
         UpdateClock();
         UpdateBatteryGlyphs();
         if (_media != null) MediaApp.Text = string.IsNullOrEmpty(_media.AppName) ? L.T("Sedang diputar", "Now playing") : _media.AppName;
@@ -1193,7 +1643,10 @@ public partial class IslandView : UserControl
     {
         ApplyLanguage();
         UpdateLyricsButton();
-        MicDot.IsVisible = Settings.Current.PrivacyIndicator && _privacy.Mic;
+        UpdateMicView();
+        if (!Settings.Current.ShelfEnabled && _shelf.Count > 0) ClearShelf();
+        ToolTip.SetTip(TimerFocus, L.T($"Fokus {Settings.Current.FocusMinutes} menit, lalu istirahat {Settings.Current.BreakMinutes} menit",
+                                       $"Focus for {Settings.Current.FocusMinutes} minutes, then a {Settings.Current.BreakMinutes} minute break"));
         CamDot.IsVisible = Settings.Current.PrivacyIndicator && _privacy.Camera;
         DndMoon.IsVisible = Quiet;
         ApplyAccent();
@@ -1260,4 +1713,9 @@ public partial class IslandView : UserControl
 
     public void PreviewTopCovered(bool on) { _topCovered = on; Apply(); }
     public void PreviewGlow(double p, Color c) { _glowColor = c; _glowP = p; ApplyFrame(); }
+    public void PreviewDrop(bool on) { _dropping = on; _dragSeen = DateTime.Now; _dragLeft = false; Apply(); }
+    public void PreviewMicNotice(PrivacyInfo p) => OnPrivacy(p);
+    /// <summary>Untuk pratinjau: lompatkan timer supaya tinggal beberapa detik.</summary>
+    public void PreviewTimerLeft(double seconds) { if (_timerEnd != null) { _timerEnd = DateTime.Now.AddSeconds(seconds); _timerLastShown = -1; TickTimer(DateTime.Now); UpdateTimerView(); UpdateClock(); } }
+    public void PreviewTick() => OnTick();
 }

@@ -5,26 +5,31 @@ using System.Threading;
 namespace ByteIsland.Services;
 
 /// <summary>
-/// Tombol pintas global (Ctrl+Alt+B). Didengarkan di utas sendiri supaya tidak mengganggu tampilan.
+/// Tombol pintas global: Ctrl+Alt+B (sembunyikan) dan Ctrl+Alt+M (bisukan mikrofon). Didengarkan di utas sendiri supaya tidak mengganggu tampilan.
 /// </summary>
 public static class Hotkey
 {
     /// <summary>True kalau tombol pintas berhasil dipasang (tidak dipakai aplikasi lain).</summary>
     public static bool Registered { get; private set; }
+    /// <summary>True kalau Ctrl+Alt+M berhasil dipasang.</summary>
+    public static bool MicRegistered { get; private set; }
 
-    public static void Start(Action onPressed)
+    public static void Start(Action onPressed, Action? onMic = null)
     {
 #if WINDOWS
         var ready = new ManualResetEventSlim();
         var t = new Thread(() =>
         {
-            const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_NOREPEAT = 0x4000, VK_B = 0x42, WM_HOTKEY = 0x0312;
+            const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_NOREPEAT = 0x4000, VK_B = 0x42, VK_M = 0x4D, WM_HOTKEY = 0x0312;
             Registered = RegisterHotKey(IntPtr.Zero, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_B);
+            if (onMic != null) MicRegistered = RegisterHotKey(IntPtr.Zero, 2, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_M);
             ready.Set();
-            if (!Registered) return;
+            if (!Registered && !MicRegistered) return;
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
             {
-                if (msg.message == WM_HOTKEY) onPressed();
+                if (msg.message != WM_HOTKEY) continue;
+                if (msg.wParam == (UIntPtr)2) onMic?.Invoke();
+                else onPressed();
             }
         }) { IsBackground = true, Name = "Byte.Hotkey" };
         t.Start();

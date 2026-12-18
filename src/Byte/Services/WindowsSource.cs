@@ -27,6 +27,12 @@ public sealed class WindowsSource : ISystemSource
     public event Action<ClipInfo>? ClipboardChanged;
     public event Action<FileNotice>? FileArrived;
     public event Action<DeviceInfo>? DeviceChanged;
+    public event Action<bool>? MicMuteChanged;
+    public bool MicMuted { get; private set; }
+    public bool MicAvailable { get; private set; }
+    // 0 = tidak ada permintaan, 1 = bisukan, 2 = aktifkan. Diterapkan utas pemantau.
+    private int _micRequest;
+    public void SetMicMuted(bool muted) => Interlocked.Exchange(ref _micRequest, muted ? 1 : 2);
     private BluetoothWatcher? _bt;
     private FolderWatcher? _downloads, _shots;
     private uint _clipSeq, _clipSeen;
@@ -95,6 +101,8 @@ public sealed class WindowsSource : ISystemSource
         string? deviceId = null;
         float lastLevel = -1; bool lastMute = false;
         int tick = 0;
+        var mics = new System.Collections.Generic.List<IAudioEndpointVolume>();
+        bool? lastMic = null;
 
         while (!_cts.IsCancellationRequested)
         {
@@ -185,6 +193,35 @@ public sealed class WindowsSource : ISystemSource
             }
 
             if (tick % 5 == 2) CheckClipboard();
+
+            // Mikrofon: perangkat bawaan (umum dan komunikasi) dibuka ulang tiap ~3 detik.
+            try
+            {
+                if (tick % 60 == 30 || (mics.Count == 0 && tick % 20 == 7))
+                {
+                    var fresh = OpenMicVolumes();
+                    foreach (var old in mics) { try { Marshal.ReleaseComObject(old); } catch { } }
+                    mics = fresh;
+                    MicAvailable = mics.Count > 0;
+                }
+                int req = Interlocked.Exchange(ref _micRequest, 0);
+                if (req != 0 && mics.Count > 0)
+                {
+                    var ctx = Guid.Empty;
+                    foreach (var m in mics) m.SetMute(req == 1, ref ctx);
+                }
+                if (mics.Count > 0 && (req != 0 || tick % 10 == 5) && mics[0].GetMute(out bool micMuted) == 0)
+                {
+                    if (lastMic != micMuted)
+                    {
+                        bool first = lastMic == null;
+                        lastMic = micMuted; MicMuted = micMuted;
+                        // Keadaan awal juga dikirim, supaya tanda bisu langsung tampil.
+                        if (!first || micMuted) Post(() => MicMuteChanged?.Invoke(micMuted));
+                    }
+                }
+            }
+            catch { mics.Clear(); MicAvailable = false; }
 
             tick++;
             Thread.Sleep(50);
@@ -369,6 +406,28 @@ public sealed class WindowsSource : ISystemSource
         var iid = typeof(IAudioEndpointVolume).GUID;
         if (dev.Activate(ref iid, 23 /*CLSCTX_ALL*/, IntPtr.Zero, out var o) != 0) return (null, id);
         return ((IAudioEndpointVolume)o, id);
+    }
+
+    /// <summary>Mikrofon bawaan untuk umum dan untuk komunikasi (bisa berbeda), tanpa duplikat.</summary>
+    private static System.Collections.Generic.List<IAudioEndpointVolume> OpenMicVolumes()
+    {
+        var list = new System.Collections.Generic.List<IAudioEndpointVolume>();
+        var ids = new System.Collections.Generic.HashSet<string>();
+        var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+        try
+        {
+            foreach (int role in new[] { 0 /*eConsole*/, 2 /*eCommunications*/ })
+            {
+                if (en.GetDefaultAudioEndpoint(1 /*eCapture*/, role, out var dev) != 0 || dev == null) continue;
+                dev.GetId(out var id);
+                if (id == null || !ids.Add(id)) continue;
+                var iid = typeof(IAudioEndpointVolume).GUID;
+                if (dev.Activate(ref iid, 23 /*CLSCTX_ALL*/, IntPtr.Zero, out var o) == 0 && o is IAudioEndpointVolume v)
+                    list.Add(v);
+            }
+        }
+        finally { try { Marshal.ReleaseComObject(en); } catch { } }
+        return list;
     }
 
     /// <summary>

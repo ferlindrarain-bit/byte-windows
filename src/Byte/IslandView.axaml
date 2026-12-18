@@ -9,6 +9,10 @@
     <StreamGeometry x:Key="GPause">M6.5,5 H10 V19 H6.5 Z M14,5 H17.5 V19 H14 Z</StreamGeometry>
     <StreamGeometry x:Key="GNext">M4,5.5 L13,12 L4,18.5 Z M13,5.5 L22,12 L13,18.5 Z</StreamGeometry>
     <StreamGeometry x:Key="GPrev">M20,5.5 L11,12 L20,18.5 Z M11,5.5 L2,12 L11,18.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="GMicFill">M12,3 A3,3 0 0 1 15,6 V12 A3,3 0 0 1 9,12 V6 A3,3 0 0 1 12,3 Z</StreamGeometry>
+    <StreamGeometry x:Key="GMicStroke">M6,11.5 A6,6 0 0 0 18,11.5 M12,17.5 V21</StreamGeometry>
+    <StreamGeometry x:Key="GMicSlash">M4.5,3.5 L19.5,20.5</StreamGeometry>
+    <StreamGeometry x:Key="GTray">M3.5,13.5 L6,5.5 A1.5,1.5 0 0 1 7.4,4.5 H16.6 A1.5,1.5 0 0 1 18,5.5 L20.5,13.5 V18.5 A1.5,1.5 0 0 1 19,20 H5 A1.5,1.5 0 0 1 3.5,18.5 Z M3.5,13.5 H8.5 L10,16 H14 L15.5,13.5 H20.5</StreamGeometry>
   </UserControl.Resources>
 
   <Panel x:Name="PillHost">
@@ -36,6 +40,25 @@
             <!-- Tanda mikrofon (oranye) dan kamera (hijau) sedang dipakai -->
             <Ellipse x:Name="MicDot" Width="6" Height="6" Fill="#FF9F0A" IsVisible="False" VerticalAlignment="Center" />
             <Ellipse x:Name="CamDot" Width="6" Height="6" Fill="#30D158" IsVisible="False" VerticalAlignment="Center" />
+            <!-- Mikrofon dibisukan (merah, dicoret) -->
+            <Viewbox x:Name="MicOff" Width="12" Height="12" IsVisible="False" VerticalAlignment="Center">
+              <Canvas Width="24" Height="24">
+                <Path Fill="#FF453A" Data="{StaticResource GMicFill}" />
+                <Path Stroke="#FF453A" StrokeThickness="2.6" StrokeLineCap="Round"
+                      Data="M6,11.5 A6,6 0 0 0 18,11.5 M12,17.5 V21 M4.5,3.5 L19.5,20.5" />
+              </Canvas>
+            </Viewbox>
+            <!-- Jumlah file di rak -->
+            <Border x:Name="ShelfBadge" IsVisible="False" VerticalAlignment="Center" CornerRadius="7"
+                    Padding="4,1,5,1" Background="#296EE7A8">
+              <StackPanel Orientation="Horizontal" Spacing="3">
+                <Viewbox Width="10" Height="10" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                  <Path Stroke="#6EE7A8" StrokeThickness="2.6" StrokeJoin="Round" Data="{StaticResource GTray}" />
+                </Canvas></Viewbox>
+                <TextBlock x:Name="ShelfBadgeText" FontSize="10.5" FontWeight="SemiBold" Foreground="#6EE7A8"
+                           VerticalAlignment="Center" Text="0" />
+              </StackPanel>
+            </Border>
             <!-- Tanda Jangan Ganggu (bulan sabit ungu) -->
             <Path x:Name="DndMoon" Width="10" Height="10" Stretch="Uniform" Fill="#A78BFA" IsVisible="False"
                   VerticalAlignment="Center"
@@ -103,8 +126,27 @@
           </Border>
         </Grid>
 
+        <!-- ============ Rak file: saat file diseret ke pulau ============ -->
+        <Grid x:Name="ShelfLayer" VerticalAlignment="Top" Width="372" Height="74">
+          <Rectangle x:Name="ShelfDash" Margin="8" RadiusX="21" RadiusY="21" Stroke="#996EE7A8" StrokeThickness="1.5"
+                     StrokeDashArray="4,3" Fill="#0F6EE7A8" />
+          <Grid ColumnDefinitions="Auto,*" Margin="24,0,20,0">
+            <Viewbox x:Name="ShelfDropGlyph" Width="24" Height="24" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+              <Path Stroke="#6EE7A8" StrokeThickness="2" StrokeJoin="Round" Data="{StaticResource GTray}" />
+              <Path Stroke="#6EE7A8" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"
+                    Data="M12,0.5 V9.5 M9,6.8 L12,9.8 L15,6.8" />
+            </Canvas></Viewbox>
+            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="1">
+              <TextBlock x:Name="ShelfDropTitle" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                         Text="Lepaskan untuk menyimpan di rak" />
+              <TextBlock x:Name="ShelfDropSub" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis"
+                         Text="File tetap di tempatnya, Byte hanya mengingatnya" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+
         <!-- ============ Terbuka: media ============ -->
-        <Grid x:Name="MediaLayer" VerticalAlignment="Top" Width="400" Height="172" RowDefinitions="Auto,Auto,Auto,*">
+        <Grid x:Name="MediaLayer" VerticalAlignment="Top" Width="400" Height="172" RowDefinitions="Auto,Auto,Auto,*,Auto">
           <Grid Grid.Row="0" Margin="20,20,20,0" ColumnDefinitions="Auto,*,Auto">
             <Border x:Name="MediaArtGlow" Width="62" Height="62" CornerRadius="14" Background="#222">
               <Border CornerRadius="14" ClipToBounds="True">
@@ -150,6 +192,16 @@
                        VerticalAlignment="Center" HorizontalAlignment="Right" />
           </Grid>
           <Grid Grid.Row="3" ColumnDefinitions="*,Auto,*" Margin="0,0,0,4">
+          <Button x:Name="MicBtnMedia" Grid.Column="0" Classes="icon" Padding="0" Margin="18,0,0,0"
+                  HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="False">
+            <Border x:Name="MicBtnMediaBg" Width="34" Height="34" CornerRadius="17" Background="#1AFFFFFF">
+              <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24">
+                <Path x:Name="MicBtnMediaFill" Fill="White" Data="{StaticResource GMicFill}" />
+                <Path x:Name="MicBtnMediaStroke" Stroke="White" StrokeThickness="2.2" StrokeLineCap="Round"
+                      Data="{StaticResource GMicStroke}" />
+              </Canvas></Viewbox>
+            </Border>
+          </Button>
 
           <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
                       VerticalAlignment="Center" Spacing="26">
@@ -170,10 +222,25 @@
             </Button>
           </StackPanel>
           </Grid>
+          <!-- Rak file -->
+          <Grid x:Name="ShelfStripMedia" Grid.Row="4" Height="58" Margin="18,0,18,8" ColumnDefinitions="*,Auto" IsVisible="False">
+            <Border Grid.ColumnSpan="2" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" />
+            <ScrollViewer x:Name="ShelfScrollMedia" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                          VerticalAlignment="Center" Margin="0,6,0,0">
+              <StackPanel x:Name="ShelfTilesMedia" Orientation="Horizontal" Spacing="8" />
+            </ScrollViewer>
+            <Button x:Name="ShelfClearMedia" Grid.Column="1" Classes="icon" Padding="6" Margin="6,6,-4,0"
+                    VerticalAlignment="Center">
+              <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24">
+                <Path Stroke="#B3FFFFFF" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"
+                      Data="M4,6.5 H20 M9.5,6.5 V4 H14.5 V6.5 M6.5,6.5 L7.5,20 H16.5 L17.5,6.5 M10.5,10.5 V16 M13.5,10.5 V16" />
+              </Canvas></Viewbox>
+            </Button>
+          </Grid>
         </Grid>
 
         <!-- ============ Terbuka: jam dan baterai ============ -->
-        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="110,*">
+        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="110,46,Auto">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
               <TextBlock x:Name="InfoTime" FontSize="38" FontWeight="SemiBold" LetterSpacing="-0.5" />
@@ -202,13 +269,38 @@
               <TextBlock x:Name="TimerLabel" Classes="dim" FontSize="13" Text="Timer" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock x:Name="TimerLeft" Grid.Column="1" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,0"
-                       Foreground="#FF9F0A" VerticalAlignment="Center" IsVisible="False" />
+                       Foreground="#FF9F0A" VerticalAlignment="Center" HorizontalAlignment="Left" IsVisible="False" />
+            <Button x:Name="MicBtnInfo" Grid.Column="1" Classes="icon" Padding="0" Margin="0,0,8,0"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="False">
+              <Border x:Name="MicBtnInfoBg" Width="30" Height="30" CornerRadius="15" Background="#1AFFFFFF">
+                <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24">
+                  <Path x:Name="MicBtnInfoFill" Fill="White" Data="{StaticResource GMicFill}" />
+                  <Path x:Name="MicBtnInfoStroke" Stroke="White" StrokeThickness="2.2" StrokeLineCap="Round"
+                        Data="{StaticResource GMicStroke}" />
+                </Canvas></Viewbox>
+              </Border>
+            </Button>
             <StackPanel x:Name="TimerChips" Grid.Column="2" Orientation="Horizontal" Spacing="6">
               <Button x:Name="Timer5" Classes="chip" Content="5 mnt" />
               <Button x:Name="Timer15" Classes="chip" Content="15 mnt" />
-              <Button x:Name="Timer25" Classes="chip" Content="25 mnt" />
+              <Button x:Name="TimerFocus" Classes="chip" Content="Fokus" />
             </StackPanel>
             <Button x:Name="TimerCancel" Grid.Column="2" Classes="chip" Content="Batal" IsVisible="False" />
+          </Grid>
+          <!-- Rak file -->
+          <Grid x:Name="ShelfStripInfo" Grid.Row="2" Height="58" Margin="20,0,20,8" ColumnDefinitions="*,Auto" IsVisible="False">
+            <Border Grid.ColumnSpan="2" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" />
+            <ScrollViewer x:Name="ShelfScrollInfo" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                          VerticalAlignment="Center" Margin="0,6,0,0">
+              <StackPanel x:Name="ShelfTilesInfo" Orientation="Horizontal" Spacing="8" />
+            </ScrollViewer>
+            <Button x:Name="ShelfClearInfo" Grid.Column="1" Classes="icon" Padding="6" Margin="6,6,-4,0"
+                    VerticalAlignment="Center">
+              <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24">
+                <Path Stroke="#B3FFFFFF" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"
+                      Data="M4,6.5 H20 M9.5,6.5 V4 H14.5 V6.5 M6.5,6.5 L7.5,20 H16.5 L17.5,6.5 M10.5,10.5 V16 M13.5,10.5 V16" />
+              </Canvas></Viewbox>
+            </Button>
           </Grid>
         </Grid>
 

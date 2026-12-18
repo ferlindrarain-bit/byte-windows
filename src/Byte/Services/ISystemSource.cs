@@ -85,8 +85,16 @@ public interface ISystemSource : IDisposable
     event Action<FileNotice>? FileArrived;
     /// <summary>Perangkat Bluetooth tersambung atau terputus.</summary>
     event Action<DeviceInfo>? DeviceChanged;
+    /// <summary>Mikrofon dibisukan (true) atau aktif lagi (false), dari Byte atau dari aplikasi lain.</summary>
+    event Action<bool>? MicMuteChanged;
 
     MediaInfo? CurrentMedia { get; }
+    /// <summary>Apakah mikrofon bawaan sedang dibisukan.</summary>
+    bool MicMuted { get; }
+    /// <summary>True kalau ada mikrofon yang bisa dibisukan.</summary>
+    bool MicAvailable { get; }
+    /// <summary>Bisukan atau aktifkan mikrofon bawaan (untuk semua aplikasi).</summary>
+    void SetMicMuted(bool muted);
     BatteryInfo Battery { get; }
 
     void Start();

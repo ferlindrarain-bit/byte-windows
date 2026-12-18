@@ -3,11 +3,11 @@
 <h1 align="center">Byte</h1>
 
 <p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, timer, dan unduhan yang selesai.<br>
-Pulaunya membesar dengan gerak yang halus saat ada yang perlu kamu lihat, lalu mengecil lagi. Equalizer-nya ikut irama lagu, dan warnanya bisa kamu pilih.</p>
+Baru di 1.5: simpan file di rak pulau, bisukan mikrofon sekali klik, dan mode fokus 25 menit dengan Jangan Ganggu otomatis.</p>
 
 <p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
 
-<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: lagu dengan equalizer berirama, volume, unduhan selesai, tangkapan layar, dan pilihan warna"></p>
+<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: file diseret ke rak, mikrofon dibisukan, dan mode fokus berlanjut ke istirahat"></p>
 
 <p align="center"><a href="#english">English below</a></p>
 
@@ -15,19 +15,22 @@ Pulaunya membesar dengan gerak yang halus saat ada yang perlu kamu lihat, lalu m
 
 | | |
 |---|---|
-| <img src="docs/img/30-warna-ungu-ringkas.png" width="240" alt=""> | **Equalizer ikut irama.** Batang kecil di samping sampul bergerak mengikuti suara yang benar-benar diputar: naik saat dentuman, turun saat lagu pelan. Baru di 1.4. |
-| <img src="docs/img/29-warna-biru-malam.png" width="300" alt=""> | **Warna pulau.** Pilih hitam, grafit, biru malam, atau ungu tua, dengan garis tepi yang mengikuti warna sampul lagu. Baru di 1.4. |
+| <img src="docs/img/33-rak-terbuka-musik.png" width="300" alt=""> | **Rak file.** Seret file atau folder ke pulau untuk disimpan sebentar, lalu seret lagi ke mana pun, misalnya ke email atau chat. File tidak dipindah atau disalin, Byte hanya mengingat letaknya. Baru di 1.5. |
+| <img src="docs/img/36-mikrofon-dibisukan.png" width="300" alt=""> | **Bisukan mikrofon sekali klik.** Saat rapat online, klik **Bisukan** di pulau atau tekan **Ctrl + Alt + M** dari mana saja. Tanda merah mengingatkanmu bahwa mikrofon sedang bisu. Baru di 1.5. |
+| <img src="docs/img/41-terbuka-fokus.png" width="300" alt=""> | **Mode fokus.** Sesi 25 menit (atau 45 dan 50), Jangan Ganggu menyala sendiri, lalu pulau mengajakmu istirahat 5 menit dan menghitung sesi fokusmu hari ini. Baru di 1.5. |
+| <img src="docs/img/30-warna-ungu-ringkas.png" width="240" alt=""> | **Equalizer ikut irama.** Batang kecil di samping sampul bergerak mengikuti suara yang benar-benar diputar: naik saat dentuman, turun saat lagu pelan. |
+| <img src="docs/img/29-warna-biru-malam.png" width="300" alt=""> | **Warna pulau.** Pilih hitam, grafit, biru malam, atau ungu tua, dengan garis tepi yang mengikuti warna sampul lagu. |
 | <img src="docs/img/11-ringkas-lirik.png" width="300" alt=""> | **Lagu dan lirik.** Sampul, judul, dan baris lirik yang sedang dinyanyikan. Klik atau seret garis waktu untuk lompat ke bagian lagu. |
 | <img src="docs/img/5-volume.png" width="300" alt=""> | **Volume dan kecerahan.** Bar yang rapi muncul saat kamu mengubahnya. Putar roda mouse di atas pulau untuk mengatur volume. |
 | <img src="docs/img/16-terbuka-timer.png" width="300" alt=""> | **Jam, baterai, dan timer.** Perkiraan sisa baterai dan timer 5, 15, atau 25 menit langsung dari pulau. |
 | <img src="docs/img/7-mengisi-daya.png" width="300" alt=""> | **Pengisi daya.** Tahu saat pengisi daya terpasang, dicabut, atau saat baterai mulai lemah. |
-| <img src="docs/img/14-mikrofon.png" width="300" alt=""> | **Mikrofon dan kamera.** Titik kecil menandai saat mikrofon atau kamera sedang dipakai, lengkap dengan nama aplikasinya. |
+| <img src="docs/img/14-mikrofon.png" width="300" alt=""> | **Mikrofon dan kamera.** Titik kecil menandai saat mikrofon atau kamera sedang dipakai, lengkap dengan nama aplikasinya dan tombol untuk membisukan mikrofon. |
 | <img src="docs/img/18-internet-putus.png" width="300" alt=""> | **Internet.** Pemberitahuan singkat saat internet terputus atau tersambung lagi. |
-| <img src="docs/img/27-earphone.png" width="300" alt=""> | **Earphone dan Bluetooth.** Nama perangkat muncul saat earphone, speaker, atau mouse Bluetooth tersambung atau terputus. Baru di 1.3. |
-| <img src="docs/img/20-unduhan.png" width="300" alt=""> | **Unduhan selesai.** Nama dan ukuran file muncul begitu unduhan rampung. Klik **Lihat** untuk membuka foldernya. Baru di 1.2. |
-| <img src="docs/img/21-tangkapan-layar.png" width="300" alt=""> | **Tangkapan layar.** Gambar kecil hasil tangkapan layar, dengan tombol **Buka**. Baru di 1.2. |
-| <img src="docs/img/22-tersalin.png" width="300" alt=""> | **Teks dan file tersalin.** Tanda singkat saat kamu menyalin, tanpa pernah menampilkan isinya. Baru di 1.2. |
-| <img src="docs/img/23-jangan-ganggu.png" width="300" alt=""> | **Jangan Ganggu.** Diamkan pemberitahuan selama 1 jam, 3 jam, atau sampai besok pagi. Baru di 1.2. |
+| <img src="docs/img/27-earphone.png" width="300" alt=""> | **Earphone dan Bluetooth.** Nama perangkat muncul saat earphone, speaker, atau mouse Bluetooth tersambung atau terputus. |
+| <img src="docs/img/20-unduhan.png" width="300" alt=""> | **Unduhan selesai.** Nama dan ukuran file muncul begitu unduhan rampung. Klik **Lihat** untuk membuka foldernya. |
+| <img src="docs/img/21-tangkapan-layar.png" width="300" alt=""> | **Tangkapan layar.** Gambar kecil hasil tangkapan layar, dengan tombol **Buka**. |
+| <img src="docs/img/22-tersalin.png" width="300" alt=""> | **Teks dan file tersalin.** Tanda singkat saat kamu menyalin, tanpa pernah menampilkan isinya. |
+| <img src="docs/img/23-jangan-ganggu.png" width="300" alt=""> | **Jangan Ganggu.** Diamkan pemberitahuan selama 1 jam, 3 jam, atau sampai besok pagi. |
 
 Byte juga menyingkir menjadi garis hitam tipis saat jendela atau tab browser memenuhi bagian atas layar, dan bersembunyi sendiri saat ada aplikasi layar penuh. Tekan **Ctrl + Alt + B** untuk menyembunyikan atau menampilkannya dari mana saja. Punya dua layar? Pilih layar tempat pulau muncul di Pengaturan. Tampilan Byte tersedia dalam bahasa Indonesia dan Inggris.
 
@@ -51,7 +54,7 @@ Petunjuk lengkap ada di [PETUNJUK.md](PETUNJUK.md).
 
 ## Privasi
 
-Byte tidak mengirim data tentang kamu. Untuk equalizer, Byte hanya membaca seberapa keras suara yang keluar (sebuah angka), bukan isi suaranya, dan tidak menyimpannya. Internet hanya dipakai untuk dua hal: mencari lirik lagu yang sedang diputar dari layanan lirik gratis LRCLIB (dengan mengirim judul, artis, album, dan durasi lagu), dan memeriksa versi baru di halaman rilis GitHub paling sering sekali sehari. Keduanya bisa dimatikan di Pengaturan. Isi yang kamu salin dan isi file unduhan tidak pernah dibaca atau dikirim.
+Byte tidak mengirim data tentang kamu. Untuk equalizer, Byte hanya membaca seberapa keras suara yang keluar (sebuah angka), bukan isi suaranya, dan tidak menyimpannya. Internet hanya dipakai untuk dua hal: mencari lirik lagu yang sedang diputar dari layanan lirik gratis LRCLIB (dengan mengirim judul, artis, album, dan durasi lagu), dan memeriksa versi baru di halaman rilis GitHub paling sering sekali sehari. Keduanya bisa dimatikan di Pengaturan. Isi yang kamu salin, isi file unduhan, dan isi file di rak tidak pernah dibaca atau dikirim. Daftar file di rak hanya ada selama Byte berjalan. Tombol bisukan memakai pengaturan mikrofon Windows sendiri, jadi aplikasi rapat apa pun ikut terbisukan.
 
 ## Membangun dari kode sumber
 
@@ -68,13 +71,16 @@ Dibuat dengan C#, .NET 8, dan Avalonia UI.
 
 <a id="english"></a>
 
-**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. The little equalizer moves with the actual beat, and you can pick the island's color.
+**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 1.5: a file shelf, one-click microphone mute and a focus mode.
 
 - **Download:** get `Byte-windows-x64.zip` from the [latest release](../../releases/latest), unzip it, and run `Byte.exe`. No installer is needed.
 - **SmartScreen:** Byte is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 - **Gets out of the way:** it slims down to a thin line when a window or browser tab covers the top of the screen, and hides during full-screen apps. Press **Ctrl + Alt + B** to hide or show it.
 - **English or Indonesian:** Byte follows your Windows language. To switch, right-click the Byte icon near the clock, open **Settings…** (**Pengaturan…** in Indonesian), and pick a language under General.
-- **Colors:** black, graphite, midnight blue or deep purple, with an optional edge that follows the album art. New in 1.4.
+- **File shelf:** drag files or folders onto the island to keep them handy, then drag them out to an email or chat. Nothing is moved or copied. New in 1.5.
+- **Mute your microphone:** click **Mute** on the island during a call, or press **Ctrl + Alt + M** anywhere. A red mark shows while it is muted. New in 1.5.
+- **Focus mode:** 25-minute sessions (or 45 and 50) turn on Do Not Disturb by themselves, then the island reminds you to take a 5-minute break. New in 1.5.
+- **Colors:** black, graphite, midnight blue or deep purple, with an optional edge that follows the album art.
 - **Settings:** change the size, position, monitor and each notice.
 - **Privacy:** Byte sends nothing about you. The equalizer only reads how loud the sound is (a number), never the sound itself. It only goes online to fetch lyrics from the free LRCLIB service and to check GitHub for a new version at most once a day. Both can be turned off. Copied content and downloaded files are never read or sent.
 

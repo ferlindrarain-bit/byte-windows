@@ -110,7 +110,7 @@ Settings.Current.DndUntil = DateTime.Now.AddHours(1);
 Render("24-ringkas-jangan-ganggu", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
 Settings.Current.DndUntil = null;
 Render("25-kilau-mengisi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaiseBattery(new BatteryInfo(true, 76, true, true)); v.PreviewGlow(0.32, BatteryGlyph.Green); });
-Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.5.0", () => { }); });
+Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.6.0", () => { }); });
 Render("27-earphone", (v, s) => { s.RaiseDevice(new DeviceInfo("Galaxy Buds2 Pro", true, DeviceKind.Audio)); });
 Settings.Current.IslandColor = "midnight"; Settings.Current.ColorEdge = true;
 Render("29-warna-biru-malam", (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); });
@@ -119,6 +119,39 @@ Render("30-warna-ungu-ringkas", (v, s) => { s.Start(); v.PreviewEndPopup(); });
 Settings.Current.IslandColor = "graphite"; Settings.Current.ColorEdge = false;
 Render("31-warna-grafit", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 64, false, false, 8100)); v.PreviewEndPopup(); v.ForceExpanded(true); });
 Settings.Current.IslandColor = "black";
+
+// ---- Baru di 1.5: rak file, bisukan mikrofon, mode fokus ----
+var shelfDir = Path.Combine(Path.GetTempPath(), "byte-rak-" + (L.En ? "en" : "id"));
+Directory.CreateDirectory(shelfDir);
+var shelfFiles = new System.Collections.Generic.List<string>();
+foreach (var n in L.En ? new[] { "Beach trip.jpg", "Q4 Report.pdf", "Budget 2027.xlsx", "Pitch deck.pptx", "Final design.zip", "Notes.docx" }
+                       : new[] { "Liburan pantai.jpg", "Laporan Q4.pdf", "Anggaran 2027.xlsx", "Presentasi.pptx", "Desain final.zip", "Catatan rapat.docx" })
+{
+    var f = Path.Combine(shelfDir, n);
+    var photo = Environment.GetEnvironmentVariable("BYTE_PREV_PHOTO");
+    if (n.EndsWith(".jpg") && photo != null && File.Exists(photo)) File.Copy(photo, f, true);
+    else if (!File.Exists(f)) File.WriteAllText(f, "byte");
+    shelfFiles.Add(f);
+}
+shelfFiles.Reverse(); // yang terakhir masuk tampil paling depan
+Render("32-rak-seret", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewDrop(true); });
+Render("33-rak-terbuka-musik", (v, s) => { s.Start(); v.ClearShelf(); v.AddToShelf(shelfFiles); v.PreviewEndPopup(); v.ForceExpanded(true); }, h: 300);
+Render("34-rak-ringkas", (v, s) => { s.Start(); v.ClearShelf(); v.AddToShelf(shelfFiles.GetRange(2, 4)); v.PreviewEndPopup(); });
+Render("35-rak-terbuka-jam", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 82, false, false, 15300)); v.ClearShelf(); v.AddToShelf(shelfFiles.GetRange(1, 4)); v.PreviewEndPopup(); v.ForceExpanded(true); }, h: 280);
+Render("36-mikrofon-dibisukan", (v, s) => { s.Start(); s.RaisePrivacy(new PrivacyInfo(true, "Zoom", false, "")); if (!v.MicMuted) { v.PreviewEndPopup(); v.ToggleMic(); } });
+Render("37-ringkas-mikrofon-bisu", (v, s) => { s.Start(); s.RaisePrivacy(new PrivacyInfo(true, "Zoom", false, "")); if (!v.MicMuted) v.ToggleMic(); v.PreviewEndPopup(); });
+Render("38-terbuka-mikrofon", (v, s) => { s.Start(); s.RaisePrivacy(new PrivacyInfo(true, "Zoom", false, "")); if (!v.MicMuted) v.ToggleMic(); v.PreviewEndPopup(); v.ForceExpanded(true); });
+Render("39-mikrofon-dipakai-bisu", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.SetMicMuted(true); s.RaisePrivacy(new PrivacyInfo(true, "Google Meet", false, "")); });
+Render("40-fokus-mulai", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.StartFocus(); });
+Settings.Current.DndUntil = null;
+Render("41-terbuka-fokus", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.StartFocus(); v.PreviewTimerLeft(18 * 60 + 42); v.PreviewEndPopup(); v.ForceExpanded(true); });
+Settings.Current.DndUntil = null;
+Render("42-ringkas-fokus", (v, s) => { s.Start(); v.StartFocus(); v.PreviewTimerLeft(18 * 60 + 42); v.PreviewEndPopup(); });
+Settings.Current.DndUntil = null;
+Render("43-istirahat", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.StartFocus(); v.PreviewTimerLeft(-1); });
+Settings.Current.DndUntil = null;
+Render("44-istirahat-selesai", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.StartFocus(); v.PreviewTimerLeft(-1); v.PreviewTimerLeft(-1); });
+Settings.Current.DndUntil = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
 
 // Jendela Pengaturan, tiap halaman.
