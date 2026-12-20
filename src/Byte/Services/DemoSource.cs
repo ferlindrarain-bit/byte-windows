@@ -42,17 +42,7 @@ public sealed class DemoSource : ISystemSource
 
     public void Start()
     {
-        CurrentMedia = new MediaInfo
-        {
-            Title = L.T("Senja di Pelabuhan", "Harbor Sunset"),
-            Artist = L.T("Orkes Angin Selatan", "Southern Wind Orchestra"),
-            AppName = "Spotify",
-            Thumbnail = MakeArt(),
-            IsPlaying = true,
-            Position = TimeSpan.FromSeconds(83),
-            Duration = TimeSpan.FromSeconds(214),
-            PositionUpdatedAt = DateTimeOffset.Now,
-        };
+        CurrentMedia = Track(0, 83);
         MediaChanged?.Invoke(CurrentMedia);
         BatteryChanged?.Invoke(Battery);
 
@@ -104,8 +94,25 @@ public sealed class DemoSource : ISystemSource
             });
         return Task.CompletedTask;
     }
-    public Task NextAsync() => Task.CompletedTask;
-    public Task PreviousAsync() => Task.CompletedTask;
+    // Daftar lagu contoh (judul dan artis rekaan), supaya geser ganti lagu bisa dicoba.
+    private int _track;
+    private static MediaInfo Track(int i, double pos)
+    {
+        var (title, artist, dur) = i switch
+        {
+            1 => (L.T("Pagi di Ladang Teh", "Tea Fields at Dawn"), L.T("Sora dan Teman", "Sora and Friends"), 187),
+            2 => (L.T("Neon Pukul Dua", "Neon at Two"), L.T("Kota Tanpa Tidur", "Sleepless City"), 236),
+            _ => (L.T("Senja di Pelabuhan", "Harbor Sunset"), L.T("Orkes Angin Selatan", "Southern Wind Orchestra"), 214),
+        };
+        return new MediaInfo
+        {
+            Title = title, Artist = artist, AppName = "Spotify", Thumbnail = MakeArt(i), IsPlaying = true,
+            Position = TimeSpan.FromSeconds(pos), Duration = TimeSpan.FromSeconds(dur), PositionUpdatedAt = DateTimeOffset.Now,
+            CanSkip = true,
+        };
+    }
+    public Task NextAsync() { _track = (_track + 1) % 3; SetMedia(Track(_track, 0)); return Task.CompletedTask; }
+    public Task PreviousAsync() { _track = (_track + 2) % 3; SetMedia(Track(_track, 0)); return Task.CompletedTask; }
     public Task SeekAsync(TimeSpan position) => Task.CompletedTask;
     private double _demoVol = 0.5;
     public void ChangeVolume(double delta)
@@ -114,7 +121,7 @@ public sealed class DemoSource : ISystemSource
         VolumeChanged?.Invoke(_demoVol, false);
     }
 
-    public static Bitmap MakeArt()
+    public static Bitmap MakeArt(int variant = 0)
     {
         const int n = 128;
         var wb = new WriteableBitmap(new PixelSize(n, n), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
@@ -126,11 +133,30 @@ public sealed class DemoSource : ISystemSource
             for (int x = 0; x < n; x++)
             {
                 double t = (x + y) / (2.0 * n);
-                double sun = Math.Max(0, 1 - Math.Sqrt(Math.Pow(x - 80, 2) + Math.Pow(y - 70, 2)) / 26.0);
-                int r = (int)Math.Min(255, 250 - 60 * t + 40 * sun);
-                int g = (int)Math.Min(255, 120 - 40 * t + 120 * sun);
-                int b = (int)Math.Min(255, 70 + 110 * t);
-                if (y > 92) { r /= 3; g /= 3; b = (int)(b * 0.6); }
+                int r, g, b;
+                if (variant == 1)
+                {
+                    // Bukit hijau di pagi hari.
+                    double hill = 78 + 14 * Math.Sin(x / 17.0) + (x > 60 ? 6 : 0);
+                    double sun = Math.Max(0, 1 - Math.Sqrt(Math.Pow(x - 38, 2) + Math.Pow(y - 40, 2)) / 20.0);
+                    r = (int)Math.Min(255, 190 + 50 * sun - 40 * t); g = (int)Math.Min(255, 220 + 30 * sun - 30 * t); b = (int)Math.Min(255, 170 + 40 * t);
+                    if (y > hill) { r = 40 + (int)(20 * t); g = 150 - (int)(50 * t); b = 90 - (int)(20 * t); }
+                }
+                else if (variant == 2)
+                {
+                    // Lampu neon di malam hari.
+                    double ring = Math.Abs(Math.Sqrt(Math.Pow(x - 64, 2) + Math.Pow(y - 60, 2)) - 30);
+                    double glow = Math.Max(0, 1 - ring / 7.0);
+                    r = (int)Math.Min(255, 40 + 70 * t + 215 * glow); g = (int)Math.Min(255, 20 + 30 * glow); b = (int)Math.Min(255, 90 + 80 * (1 - t) + 140 * glow);
+                }
+                else
+                {
+                    double sun = Math.Max(0, 1 - Math.Sqrt(Math.Pow(x - 80, 2) + Math.Pow(y - 70, 2)) / 26.0);
+                    r = (int)Math.Min(255, 250 - 60 * t + 40 * sun);
+                    g = (int)Math.Min(255, 120 - 40 * t + 120 * sun);
+                    b = (int)Math.Min(255, 70 + 110 * t);
+                    if (y > 92) { r /= 3; g /= 3; b = (int)(b * 0.6); }
+                }
                 var o = y * fb.RowBytes + x * 4;
                 p[o] = (byte)b; p[o + 1] = (byte)g; p[o + 2] = (byte)r; p[o + 3] = 255;
             }

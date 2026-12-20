@@ -322,3 +322,99 @@ public sealed class FillBar : Control, Avalonia.Rendering.ICustomHitTest
         }
     }
 }
+
+/// <summary>Ikon cuaca kecil berwarna (matahari, bulan, awan, hujan, salju, petir, kabut).</summary>
+public sealed class WeatherIcon : Control
+{
+    public static readonly StyledProperty<Services.WeatherKind> KindProperty =
+        AvaloniaProperty.Register<WeatherIcon, Services.WeatherKind>(nameof(Kind));
+    public static readonly StyledProperty<bool> IsDayProperty =
+        AvaloniaProperty.Register<WeatherIcon, bool>(nameof(IsDay), true);
+    public static readonly StyledProperty<double> SizeProperty =
+        AvaloniaProperty.Register<WeatherIcon, double>(nameof(Size), 16);
+
+    public Services.WeatherKind Kind { get => GetValue(KindProperty); set => SetValue(KindProperty, value); }
+    public bool IsDay { get => GetValue(IsDayProperty); set => SetValue(IsDayProperty, value); }
+    public double Size { get => GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
+
+    static WeatherIcon()
+    {
+        AffectsMeasure<WeatherIcon>(SizeProperty);
+        AffectsRender<WeatherIcon>(KindProperty, IsDayProperty, SizeProperty);
+    }
+
+    private static readonly IBrush Sun = new ImmutableSolidColorBrush(Color.FromRgb(255, 204, 64));
+    private static readonly IBrush Moon = new ImmutableSolidColorBrush(Color.FromRgb(199, 210, 254));
+    private static readonly IBrush CloudFill = new ImmutableSolidColorBrush(Color.FromRgb(226, 232, 240));
+    private static readonly IBrush CloudDark = new ImmutableSolidColorBrush(Color.FromRgb(148, 163, 184));
+    private static readonly IBrush Drop = new ImmutableSolidColorBrush(Color.FromRgb(100, 210, 255));
+    private static readonly IBrush Bolt = new ImmutableSolidColorBrush(Color.FromRgb(255, 214, 10));
+
+    private static readonly Geometry CloudGeo = StreamGeometry.Parse(
+        "M7,19 A4.5,4.5 0 0 1 6.6,10.02 A6,6 0 0 1 18.2,9.2 A4.9,4.9 0 0 1 18,19 Z");
+    private static readonly Geometry SmallCloudGeo = StreamGeometry.Parse(
+        "M8.5,20 A3.6,3.6 0 0 1 8.2,12.8 A4.8,4.8 0 0 1 17.5,12.2 A3.9,3.9 0 0 1 17.4,20 Z");
+    private static readonly Geometry MoonGeo = StreamGeometry.Parse(
+        "M12.5,3 A8.5,8.5 0 1 0 21,13 A6.6,6.6 0 0 1 12.5,3 Z");
+    private static readonly Geometry BoltGeo = StreamGeometry.Parse("M13,14 L9.5,19.5 H12 L10.5,23.5 L15.5,17.5 H13 L14.5,14 Z");
+
+    protected override Size MeasureOverride(Size availableSize) => new(Size, Size);
+
+    public override void Render(DrawingContext ctx)
+    {
+        double s = Size / 24.0;
+        using var _ = ctx.PushTransform(Matrix.CreateScale(s, s));
+        var k = Kind;
+        bool day = IsDay;
+        void SunAt(double cx, double cy, double r, bool rays)
+        {
+            if (!day) { using (ctx.PushTransform(Matrix.CreateTranslation(cx - 12, cy - 12))) ctx.DrawGeometry(Moon, null, MoonGeo); return; }
+            ctx.DrawEllipse(Sun, null, new Point(cx, cy), r, r);
+            if (!rays) return;
+            var pen = new Pen(Sun, 2, lineCap: PenLineCap.Round);
+            for (int i = 0; i < 8; i++)
+            {
+                double a = i * Math.PI / 4;
+                ctx.DrawLine(pen, new Point(cx + Math.Cos(a) * (r + 2.6), cy + Math.Sin(a) * (r + 2.6)),
+                                  new Point(cx + Math.Cos(a) * (r + 4.6), cy + Math.Sin(a) * (r + 4.6)));
+            }
+        }
+        switch (k)
+        {
+            case Services.WeatherKind.Clear:
+                SunAt(12, 12, 5, true);
+                break;
+            case Services.WeatherKind.PartCloud:
+                using (ctx.PushTransform(Matrix.CreateScale(0.7, 0.7) * Matrix.CreateTranslation(1, 0))) SunAt(12, 12, 5, true);
+                ctx.DrawGeometry(CloudFill, null, SmallCloudGeo);
+                break;
+            case Services.WeatherKind.Cloud:
+                using (ctx.PushTransform(Matrix.CreateTranslation(0, -1))) ctx.DrawGeometry(CloudFill, null, CloudGeo);
+                break;
+            case Services.WeatherKind.Fog:
+            {
+                using (ctx.PushTransform(Matrix.CreateScale(0.85, 0.85) * Matrix.CreateTranslation(1.8, -2.5))) ctx.DrawGeometry(CloudDark, null, CloudGeo);
+                var pen = new Pen(CloudFill, 2, lineCap: PenLineCap.Round);
+                ctx.DrawLine(pen, new Point(4, 17), new Point(20, 17));
+                ctx.DrawLine(pen, new Point(6.5, 21), new Point(17.5, 21));
+                break;
+            }
+            default:
+            {
+                // Awan di atas, lalu hujan, salju, atau petir di bawahnya.
+                using (ctx.PushTransform(Matrix.CreateScale(0.92, 0.92) * Matrix.CreateTranslation(1, -4.5)))
+                    ctx.DrawGeometry(k == Services.WeatherKind.Storm ? CloudDark : CloudFill, null, CloudGeo);
+                if (k == Services.WeatherKind.Storm) { ctx.DrawGeometry(Bolt, null, BoltGeo); break; }
+                if (k == Services.WeatherKind.Snow)
+                {
+                    foreach (var (x, y) in new[] { (7.5, 18.5), (12.0, 21.5), (16.5, 18.5) }) ctx.DrawEllipse(Brushes.White, null, new Point(x, y), 1.5, 1.5);
+                    break;
+                }
+                var dp = new Pen(Drop, k == Services.WeatherKind.Drizzle ? 1.6 : 2, lineCap: PenLineCap.Round);
+                var xs = k == Services.WeatherKind.Drizzle ? new[] { 8.5, 15.0 } : new[] { 7.0, 12.0, 17.0 };
+                foreach (var x in xs) ctx.DrawLine(dp, new Point(x + 0.8, 16.5), new Point(x - 0.8, 21.5));
+                break;
+            }
+        }
+    }
+}

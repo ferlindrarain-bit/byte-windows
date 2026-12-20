@@ -60,6 +60,22 @@ public sealed class Settings
     /// <summary>Jangan Ganggu otomatis selama sesi fokus.</summary>
     public bool FocusDnd { get; set; } = true;
 
+    // ---- Baru di 1.6 ----
+    /// <summary>Geser pulau ke kiri atau kanan untuk ganti lagu.</summary>
+    public bool SwipeTracks { get; set; } = true;
+    /// <summary>Cuaca di pulau. Hanya jalan kalau kota sudah dipilih.</summary>
+    public bool WeatherEnabled { get; set; } = true;
+    /// <summary>Nama kota yang dipilih, seperti yang ditampilkan (misalnya "Bandung, Indonesia").</summary>
+    public string? WeatherPlace { get; set; }
+    public double WeatherLat { get; set; }
+    public double WeatherLon { get; set; }
+    /// <summary>Satuan suhu: "c" atau "f".</summary>
+    public string? WeatherUnit { get; set; } = "c";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool WeatherReady => WeatherEnabled && !string.IsNullOrEmpty(WeatherPlace)
+                                && Math.Abs(WeatherLat) <= 90 && Math.Abs(WeatherLon) <= 180;
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool DndActive => DndUntil is { } u && u > DateTime.Now;
 
@@ -89,6 +105,7 @@ public sealed class Settings
                 Current.Language = Current.FirstRunDone ? "id" : "auto";
             if ((Current.FocusMinutes, Current.BreakMinutes) is not ((25, 5) or (45, 10) or (50, 10)))
                 (Current.FocusMinutes, Current.BreakMinutes) = (25, 5);
+            if (Current.WeatherUnit is not ("c" or "f")) Current.WeatherUnit = "c";
             if (Current.IslandColor is not ("black" or "graphite" or "midnight" or "plum")) Current.IslandColor = "black";
         }
         catch { Current = new Settings(); }

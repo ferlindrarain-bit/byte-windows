@@ -129,6 +129,22 @@
       <Setter Property="Background" Value="#32323C" />
       <Setter Property="Foreground" Value="White" />
     </Style>
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="#111115" />
+      <Setter Property="Foreground" Value="#F2F2F7" />
+      <Setter Property="BorderBrush" Value="#2E2E38" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#16161C" />
+      <Setter Property="BorderBrush" Value="#3A3A46" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#16161C" />
+      <Setter Property="BorderBrush" Value="#8B7CF6" />
+    </Style>
     <Style Selector="ToggleSwitch">
       <Setter Property="OnContent" Value="" />
       <Setter Property="OffContent" Value="" />

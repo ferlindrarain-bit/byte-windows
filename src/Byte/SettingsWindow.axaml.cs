@@ -24,6 +24,8 @@ public partial class SettingsWindow : Window
     public Action? OnTryIsland { get; set; }
     /// <summary>Dipanggil saat pemeriksaan manual menemukan versi baru.</summary>
     public Action<UpdateChecker.Result>? OnUpdateFound { get; set; }
+    public Action<UpdateChecker.Result>? OnInstallUpdate { get; set; }
+    public Func<UpdateChecker.Result, bool>? CanInstallUpdate { get; set; }
     /// <summary>Dipanggil saat Jangan Ganggu diubah dari jendela ini.</summary>
     public Action<DateTime?>? OnDnd { get; set; }
 
@@ -167,9 +169,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M3.5,13.5 L6,5.5 A1.5,1.5 0 0 1 7.4,4.5 H16.6 A1.5,1.5 0 0 1 18,5.5 L20.5,13.5 V18.5 A1.5,1.5 0 0 1 19,20 H5 A1.5,1.5 0 0 1 3.5,18.5 Z M3.5,13.5 H8.5 L10,16 H14 L15.5,13.5 H20.5", L.T("Rak file", "File shelf"), L.T("Seret file ke pulau untuk disimpan sebentar, lalu seret lagi ke mana saja.", "Drag files onto the island to keep them handy, then drag them anywhere."), stroke: true);
-        AddTip(news, 2, "M12,3 A3,3 0 0 1 15,6 V12 A3,3 0 0 1 9,12 V6 A3,3 0 0 1 12,3 Z M6,11.5 A6,6 0 0 0 18,11.5 M12,17.5 V21 M4.5,3.5 L19.5,20.5", L.T("Bisukan mikrofon", "Mute the mic"), L.T("Sekali klik di pulau atau Ctrl + Alt + M, berlaku untuk semua aplikasi.", "One click on the island or Ctrl + Alt + M, for every app."), stroke: true);
-        AddTip(news, 4, "M12,3 A9,9 0 1 1 11.99,3 Z M12,7.5 A4.5,4.5 0 1 1 11.99,7.5 Z M12,11 A1,1 0 1 1 11.99,11 Z", L.T("Mode fokus", "Focus mode"), L.T("Fokus 25 menit dengan Jangan Ganggu otomatis, lalu istirahat 5 menit.", "Focus for 25 minutes with Do Not Disturb on, then a 5 minute break."), stroke: true);
+        AddTip(news, 0, "M9,6 L3,12 L9,18 M15,6 L21,12 L15,18", L.T("Geser ganti lagu", "Swipe songs"), L.T("Seret pulau ke kiri atau kanan untuk lagu berikutnya atau sebelumnya.", "Drag the island left or right for the next or previous song."), stroke: true);
+        AddTip(news, 2, "M7,19 A4.5,4.5 0 0 1 6.6,10.02 A6,6 0 0 1 18.2,9.2 A4.9,4.9 0 0 1 18,19 Z", L.T("Cuaca", "Weather"), L.T("Suhu dan cuaca kotamu di samping jam. Pilih kota di halaman Fitur.", "Your city's weather next to the clock. Pick a city on the Features page."), stroke: true);
+        AddTip(news, 4, "M12,3 V15 M7,10 L12,15 L17,10 M4,20 H20", L.T("Pembaruan cepat", "Easy updates"), L.T("Byte mengunduh versi baru dan memasangnya sendiri.", "Byte downloads the new version and installs it for you."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -239,10 +241,15 @@ public partial class SettingsWindow : Window
         var check = new Button { Content = L.T("Periksa sekarang", "Check now") };
         check.Classes.Add("ghost");
         var checkDesc = new TextBlock { Text = L.T("Versi yang terpasang: ", "Installed version: ") + Version + ".", Classes = { "muted" } };
-        string? foundUrl = null;
+        UpdateChecker.Result? found = null;
         check.Click += async (_, _) =>
         {
-            if (foundUrl != null) { UpdateChecker.OpenPage(foundUrl); return; }
+            if (found != null)
+            {
+                if (CanInstallUpdate?.Invoke(found) == true) { OnInstallUpdate?.Invoke(found); check.IsEnabled = false; check.Content = L.T("Memperbarui…", "Updating…"); }
+                else UpdateChecker.OpenPage(found.Url);
+                return;
+            }
             check.IsEnabled = false;
             check.Content = L.T("Memeriksa…", "Checking…");
             var r = await UpdateChecker.CheckAsync();
@@ -252,8 +259,8 @@ public partial class SettingsWindow : Window
             Settings.Save();
             if (r.Newer)
             {
-                foundUrl = r.Url;
-                check.Content = L.T("Unduh ", "Download ") + r.Latest;
+                found = r;
+                check.Content = CanInstallUpdate?.Invoke(r) == true ? L.T("Perbarui ke ", "Update to ") + r.Latest : L.T("Unduh ", "Download ") + r.Latest;
                 check.Classes.Remove("ghost");
                 check.Classes.Add("primary");
                 checkDesc.Text = L.T($"Byte {r.Latest} sudah tersedia. Kamu memakai {Version}.", $"Byte {r.Latest} is available. You have {Version}.");
@@ -320,7 +327,17 @@ public partial class SettingsWindow : Window
             ToggleRow(L.T("Lirik lagu", "Song lyrics"), L.T("Lirik yang pas dengan lagu, dicari otomatis dari internet.", "Lyrics in time with the song, found online automatically."),
                 () => Settings.Current.LyricsEnabled, v => Settings.Current.LyricsEnabled = v),
             ToggleRow(L.T("Ubah volume dengan roda mouse", "Scroll to change volume"), L.T("Putar roda mouse di atas pulau untuk menaikkan atau menurunkan volume.", "Scroll over the island to turn the volume up or down."),
-                () => Settings.Current.WheelVolume, v => Settings.Current.WheelVolume = v)));
+                () => Settings.Current.WheelVolume, v => Settings.Current.WheelVolume = v),
+            ToggleRow(L.T("Geser untuk ganti lagu", "Swipe to change songs"), L.T("Seret pulau ke kiri untuk lagu berikutnya, ke kanan untuk lagu sebelumnya. Bisa juga geser dua jari di touchpad.", "Drag the island left for the next song, right for the previous one. A two-finger swipe on a touchpad works too."),
+                () => Settings.Current.SwipeTracks, v => Settings.Current.SwipeTracks = v)));
+
+        p.Children.Add(Section(L.T("Cuaca", "Weather")));
+        p.Children.Add(Card(
+            ToggleRow(L.T("Cuaca di pulau", "Weather on the island"), L.T("Suhu dan ikon cuaca di samping jam saat tidak ada lagu.", "Temperature and a weather icon next to the clock when nothing is playing."),
+                () => Settings.Current.WeatherEnabled, v => Settings.Current.WeatherEnabled = v),
+            CityRow(),
+            ChoiceRow(L.T("Satuan suhu", "Temperature unit"), L.T("Celsius atau Fahrenheit.", "Celsius or Fahrenheit."),
+                new[] { ("c", "°C"), ("f", "°F") }, () => Settings.Current.WeatherUnit ?? "c", v => Settings.Current.WeatherUnit = v)));
 
         p.Children.Add(Section(L.T("Pemberitahuan", "Notices")));
         p.Children.Add(Card(
@@ -385,6 +402,7 @@ public partial class SettingsWindow : Window
             Row(L.T("Sembunyikan atau tampilkan", "Hide or show"), L.T("Bisa dipakai dari aplikasi apa pun.", "Works from any app."), Key("Ctrl + Alt + B")),
             Row(L.T("Bisukan mikrofon", "Mute microphone"), L.T("Berlaku untuk semua aplikasi, misalnya Zoom, Meet, dan Discord.", "Works for every app, like Zoom, Meet, and Discord."), Key("Ctrl + Alt + M")),
             Row(L.T("Simpan file di rak", "Keep a file on the shelf"), L.T("Seret file ke pulau, lalu seret keluar saat dibutuhkan.", "Drag a file onto the island, then drag it out when you need it."), Key(L.T("Seret", "Drag"))),
+            Row(L.T("Ganti lagu", "Change songs"), L.T("Seret pulau ke kiri atau kanan saat lagu diputar.", "Drag the island left or right while music plays."), Key(L.T("Geser", "Swipe"))),
             Row(L.T("Ubah volume", "Change volume"), L.T("Putar roda mouse di atas pulau.", "Scroll over the island."), Key(L.T("Roda mouse", "Mouse wheel"))),
             Row(L.T("Lompat ke bagian lagu", "Jump in a song"), L.T("Klik atau seret garis waktu saat pulau terbuka.", "Click or drag the timeline while the island is open."), Key(L.T("Klik / seret", "Click / drag")))));
 
@@ -412,7 +430,7 @@ public partial class SettingsWindow : Window
         {
             Classes = { "muted" }, Margin = new Thickness(4, 18, 0, 0),
             TextWrapping = TextWrapping.Wrap,
-            Text = L.T("Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar dan memeriksa versi baru.", "Byte sends no data about you. It only goes online to find lyrics for the song that is playing and to check for a new version."),
+            Text = L.T("Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar, mengambil cuaca kota yang kamu pilih, dan memeriksa versi baru.", "Byte sends no data about you. It only goes online to find lyrics for the song that is playing, get the weather for the city you picked, and check for a new version."),
         });
     }
 
@@ -422,6 +440,72 @@ public partial class SettingsWindow : Window
     {
         p.Children.Add(new TextBlock { Text = title, Classes = { "h1" } });
         p.Children.Add(new TextBlock { Text = sub, Classes = { "muted" }, FontSize = 13.5, Margin = new Thickness(0, 4, 0, 0) });
+    }
+
+    /// <summary>Pilih kota untuk cuaca: ketik namanya, tekan Cari, lalu klik salah satu hasil.</summary>
+    private static Control CityRow()
+    {
+        var root = new StackPanel { Spacing = 10 };
+        var desc = new TextBlock { Classes = { "muted" }, TextWrapping = TextWrapping.Wrap };
+        void ShowCurrent() => desc.Text = string.IsNullOrEmpty(Settings.Current.WeatherPlace)
+            ? L.T("Belum dipilih. Cuaca tampil setelah kamu memilih kota.", "Not set yet. Weather shows once you pick a city.")
+            : L.T("Sekarang: ", "Now: ") + Settings.Current.WeatherPlace;
+        ShowCurrent();
+
+        var box = new TextBox { Width = 190, Watermark = L.T("Nama kota", "City name"), MaxLength = 60 };
+        var go = new Button { Content = L.T("Cari", "Search") };
+        go.Classes.Add("ghost");
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        right.Children.Add(box);
+        right.Children.Add(go);
+        var title = new TextBlock { Text = L.T("Kota", "City"), FontSize = 14, FontWeight = FontWeight.SemiBold };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var t = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        t.Children.Add(title);
+        t.Children.Add(desc);
+        g.Children.Add(t);
+        right.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(right, 1);
+        g.Children.Add(right);
+        root.Children.Add(g);
+
+        var results = new WrapPanel { Orientation = Orientation.Horizontal };
+        root.Children.Add(results);
+
+        async void Search()
+        {
+            var q = box.Text ?? "";
+            if (q.Trim().Length < 2) return;
+            go.IsEnabled = false;
+            results.Children.Clear();
+            results.Children.Add(new TextBlock { Text = L.T("Mencari…", "Searching…"), Classes = { "muted" } });
+            var found = await WeatherService.SearchAsync(q, L.En);
+            go.IsEnabled = true;
+            results.Children.Clear();
+            if (found == null) { results.Children.Add(new TextBlock { Text = L.T("Tidak bisa tersambung. Periksa internet, lalu coba lagi.", "Couldn't connect. Check the internet and try again."), Classes = { "muted" } }); return; }
+            if (found.Count == 0) { results.Children.Add(new TextBlock { Text = L.T("Kota tidak ditemukan. Coba tulis dengan cara lain.", "No city found. Try another spelling."), Classes = { "muted" } }); return; }
+            foreach (var pl in found)
+            {
+                var b = new Button { Content = pl.Name, Margin = new Thickness(0, 0, 8, 8) };
+                b.Classes.Add("ghost");
+                var place = pl;
+                b.Click += (_, _) =>
+                {
+                    Settings.Current.WeatherPlace = place.Name;
+                    Settings.Current.WeatherLat = place.Lat;
+                    Settings.Current.WeatherLon = place.Lon;
+                    Settings.Current.WeatherEnabled = true;
+                    Settings.Save();
+                    results.Children.Clear();
+                    box.Text = "";
+                    ShowCurrent();
+                };
+                results.Children.Add(b);
+            }
+        }
+        go.Click += (_, _) => Search();
+        box.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Enter) { e.Handled = true; Search(); } };
+        return root;
     }
 
     private static TextBlock Section(string text) => new() { Text = text, Classes = { "section" } };

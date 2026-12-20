@@ -13,7 +13,13 @@ internal static class Program
     {
         // Hanya boleh satu Byte yang berjalan.
         _mutex = new Mutex(true, "Byte.SingleInstance.7d2f", out bool isNew);
-        if (!isNew) return;
+        if (!isNew)
+        {
+            // Setelah pembaruan, Byte lama masih menutup diri sebentar: tunggu dulu.
+            if (Array.IndexOf(args, Services.Updater.UpdatedArg) < 0) return;
+            try { if (!_mutex.WaitOne(TimeSpan.FromSeconds(20))) return; }
+            catch (AbandonedMutexException) { }
+        }
 
         Services.CrashLog.Install();
         try

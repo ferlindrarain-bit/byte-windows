@@ -9,6 +9,7 @@ using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Transformation;
 using Avalonia.Platform;
@@ -135,10 +136,14 @@ public partial class IslandView : UserControl
         public readonly Spring Op = new(0) { Epsilon = 0.003 };
         public readonly Spring Sc = new(0.94) { Epsilon = 0.0008 };
         public readonly ScaleTransform Scale = new(0.94, 0.94);
+        public readonly TranslateTransform Move = new();
         public double LastBlur = -1;
     }
     private readonly System.Collections.Generic.Dictionary<Grid, LayerAnim> _la = new();
     private Grid? _active;
+    // Geser pulau ke kiri atau kanan untuk ganti lagu: isi pulau ikut bergeser sedikit.
+    private readonly Spring _swipe = new(0) { Epsilon = 0.05 };
+    private static readonly IBrush HintBg = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255));
     private bool _loopRunning;
     private TimeSpan _lastFrameT = TimeSpan.Zero;
     private DateTime _lastFrameWall = DateTime.MinValue;
@@ -177,7 +182,7 @@ public partial class IslandView : UserControl
             var a = new LayerAnim();
             _la[l] = a;
             l.RenderTransformOrigin = new RelativePoint(0.5, 0, RelativeUnit.Relative);
-            l.RenderTransform = a.Scale;
+            l.RenderTransform = new TransformGroup { Children = { a.Scale, a.Move } };
             l.Opacity = 0;
             l.IsVisible = false;
         }
@@ -239,6 +244,10 @@ public partial class IslandView : UserControl
                 _pointerInside = true; _hover = true; Apply();
             }
         };
+        PillHost.AddHandler(PointerPressedEvent, OnSwipePressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        PillHost.PointerMoved += OnSwipeMoved;
+        PillHost.PointerReleased += OnSwipeReleased;
+        PillHost.PointerCaptureLost += (_, _) => EndSwipe(false);
         _tick.Tick += (_, _) =>
         {
             try { OnTick(); }
@@ -388,7 +397,7 @@ public partial class IslandView : UserControl
     {
         bool m = false;
         m |= _sw.Step(dt); m |= _sh.Step(dt); m |= _sr.Step(dt);
-        m |= _fill.Step(dt); m |= _lyr.Step(dt);
+        m |= _fill.Step(dt); m |= _lyr.Step(dt); m |= _swipe.Step(dt);
         if (_glowP >= 0)
         {
             _glowP += dt / 1.9;
@@ -400,7 +409,7 @@ public partial class IslandView : UserControl
 
     private void SnapAll()
     {
-        foreach (var sp in new[] { _sw, _sh, _sr, _fill, _lyr }) sp.Snap(sp.Target);
+        foreach (var sp in new[] { _sw, _sh, _sr, _fill, _lyr, _swipe }) sp.Snap(sp.Target);
         _glowP = -1;
         foreach (var a in _la.Values) { a.Op.Snap(a.Op.Target); a.Sc.Snap(a.Sc.Target); }
     }
@@ -427,6 +436,7 @@ public partial class IslandView : UserControl
             l.Opacity = op;
             l.IsVisible = op > 0.004;
             a.Scale.ScaleX = a.Scale.ScaleY = a.Sc.Value;
+            a.Move.X = l == CompactLayer || l == TrackLayer || l == MediaLayer ? Math.Round(_swipe.Value * 4) / 4 : 0;
             // Sedikit kabur saat muncul/hilang supaya pergantian isi terasa halus.
             double blur = AnimationsEnabled && !_blurOff && op > 0.004 && op < 0.985 ? Math.Round((1 - op) * 7 * 2) / 2 : 0;
             if (blur != a.LastBlur)
@@ -436,6 +446,23 @@ public partial class IslandView : UserControl
             }
         }
 
+        // Geser untuk ganti lagu: tanda panah muncul di sisi tujuan.
+        double sv = _swipe.Value;
+        double hintOp = Math.Clamp((Math.Abs(sv) - 4) / 30, 0, 1);
+        if (hintOp > 0)
+        {
+            bool nextDir = sv < 0;
+            SwipeHintPath.Data = Geo(nextDir ? "GSwipeNext" : "GSwipePrev");
+            bool small = h < 60;
+            double d = small ? 24 : 28, pad = small ? 5 : 12;
+            SwipeHint.Width = SwipeHint.Height = d;
+            SwipeHint.CornerRadius = new CornerRadius(d / 2);
+            SwipeHint.Background = small ? Brushes.Black : HintBg;
+            double hx = nextDir ? rect.Right - d - pad : rect.X + pad;
+            Canvas.SetLeft(SwipeHint, hx);
+            Canvas.SetTop(SwipeHint, small ? rect.Y + (h - d) / 2 - 1 : rect.Y + 46 - d / 2);
+        }
+        SwipeHint.Opacity = hintOp;
         ActBar.Value = _fill.Value;
         Surface.SetGlow(_glowP, _glowColor);
 
@@ -517,7 +544,9 @@ public partial class IslandView : UserControl
         DndMoon.IsVisible = Quiet;
         bool badge = _shelf.Count > 0;
         ShelfBadge.IsVisible = badge;
-        double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13
+        bool wx = !hasMedia && _weather != null && Settings.Current.WeatherReady;
+        WxCompact.IsVisible = wx;
+        double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13 + (wx ? (batt ? 70 : 60) : 0)
                    + (badge ? 26 + 6.5 * ShelfBadgeText.Text!.Length : 0);
         CompactLayer.Width = w;
         CompactArt.IsVisible = hasMedia;
@@ -525,8 +554,9 @@ public partial class IslandView : UserControl
         CompactLyric.IsVisible = lyricLine;
         CompactClock.IsVisible = !lyricLine;
         CompactBattery.IsVisible = !hasMedia && batt;
-        CompactClock.HorizontalAlignment = !hasMedia && batt ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Center;
-        CompactClock.Margin = !hasMedia && batt ? new Thickness(18, 0, 0, 0) : new Thickness(0);
+        bool clockLeft = !hasMedia && batt && !wx;
+        CompactClock.HorizontalAlignment = clockLeft ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Center;
+        CompactClock.Margin = clockLeft ? new Thickness(18, 0, 0, 0) : new Thickness(0);
         Show(CompactLayer, w, CompactH, CompactR);
     }
 
@@ -755,10 +785,49 @@ public partial class IslandView : UserControl
     }
 
     /// <summary>Pemberitahuan versi baru Byte.</summary>
-    public void ShowUpdate(string version, Action open)
+    public void ShowUpdate(string version, bool canInstall, Action act)
     {
         if (Quiet) return;
-        ShowNotice(L.T($"Byte {version} sudah tersedia", $"Byte {version} is available"), L.T("Klik untuk melihat yang baru", "Click to see what's new"), Mint, SparkFill, null, null, L.T("Lihat", "View"), open, 8);
+        ShowNotice(L.T($"Byte {version} sudah tersedia", $"Byte {version} is available"),
+                   canInstall ? L.T("Pengaturanmu tetap aman", "Your settings stay") : L.T("Klik untuk melihat yang baru", "Click to see what's new"),
+                   Mint, SparkFill, null, null, canInstall ? L.T("Perbarui", "Update") : L.T("Lihat", "View"), act, 8);
+        StartGlow(Mint);
+    }
+
+    private const string DownArrow = "M12,4 V15 M7,10.5 L12,15.5 L17,10.5 M5,20 H19";
+    private bool _updShowing;
+
+    /// <summary>Kemajuan pembaruan sekali klik: mengunduh (0..1), lalu memasang.</summary>
+    public void ShowUpdateProgress(string version, double p, bool installing)
+    {
+        string sub = installing ? L.T("Memasang, lalu mulai ulang…", "Installing, then restarting…")
+                                : L.T($"Mengunduh… {Math.Round(p * 100):0}%", $"Downloading… {Math.Round(p * 100):0}%");
+        string title = L.T($"Memperbarui ke Byte {version}", $"Updating to Byte {version}");
+        if (_updShowing && _popup == Popup.Notice && _noticeAction == null && NoticeTitle.Text == title)
+        {
+            NoticeSub.Text = sub;
+            _popupUntil = DateTime.Now.AddSeconds(30);
+            _noticeMax = DateTime.Now.AddSeconds(40);
+            return;
+        }
+        _updShowing = true;
+        _hover = false;
+        ShowNotice(title, sub, Mint, null, DownArrow, null, null, null, 30);
+    }
+
+    public void ShowUpdateFailed()
+    {
+        _updShowing = false;
+        ShowNotice(L.T("Pembaruan otomatis belum berhasil", "The automatic update didn't work"),
+                   L.T("Halaman unduhan dibuka di browser", "The download page is open in your browser"), TimerOrange, null, DownArrow, null, null, null, 7);
+    }
+
+    /// <summary>Byte baru saja diperbarui dan mulai ulang.</summary>
+    public void ShowUpdated(string version, Action whatsNew)
+    {
+        ShowNotice(L.T($"Byte sudah diperbarui ke {version}", $"Byte is now {version}"),
+                   L.T("Geser ganti lagu, cuaca, dan lainnya", "Swipe songs, weather and more"), Mint, SparkFill, null, null,
+                   L.T("Lihat", "See"), whatsNew, 8);
         StartGlow(Mint);
     }
 
@@ -1477,12 +1546,141 @@ public partial class IslandView : UserControl
     /// <summary>Putar roda tetikus di atas pulau untuk mengubah volume.</summary>
     private void OnWheel(object? sender, PointerWheelEventArgs e)
     {
+        // Geser dua jari ke samping di touchpad (atau roda miring): ganti lagu.
+        if (Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) && Math.Abs(e.Delta.X) > 0.01)
+        {
+            e.Handled = true;
+            OnSideScroll(e.Delta.X);
+            return;
+        }
         if (_src == null || !Settings.Current.WheelVolume || Math.Abs(e.Delta.Y) < 0.01) return;
         e.Handled = true;
         _wheelUntil = DateTime.Now.AddSeconds(1.4);
         _src.ChangeVolume(Math.Sign(e.Delta.Y) * 0.04);
     }
     private DateTime _wheelUntil;
+
+    // ================= Cuaca =================
+    private WeatherNow? _weather;
+    public TimeSpan? WeatherAge => _weather == null ? null : DateTime.Now - _weather.At;
+
+    /// <summary>Cuaca terbaru dari kota yang dipilih (null kalau belum ada atau dimatikan).</summary>
+    public void SetWeather(WeatherNow? w)
+    {
+        _weather = w;
+        UpdateWeatherView();
+        Apply();
+    }
+
+    private void UpdateWeatherView()
+    {
+        var w = _weather;
+        bool on = w != null && Settings.Current.WeatherReady;
+        InfoWx.IsVisible = on;
+        if (!on || w == null) { WxCompact.IsVisible = false; return; }
+        string t = $"{Math.Round(w.Temp):0}°";
+        WxCompactTemp.Text = t;
+        WxCompactIcon.Kind = InfoWxIcon.Kind = w.Kind;
+        WxCompactIcon.IsDay = InfoWxIcon.IsDay = w.IsDay;
+        string place = (Settings.Current.WeatherPlace ?? "").Split(',')[0].Trim();
+        InfoWxText.Text = $"{t} {WeatherService.Label(w.Kind, w.IsDay)} · {place}";
+        string tip = $"{place}: {WeatherService.Label(w.Kind, w.IsDay)}, {t}\n" +
+                     L.T($"Tertinggi {Math.Round(w.Max):0}°, terendah {Math.Round(w.Min):0}°", $"High {Math.Round(w.Max):0}°, low {Math.Round(w.Min):0}°");
+        ToolTip.SetTip(WxCompact, tip);
+        ToolTip.SetTip(InfoWx, tip);
+    }
+
+    // ================= Geser untuk ganti lagu =================
+    private Point? _swDown;
+    private bool _swiping;
+    private double _swDx;
+    private double _hAcc;
+    private DateTime _hLast, _lastSkip;
+    private const double SwipeCommit = 44;
+
+    private bool CanSwipe => _media != null && _src != null && Settings.Current.SwipeTracks && !_dropping
+                             && !(_popup == Popup.Notice && _noticeAction != null);
+
+    /// <summary>Tekanan di area yang punya gerakan sendiri (garis waktu, rak, tombol) tidak dipakai untuk menggeser.</summary>
+    private bool InOwnGestureArea(object? source)
+    {
+        for (var v = source as Visual; v != null && v != PillHost; v = v.GetVisualParent())
+            if (v == MediaBar || v == ShelfStripMedia || v == ShelfStripInfo || v is Button) return true;
+        return false;
+    }
+
+    private void OnSwipePressed(object? sender, PointerPressedEventArgs e)
+    {
+        _swDown = null;
+        if (!CanSwipe || !e.GetCurrentPoint(PillHost).Properties.IsLeftButtonPressed || InOwnGestureArea(e.Source)) return;
+        _swDown = e.GetPosition(PillHost);
+        _swDx = 0;
+    }
+
+    private void OnSwipeMoved(object? sender, PointerEventArgs e)
+    {
+        if (_swDown is not { } d) return;
+        if (!e.GetCurrentPoint(PillHost).Properties.IsLeftButtonPressed) { EndSwipe(false); return; }
+        var p = e.GetPosition(PillHost);
+        double dx = p.X - d.X, dy = p.Y - d.Y;
+        if (!_swiping)
+        {
+            if (Math.Abs(dx) < 8 || Math.Abs(dx) < Math.Abs(dy) * 1.4) return;
+            _swiping = true;
+            e.Pointer.Capture(PillHost);
+        }
+        _swDx = dx;
+        // Makin jauh makin berat, seperti karet.
+        double a = Math.Abs(dx), shown = a <= 30 ? a : 30 + (a - 30) * 0.35;
+        _swipe.Snap(Math.Sign(dx) * Math.Min(shown, 64));
+        ApplyFrame();
+        e.Handled = true;
+    }
+
+    private void OnSwipeReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_swiping) e.Handled = true;
+        EndSwipe(true);
+        if (e.Pointer.Captured == PillHost) e.Pointer.Capture(null);
+    }
+
+    private void EndSwipe(bool commit)
+    {
+        if (_swDown == null && !_swiping) return;
+        bool was = _swiping;
+        _swDown = null;
+        _swiping = false;
+        if (!was) return;
+        if (commit && Math.Abs(_swDx) >= SwipeCommit) SkipTrack(_swDx < 0);
+        _swipe.Set(0, 0.42 * MotionScale, 0.72);
+        Kick();
+    }
+
+    private void OnSideScroll(double dx)
+    {
+        if (!CanSwipe) return;
+        var now = DateTime.Now;
+        if ((now - _hLast).TotalMilliseconds > 350) _hAcc = 0;
+        _hLast = now;
+        _hAcc += dx;
+        if (Math.Abs(_hAcc) < 1.1 || (now - _lastSkip).TotalMilliseconds < 800) return;
+        // Jari bergerak ke kiri: lagu berikutnya, sama seperti menyeret pulau ke kiri.
+        bool next = _hAcc < 0;
+        _hAcc = 0;
+        SkipTrack(next);
+        _swipe.Snap(next ? -26 : 26);
+        _swipe.Set(0, 0.42 * MotionScale, 0.72);
+        Kick();
+    }
+
+    private async void SkipTrack(bool next)
+    {
+        if (_src == null || _media == null) return;
+        _lastSkip = DateTime.Now;
+        StartGlow(_accent);
+        try { if (next) await _src.NextAsync(); else await _src.PreviousAsync(); }
+        catch (Exception ex) { Dbg("skip: " + ex.Message); }
+    }
 
     private static string Fmt(TimeSpan t)
     {
@@ -1642,6 +1840,7 @@ public partial class IslandView : UserControl
     private void OnSettingsChanged()
     {
         ApplyLanguage();
+        UpdateWeatherView();
         UpdateLyricsButton();
         UpdateMicView();
         if (!Settings.Current.ShelfEnabled && _shelf.Count > 0) ClearShelf();
@@ -1709,6 +1908,7 @@ public partial class IslandView : UserControl
     // ================= Untuk pratinjau =================
     public void ForceExpanded(bool on) { _hover = on; _pointerInside = on; _pointerChangedAt = DateTime.Now; Apply(); }
     public void PreviewTrack() => Pop(Popup.Track, 60);
+    public void PreviewSwipe(double dx) { _swipe.Snap(dx); ApplyFrame(); }
     public void PreviewEndPopup() { _popup = Popup.None; Apply(); }
 
     public void PreviewTopCovered(bool on) { _topCovered = on; Apply(); }

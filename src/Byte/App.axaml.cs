@@ -35,6 +35,8 @@ public partial class App : Application
         {
             OnTryIsland = () => { if (_userHidden) SetHidden(false); _win?.View.ShowWelcome(); },
             OnUpdateFound = r => UpdateFound(r),
+            OnInstallUpdate = r => StartUpdate(r),
+            CanInstallUpdate = r => CanInstall(r),
             OnDnd = u => { UpdateDndMenu(); _win?.View.ShowDnd(u); },
         };
         w.Closed += (_, _) => _settingsWin = null;
@@ -75,6 +77,10 @@ public partial class App : Application
             if (Environment.GetEnvironmentVariable("BYTE_DEMO_COVERED") == "1") src.RaiseTopCovered(true);
 #endif
             StartupManager.RefreshPathIfEnabled();
+            _desktop = desktop;
+            Updater.CleanUp();
+            if (desktop.Args != null && Array.IndexOf(desktop.Args, Updater.UpdatedArg) >= 0)
+                Avalonia.Threading.DispatcherTimer.RunOnce(() => _win?.View.ShowUpdated(UpdateChecker.Current, () => OpenSettings("home")), TimeSpan.FromSeconds(1.5));
             SetupTray(desktop);
             if (!Settings.Current.FirstRunDone)
             {
@@ -91,8 +97,47 @@ public partial class App : Application
             var upd = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromHours(3), Avalonia.Threading.DispatcherPriority.Background,
                 (_, _) => _ = AutoCheckUpdate());
             upd.Start();
+
+            // Cuaca: ambil sekarang, lalu tiap 30 menit, dan saat kota atau satuan suhu diganti.
+            _wxKey = WeatherKey();
+            _ = RefreshWeather();
+            var wx = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMinutes(30), Avalonia.Threading.DispatcherPriority.Background,
+                (_, _) => _ = RefreshWeather());
+            wx.Start();
+            Settings.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                var k = WeatherKey();
+                if (k == _wxKey) return;
+                _wxKey = k;
+                _ = RefreshWeather();
+            });
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private string _wxKey = "";
+    private int _wxGen;
+    private static string WeatherKey() => Settings.Current.WeatherReady
+        ? $"{Settings.Current.WeatherLat}|{Settings.Current.WeatherLon}|{Settings.Current.WeatherUnit}" : "off";
+
+    private async System.Threading.Tasks.Task RefreshWeather()
+    {
+        int gen = ++_wxGen;
+        var s = Settings.Current;
+        if (!s.WeatherReady) { _win?.View.SetWeather(null); return; }
+#if !WINDOWS
+        // Di luar Windows (uji dan rekaman): cuaca contoh, tanpa internet.
+        if (Environment.GetEnvironmentVariable("BYTE_DEMO_WEATHER") is { } demo)
+        {
+            _win?.View.SetWeather(new WeatherNow(28, 31, 24, Enum.TryParse<WeatherKind>(demo, out var k) ? k : WeatherKind.PartCloud, true, DateTime.Now));
+            return;
+        }
+#endif
+        var w = await WeatherService.CurrentAsync(s.WeatherLat, s.WeatherLon, s.WeatherUnit == "f");
+        if (gen != _wxGen) return;
+        // Kalau gagal (misalnya internet putus), cuaca lama tetap tampil paling lama 3 jam.
+        if (w != null) _win?.View.SetWeather(w);
+        else if (_win?.View.WeatherAge is { } age && age > TimeSpan.FromHours(3)) _win.View.SetWeather(null);
     }
 
     private void SetupTray(IClassicDesktopStyleApplicationLifetime desktop)
@@ -203,8 +248,14 @@ public partial class App : Application
         }
         menu.Add(new NativeMenuItemSeparator());
         _updateItem = new NativeMenuItem() { IsVisible = false };
-        Label(_updateItem, () => _updateVersion == null ? L.T("Unduh versi baru…", "Download new version…") : L.T($"Unduh Byte {_updateVersion}…", $"Download Byte {_updateVersion}…"));
-        _updateItem.Click += (_, _) => UpdateChecker.OpenPage(_updateUrl);
+        Label(_updateItem, () => _updateVersion == null ? L.T("Unduh versi baru…", "Download new version…")
+            : _update != null && CanInstall(_update) ? L.T($"Perbarui ke Byte {_updateVersion}", $"Update to Byte {_updateVersion}")
+            : L.T($"Unduh Byte {_updateVersion}…", $"Download Byte {_updateVersion}…"));
+        _updateItem.Click += (_, _) =>
+        {
+            if (_update != null) StartUpdate(_update);
+            else UpdateChecker.OpenPage(_updateUrl);
+        };
         menu.Add(_updateItem);
         var exit = new NativeMenuItem();
         Label(exit, () => L.T("Keluar", "Quit"));
@@ -274,7 +325,36 @@ public partial class App : Application
             RelabelTray();
             _updateItem.IsVisible = true;
         }
-        _win?.View.ShowUpdate(r.Latest, () => UpdateChecker.OpenPage(r.Url));
+        _update = r;
+        _win?.View.ShowUpdate(r.Latest, CanInstall(r), () => StartUpdate(r));
+    }
+
+    private UpdateChecker.Result? _update;
+    private bool _updating;
+    private IClassicDesktopStyleApplicationLifetime? _desktop;
+
+    private static bool CanInstall(UpdateChecker.Result r) => r.ZipUrl != null && Updater.Supported;
+
+    /// <summary>Pembaruan sekali klik. Kalau tidak bisa, halaman unduhan dibuka seperti dulu.</summary>
+    private async void StartUpdate(UpdateChecker.Result r)
+    {
+        if (_updating) return;
+        if (!CanInstall(r)) { UpdateChecker.OpenPage(r.Url); return; }
+        _updating = true;
+        if (_userHidden) SetHidden(false);
+        _win?.View.ShowUpdateProgress(r.Latest, 0, false);
+        var outcome = await Updater.InstallAsync(r.ZipUrl!, r.Latest,
+            p => Avalonia.Threading.Dispatcher.UIThread.Post(() => _win?.View.ShowUpdateProgress(r.Latest, p, false)));
+        if (outcome == Updater.Outcome.Restarting)
+        {
+            _win?.View.ShowUpdateProgress(r.Latest, 1, true);
+            // Beri waktu sebentar supaya pesan "memasang" terlihat, lalu tutup Byte lama.
+            Avalonia.Threading.DispatcherTimer.RunOnce(() => _desktop?.Shutdown(), TimeSpan.FromSeconds(1.2));
+            return;
+        }
+        _updating = false;
+        _win?.View.ShowUpdateFailed();
+        UpdateChecker.OpenPage(r.Url);
     }
 
     // ---------------- Jangan Ganggu ----------------

@@ -12,6 +12,8 @@
     <StreamGeometry x:Key="GMicFill">M12,3 A3,3 0 0 1 15,6 V12 A3,3 0 0 1 9,12 V6 A3,3 0 0 1 12,3 Z</StreamGeometry>
     <StreamGeometry x:Key="GMicStroke">M6,11.5 A6,6 0 0 0 18,11.5 M12,17.5 V21</StreamGeometry>
     <StreamGeometry x:Key="GMicSlash">M4.5,3.5 L19.5,20.5</StreamGeometry>
+    <StreamGeometry x:Key="GSwipeNext">M9,5 L16,12 L9,19</StreamGeometry>
+    <StreamGeometry x:Key="GSwipePrev">M15,5 L8,12 L15,19</StreamGeometry>
     <StreamGeometry x:Key="GTray">M3.5,13.5 L6,5.5 A1.5,1.5 0 0 1 7.4,4.5 H16.6 A1.5,1.5 0 0 1 18,5.5 L20.5,13.5 V18.5 A1.5,1.5 0 0 1 19,20 H5 A1.5,1.5 0 0 1 3.5,18.5 Z M3.5,13.5 H8.5 L10,16 H14 L15.5,13.5 H20.5</StreamGeometry>
   </UserControl.Resources>
 
@@ -29,6 +31,12 @@
                   ClipToBounds="True" Margin="7,0,0,0" VerticalAlignment="Center" Background="#222">
             <Image x:Name="CompactArtImage" Stretch="UniformToFill" />
           </Border>
+          <!-- Cuaca saat tidak ada lagu -->
+          <StackPanel x:Name="WxCompact" Grid.Column="0" Orientation="Horizontal" Spacing="4" Margin="13,0,0,0"
+                      VerticalAlignment="Center" IsVisible="False">
+            <local:WeatherIcon x:Name="WxCompactIcon" Size="15" VerticalAlignment="Center" />
+            <TextBlock x:Name="WxCompactTemp" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="28°" />
+          </StackPanel>
           <TextBlock x:Name="CompactClock" Grid.Column="1" Text="14:05" FontSize="13" FontWeight="SemiBold"
                      VerticalAlignment="Center" HorizontalAlignment="Center" />
           <TextBlock x:Name="CompactLyric" Grid.Column="1" FontSize="13" FontWeight="SemiBold" IsVisible="False"
@@ -245,6 +253,11 @@
             <StackPanel Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
               <TextBlock x:Name="InfoTime" FontSize="38" FontWeight="SemiBold" LetterSpacing="-0.5" />
               <TextBlock x:Name="InfoDate" Classes="dim" FontSize="13" />
+              <StackPanel x:Name="InfoWx" Orientation="Horizontal" Spacing="6" Margin="0,5,0,0" IsVisible="False">
+                <local:WeatherIcon x:Name="InfoWxIcon" Size="16" VerticalAlignment="Center" />
+                <TextBlock x:Name="InfoWxText" FontSize="12.5" VerticalAlignment="Center" Foreground="#D9FFFFFF"
+                           MaxWidth="190" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
             </StackPanel>
             <StackPanel x:Name="InfoBatteryPanel" Grid.Column="1" Margin="0,0,26,0" VerticalAlignment="Center"
                         HorizontalAlignment="Right" Spacing="6">
@@ -303,6 +316,14 @@
             </Button>
           </Grid>
         </Grid>
+
+        <!-- Tanda arah saat pulau digeser untuk ganti lagu -->
+        <Canvas x:Name="SwipeCanvas" IsHitTestVisible="False">
+          <Border x:Name="SwipeHint" Width="28" Height="28" CornerRadius="14" Background="#2EFFFFFF" Opacity="0">
+            <Path x:Name="SwipeHintPath" Width="12" Height="12" Stretch="Uniform" Stroke="White" StrokeThickness="2.6"
+                  StrokeLineCap="Round" StrokeJoin="Round" Data="M9,5 L16,12 L9,19" />
+          </Border>
+        </Canvas>
 
     </Panel>
   </Panel>
