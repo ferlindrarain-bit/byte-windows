@@ -10,7 +10,7 @@ namespace ByteIsland.Services;
 public enum WeatherKind { Clear, PartCloud, Cloud, Fog, Drizzle, Rain, Snow, Storm }
 
 /// <summary>Cuaca saat ini di kota yang dipilih.</summary>
-public sealed record WeatherNow(double Temp, double Max, double Min, WeatherKind Kind, bool IsDay, DateTime At);
+public sealed record WeatherNow(double Temp, double Max, double Min, WeatherKind Kind, bool IsDay, DateTime At, int RainChance = 0);
 
 /// <summary>Satu kota hasil pencarian.</summary>
 public sealed record WeatherPlace(string Name, double Lat, double Lon);
@@ -78,6 +78,7 @@ public static class WeatherService
             var ci = CultureInfo.InvariantCulture;
             var url = $"{ForecastApi}?latitude={lat.ToString("0.####", ci)}&longitude={lon.ToString("0.####", ci)}" +
                       "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min" +
+                      "&hourly=precipitation_probability&forecast_hours=3" +
                       $"&forecast_days=1&timezone=auto&temperature_unit={(fahrenheit ? "fahrenheit" : "celsius")}";
             using var resp = await http.GetAsync(url);
             if (!resp.IsSuccessStatusCode) return null;
@@ -99,7 +100,19 @@ public static class WeatherService
             if (daily.TryGetProperty("temperature_2m_max", out var mx) && mx.ValueKind == JsonValueKind.Array && mx.GetArrayLength() > 0 && mx[0].ValueKind == JsonValueKind.Number) max = mx[0].GetDouble();
             if (daily.TryGetProperty("temperature_2m_min", out var mn) && mn.ValueKind == JsonValueKind.Array && mn.GetArrayLength() > 0 && mn[0].ValueKind == JsonValueKind.Number) min = mn[0].GetDouble();
         }
-        return new WeatherNow(temp, max, min, KindOf(code), day, DateTime.Now);
+        // Kemungkinan hujan terbesar dalam dua jam ke depan.
+        int rain = 0;
+        if (doc.RootElement.TryGetProperty("hourly", out var hourly) && hourly.TryGetProperty("precipitation_probability", out var pp)
+            && pp.ValueKind == JsonValueKind.Array)
+        {
+            int i = 0;
+            foreach (var v in pp.EnumerateArray())
+            {
+                if (i++ >= 3) break;
+                if (v.ValueKind == JsonValueKind.Number) rain = Math.Max(rain, (int)Math.Round(v.GetDouble()));
+            }
+        }
+        return new WeatherNow(temp, max, min, KindOf(code), day, DateTime.Now, Math.Clamp(rain, 0, 100));
     }
 
     /// <summary>Kode cuaca WMO ke jenis cuaca.</summary>

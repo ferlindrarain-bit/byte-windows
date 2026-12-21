@@ -20,6 +20,8 @@ public sealed class WindowsSource : ISystemSource
     public event Action<int>? BrightnessChanged;
     public event Action<BatteryInfo>? BatteryChanged;
     public event Action<bool>? CapsLockChanged;
+    public event Action<bool>? NumLockChanged;
+    public event Action<DriveNotice>? DriveChanged;
     public event Action<bool>? FullscreenChanged;
     public event Action<bool>? TopCoveredChanged;
     public event Action<PrivacyInfo>? PrivacyChanged;
@@ -47,6 +49,7 @@ public sealed class WindowsSource : ISystemSource
 
     // ---- Pemakaian komputer ----
     private long _lastIdle, _lastTotal;
+    private readonly NetMeter _net = new();
     public SystemStats? ReadStats()
     {
         try
@@ -62,7 +65,8 @@ public sealed class WindowsSource : ISystemSource
             var m = new Native.MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<Native.MEMORYSTATUSEX>() };
             if (!Native.GlobalMemoryStatusEx(ref m) || m.ullTotalPhys == 0) return null;
             double tot = m.ullTotalPhys / 1073741824.0, used = (m.ullTotalPhys - m.ullAvailPhys) / 1073741824.0;
-            return new SystemStats(cpu, 100.0 * used / tot, used, tot);
+            _net.Sample();
+            return new SystemStats(cpu, 100.0 * used / tot, used, tot, _net.Down, _net.Up);
         }
         catch { return null; }
     }
@@ -104,10 +108,17 @@ public sealed class WindowsSource : ISystemSource
         StartBrightness();
 
         _caps = IsCapsOn();
+        _num = IsNumOn();
+        _drives = RemovableDrives();
+        int capsTicks = 0;
         _capsTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) =>
         {
             var now = IsCapsOn();
             if (now != _caps) { _caps = now; CapsLockChanged?.Invoke(now); }
+            var num = IsNumOn();
+            if (num != _num) { _num = num; NumLockChanged?.Invoke(num); }
+            // Flashdisk: periksa tiap 2 detik.
+            if (++capsTicks % 10 == 0) CheckDrives();
         });
         _capsTimer.Start();
 
@@ -127,6 +138,46 @@ public sealed class WindowsSource : ISystemSource
     }
 
     private static bool IsCapsOn() => (Native.GetKeyState(Native.VK_CAPITAL) & 1) != 0;
+    private static bool IsNumOn() => (Native.GetKeyState(0x90 /*VK_NUMLOCK*/) & 1) != 0;
+    private bool _num;
+
+    // ---- Flashdisk ----
+    private System.Collections.Generic.Dictionary<string, DriveNotice> _drives = new();
+    private bool _driveBusy;
+
+    private static System.Collections.Generic.Dictionary<string, DriveNotice> RemovableDrives()
+    {
+        var d = new System.Collections.Generic.Dictionary<string, DriveNotice>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var di in System.IO.DriveInfo.GetDrives())
+            {
+                if (di.DriveType != System.IO.DriveType.Removable || !di.IsReady) continue;
+                string label = "";
+                try { label = di.VolumeLabel; } catch { }
+                d[di.Name] = new DriveNotice(di.Name, label, true, di.AvailableFreeSpace, di.TotalSize);
+            }
+        }
+        catch { }
+        return d;
+    }
+
+    private async void CheckDrives()
+    {
+        if (_driveBusy) return;
+        _driveBusy = true;
+        try
+        {
+            // Membaca drive bisa lambat (misalnya kartu memori yang rusak), jadi di utas lain.
+            var now = await System.Threading.Tasks.Task.Run(RemovableDrives);
+            foreach (var (k, v) in now)
+                if (!_drives.ContainsKey(k)) DriveChanged?.Invoke(v);
+            foreach (var (k, v) in _drives)
+                if (!now.ContainsKey(k)) DriveChanged?.Invoke(v with { Added = false });
+            _drives = now;
+        }
+        finally { _driveBusy = false; }
+    }
 
     private void Post(Action a) => Dispatcher.UIThread.Post(a);
 

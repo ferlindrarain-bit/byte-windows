@@ -248,14 +248,22 @@
         </Grid>
 
         <!-- ============ Terbuka: jam dan baterai ============ -->
-        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="110,Auto,46,Auto">
-          <Grid ColumnDefinitions="*,Auto">
+        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="Auto,Auto,46,Auto">
+          <Grid x:Name="InfoHeader" Height="110" ColumnDefinitions="*,Auto">
             <StackPanel Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
               <TextBlock x:Name="InfoTime" FontSize="38" FontWeight="SemiBold" LetterSpacing="-0.5" />
               <TextBlock x:Name="InfoDate" Classes="dim" FontSize="13" />
               <StackPanel x:Name="InfoWx" Orientation="Horizontal" Spacing="6" Margin="0,5,0,0" IsVisible="False">
                 <local:WeatherIcon x:Name="InfoWxIcon" Size="16" VerticalAlignment="Center" />
                 <TextBlock x:Name="InfoWxText" FontSize="12.5" VerticalAlignment="Center" Foreground="#D9FFFFFF"
+                           MaxWidth="190" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <StackPanel x:Name="InfoCount" Orientation="Horizontal" Spacing="6" Margin="0,4,0,0" IsVisible="False">
+                <Viewbox Width="15" Height="15" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                  <Path Stroke="#FBBF24" StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round"
+                        Data="M5,21 V4 M5,4 H17 L15,8 L17,12 H5" />
+                </Canvas></Viewbox>
+                <TextBlock x:Name="CountText" FontSize="12.5" VerticalAlignment="Center" Foreground="#D9FFFFFF"
                            MaxWidth="190" TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </StackPanel>
@@ -272,24 +280,18 @@
           </Grid>
 
           <!-- Pemakaian komputer dan hitung mundur -->
-          <Grid x:Name="InfoExtras" Grid.Row="1" ColumnDefinitions="Auto,*" Margin="22,0,22,10" Height="28" IsVisible="False">
+          <Grid x:Name="InfoExtras" Grid.Row="1" ColumnDefinitions="Auto,*" Margin="22,0,22,10" Height="28" IsVisible="False" HorizontalAlignment="Left">
             <Border x:Name="StatsChip" CornerRadius="10" Background="#14FFFFFF" Padding="10,0" Height="28">
               <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                 <TextBlock Text="CPU" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" VerticalAlignment="Center" />
                 <TextBlock x:Name="CpuText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0%" />
                 <TextBlock Text="RAM" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" Margin="6,0,0,0" VerticalAlignment="Center" />
                 <TextBlock x:Name="RamText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0%" />
-              </StackPanel>
-            </Border>
-            <Border x:Name="CountChip" Grid.Column="1" CornerRadius="10" Background="#14FFFFFF" Padding="10,0" Height="28" Margin="8,0,0,0" HorizontalAlignment="Stretch">
-              <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
-                <Viewbox Width="13" Height="13" VerticalAlignment="Center"><Canvas Width="24" Height="24">
-                  <Path Stroke="#FBBF24" StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round"
-                        Data="M5,21 V4 M5,4 H17 L15,8 L17,12 H5" />
+                <Viewbox Width="10" Height="10" Margin="6,0,0,0" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                  <Path Stroke="#8CFFFFFF" StrokeThickness="3" StrokeLineCap="Round" StrokeJoin="Round" Data="M12,3 V20 M5,13 L12,20 L19,13" />
                 </Canvas></Viewbox>
-                <TextBlock x:Name="CountText" Grid.Column="1" Margin="6,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
-              </Grid>
+                <TextBlock x:Name="NetText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0 KB/s" />
+              </StackPanel>
             </Border>
           </Grid>
 
@@ -320,7 +322,10 @@
               <Button x:Name="Timer15" Classes="chip" Content="15 mnt" />
               <Button x:Name="TimerFocus" Classes="chip" Content="Fokus" />
             </StackPanel>
-            <Button x:Name="TimerCancel" Grid.Column="2" Classes="chip" Content="Batal" IsVisible="False" />
+            <StackPanel x:Name="TimerRunChips" Grid.Column="2" Orientation="Horizontal" Spacing="6" IsVisible="False">
+              <Button x:Name="TimerPlus5" Classes="chip" Content="+5 mnt" />
+              <Button x:Name="TimerCancel" Classes="chip" Content="Batal" />
+            </StackPanel>
           </Grid>
           <!-- Rak file -->
           <Grid x:Name="ShelfStripInfo" Grid.Row="3" Height="58" Margin="20,0,20,8" ColumnDefinitions="*,Auto" IsVisible="False">

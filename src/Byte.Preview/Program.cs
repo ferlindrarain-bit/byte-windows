@@ -159,9 +159,9 @@ Render("45-cuaca-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, 
 Render("46-cuaca-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); });
 Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewSwipe(-34); });
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
-Render("49-perbarui", (v, s) => { v.ShowUpdate("1.8.0", true, () => { }); });
-Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("1.8.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("1.7.0", () => { }); });
+Render("49-perbarui", (v, s) => { v.ShowUpdate("1.9.0", true, () => { }); });
+Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("1.9.0", 0.46, false); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("1.8.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });
@@ -179,6 +179,31 @@ Settings.Current.ClipHistory = false;
 Render("55-riwayat-mati", (v, s) => { v.PreviewOpenClip(); });
 Render("56-istirahat-mata", (v, s) => { v.PreviewEye(); });
 Render("57-minum-air", (v, s) => { v.PreviewWater(); });
+// 1.8
+Render("58-flashdisk", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaiseDrive(new DriveNotice("E:\\", "SANDISK", true, 12_400_000_000, 32_000_000_000)); });
+Render("59-baterai-penuh", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 99, true, true)); s.RaiseBattery(new BatteryInfo(true, 100, true, true)); });
+Render("60-numlock", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.ShowNum(true); });
+Render("61-disk-penuh", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewDisk(); });
+Render("62-hujan", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewRain(); });
+Settings.Current.ShowSeconds = true; Settings.Current.CompactDate = true;
+Render("63-ringkas-detik-tanggal", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.SetWeather(wxNow); v.PreviewEndPopup(); });
+Settings.Current.ShowSeconds = false; Settings.Current.CompactDate = false; Settings.Current.ClockFormat = "12";
+Render("64-ringkas-12jam", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
+Settings.Current.ShowStats = true;
+Render("65-terbuka-12jam-statistik", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); }, h: 300);
+Settings.Current.ClockFormat = "24";
+Render("66-terbuka-statistik", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); }, h: 300);
+Settings.Current.ShowStats = false;
+Settings.Current.ClipHistory = true;
+Render("67-salinan-tautan", (v, s) => {
+    v.PreviewAddClip(L.T("Rapat tim dipindah ke Kamis jam 10", "Team meeting moved to Thursday at 10"), 42);
+    v.PreviewAddClip("https://github.com/ferlindrarain-bit/byte-windows", 18);
+    v.PreviewAddClip(L.T("Jl. Merdeka No. 12, Bandung", "12 Harbor Street, Seattle"), 6);
+    v.PreviewOpenClip(); }, h: 300);
+Settings.Current.ClipHistory = false;
+Settings.Current.EdgeWindows = true;
+Render("68-tepi-warna-windows", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
+Settings.Current.EdgeWindows = false;
 Settings.Current.CountdownName = null; Settings.Current.CountdownDate = null;
 Settings.Current.WeatherPlace = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });

@@ -12,6 +12,8 @@ namespace ByteIsland;
 public sealed class EqBars : Control
 {
     public static bool AnimationsEnabled { get; set; } = true;
+    /// <summary>Gerak lebih tenang (efek animasi Windows mati atau Penghemat baterai aktif): batang bergerak lebih jarang.</summary>
+    public static bool Calm { get; set; }
 
     public static readonly StyledProperty<double> BarHeightProperty =
         AvaloniaProperty.Register<EqBars, double>(nameof(BarHeight), 16);
@@ -59,7 +61,7 @@ public sealed class EqBars : Control
     private void SetRate(bool fast)
     {
         if (_timer == null) return;
-        var iv = TimeSpan.FromMilliseconds(fast ? 16 : 250);
+        var iv = TimeSpan.FromMilliseconds(fast ? (Calm ? 66 : 16) : 250);
         if (_timer.Interval != iv) _timer.Interval = iv;
     }
 

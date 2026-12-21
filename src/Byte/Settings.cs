@@ -85,6 +85,21 @@ public sealed class Settings
     public bool EyeReminder { get; set; }
     public bool WaterReminder { get; set; }
 
+    // ---- Baru di 1.8 ----
+    public bool DriveNotice { get; set; } = true;
+    public bool DiskNotice { get; set; } = true;
+    public DateTime LastDiskNotice { get; set; }
+    public bool RainAlert { get; set; } = true;
+    public bool ShowSeconds { get; set; }
+    /// <summary>Format jam: "24" atau "12".</summary>
+    public string? ClockFormat { get; set; } = "24";
+    /// <summary>Tanggal pendek di samping jam saat pulau kecil.</summary>
+    public bool CompactDate { get; set; }
+    /// <summary>Ikuti pengaturan "efek animasi" Windows dan mode hemat baterai.</summary>
+    public bool FollowWindowsMotion { get; set; } = true;
+    /// <summary>Garis tepi berwarna memakai warna aksen Windows (bukan warna lagu).</summary>
+    public bool EdgeWindows { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool CountdownActive => !string.IsNullOrWhiteSpace(CountdownName) && CountdownDate is { } d && d.Date >= DateTime.Today;
 
@@ -122,11 +137,35 @@ public sealed class Settings
             if ((Current.FocusMinutes, Current.BreakMinutes) is not ((25, 5) or (45, 10) or (50, 10)))
                 (Current.FocusMinutes, Current.BreakMinutes) = (25, 5);
             if (Current.CountdownName is { Length: > 40 } cn) Current.CountdownName = cn[..40];
+            if (Current.ClockFormat is not ("24" or "12")) Current.ClockFormat = "24";
             if (Current.WeatherUnit is not ("c" or "f")) Current.WeatherUnit = "c";
             if (Current.IslandColor is not ("black" or "graphite" or "midnight" or "plum")) Current.IslandColor = "black";
         }
         catch { Current = new Settings(); }
     }
+
+    /// <summary>Pulihkan pengaturan dari cadangan. Mengembalikan false kalau isinya bukan pengaturan Byte.</summary>
+    public static bool Import(string json)
+    {
+        try
+        {
+            using (var doc = JsonDocument.Parse(json))
+                if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("FirstRunDone", out _)) return false;
+            var s = JsonSerializer.Deserialize<Settings>(json);
+            if (s == null) return false;
+            var keepDnd = Current.DndUntil;
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(FilePath, json);
+            Load();
+            Current.DndUntil = keepDnd;
+            Save();
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Isi pengaturan saat ini, untuk dicadangkan.</summary>
+    public static string Export() => JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true });
 
     public static void Save()
     {

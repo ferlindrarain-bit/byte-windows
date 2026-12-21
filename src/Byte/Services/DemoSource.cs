@@ -22,6 +22,10 @@ public sealed class DemoSource : ISystemSource
     public event Action<FileNotice>? FileArrived;
     public event Action<DeviceInfo>? DeviceChanged;
     public event Action<bool>? MicMuteChanged;
+    public event Action<DriveNotice>? DriveChanged;
+    public event Action<bool>? NumLockChanged;
+    public void RaiseDrive(DriveNotice d) => DriveChanged?.Invoke(d);
+    public void RaiseNumLock(bool on) => NumLockChanged?.Invoke(on);
     public bool MicMuted { get; private set; }
     public bool MicAvailable => true;
     public void SetMicMuted(bool muted)
@@ -43,7 +47,7 @@ public sealed class DemoSource : ISystemSource
     public SystemStats? ReadStats()
     {
         double t = (DateTime.Now - _t0).TotalSeconds;
-        return new SystemStats(23 + 9 * Math.Sin(t / 3), 58 + 2 * Math.Sin(t / 11), 9.3, 16);
+        return new SystemStats(23 + 9 * Math.Sin(t / 3), 58 + 2 * Math.Sin(t / 11), 9.3, 16, 1.4e6 + 3e5 * Math.Sin(t / 2), 9e4);
     }
     public double IdleSeconds => 0;
 

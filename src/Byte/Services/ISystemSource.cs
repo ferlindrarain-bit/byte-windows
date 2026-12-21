@@ -54,13 +54,16 @@ public enum ClipKind { Text, Image, Files }
 public readonly record struct ClipInfo(ClipKind Kind, int Count, string? Text = null);
 
 /// <summary>Pemakaian komputer saat ini: prosesor (0..100) dan memori.</summary>
-public readonly record struct SystemStats(double Cpu, double RamPct, double RamUsedGb, double RamTotalGb);
+public readonly record struct SystemStats(double Cpu, double RamPct, double RamUsedGb, double RamTotalGb, double Down = 0, double Up = 0);
 
 /// <summary>File baru selesai masuk ke folder Unduhan atau Tangkapan layar.</summary>
 public sealed record FileNotice(string Path, string Name, long Size, int Count, bool Screenshot);
 
 /// <summary>Perangkat Bluetooth (earphone, mouse, dan lainnya) baru tersambung atau terputus.</summary>
 public sealed record DeviceInfo(string Name, bool Connected, DeviceKind Kind);
+
+/// <summary>Flashdisk atau drive lepasan dicolok (Added) atau dilepas.</summary>
+public sealed record DriveNotice(string Root, string Label, bool Added, long FreeBytes, long TotalBytes);
 
 /// <summary>Jenis perangkat, untuk memilih ikon.</summary>
 public enum DeviceKind { Audio, Input, Other }
@@ -91,6 +94,10 @@ public interface ISystemSource : IDisposable
     event Action<FileNotice>? FileArrived;
     /// <summary>Perangkat Bluetooth tersambung atau terputus.</summary>
     event Action<DeviceInfo>? DeviceChanged;
+    /// <summary>Flashdisk dicolok atau dilepas.</summary>
+    event Action<DriveNotice>? DriveChanged;
+    /// <summary>Num Lock dinyalakan atau dimatikan.</summary>
+    event Action<bool>? NumLockChanged;
     /// <summary>Mikrofon dibisukan (true) atau aktif lagi (false), dari Byte atau dari aplikasi lain.</summary>
     event Action<bool>? MicMuteChanged;
 

@@ -160,12 +160,14 @@ public partial class IslandView : UserControl
     public event Action<double, double>? FrameStats;
 
     /// <summary>Pengali lama gerakan sesuai pilihan gaya gerak.</summary>
-    private static double MotionScale => Settings.Current.Motion switch
+    private static double MotionScale => Calm ? 0.7 : Settings.Current.Motion switch
     {
         "Cepat" => 0.75,
         "Normal" => 1.0,
         _ => 1.3,
     };
+    /// <summary>Gerak tenang: efek animasi Windows dimatikan atau Penghemat baterai aktif (kalau diikuti).</summary>
+    private static bool Calm;
 
     /// <summary>Ukuran atau posisi pulau berubah (dipakai jendela untuk mengatur area klik).</summary>
     public event Action? PillGeometryChanged;
@@ -203,6 +205,7 @@ public partial class IslandView : UserControl
         PillHost.AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         PillHost.AddHandler(DragDrop.DropEvent, OnDrop);
         TimerCancel.Click += (_, _) => CancelTimer();
+        TimerPlus5.Click += (_, _) => ExtendTimer(5);
         ClipClear.Click += (_, _) => { _clips.Clear(); RebuildClipRows(); Apply(); };
         MediaBar.PointerPressed += OnSeekPressed;
         MediaBar.PointerMoved += OnSeekMoved;
@@ -220,7 +223,7 @@ public partial class IslandView : UserControl
             if (_suppressHover && (DateTime.Now - _suppressSince).TotalMilliseconds > 700) _suppressHover = false;
             // Langsung terbuka tanpa jeda (kecuali saat sedang menyingkir, supaya tidak
             // terbuka sendiri ketika kursor lewat menuju tab).
-            if (!_hover && !_peeking && !_suppressHover) { _hover = true; Apply(); }
+            if (!_hover && !_peeking && !_suppressHover && !_menuOpen) { _hover = true; Apply(); }
         };
         PillHost.PointerExited += (_, _) => { Dbg("exit"); SetPointerInside(false); };
         PillHost.PointerPressed += (_, e) =>
@@ -240,7 +243,24 @@ public partial class IslandView : UserControl
                 e.Handled = true;
                 return;
             }
-            if (!_hover && e.GetCurrentPoint(PillHost).Properties.IsLeftButtonPressed)
+            var props = e.GetCurrentPoint(PillHost).Properties;
+            // Klik tengah: putar atau jeda lagu.
+            if (props.IsMiddleButtonPressed && _media != null && _src != null)
+            {
+                e.Handled = true;
+                PlayGlyph.Data = Geo(_media.IsPlaying ? "GPlay" : "GPause");
+                _ = _src.PlayPauseAsync();
+                StartGlow(_accent);
+                return;
+            }
+            // Klik kanan: menu cepat.
+            if (props.IsRightButtonPressed)
+            {
+                e.Handled = true;
+                ShowQuickMenu();
+                return;
+            }
+            if (!_hover && props.IsLeftButtonPressed)
             {
                 _pointerInside = true; _hover = true; Apply();
             }
@@ -300,7 +320,7 @@ public partial class IslandView : UserControl
 
         var since = now - _pointerChangedAt;
         double openDelay = _peeking ? 220 : 0;
-        if (!_hover && _pointerInside && !_suppressHover && since.TotalMilliseconds >= openDelay) { _hover = true; Apply(); }
+        if (!_hover && _pointerInside && !_suppressHover && !_menuOpen && since.TotalMilliseconds >= openDelay) { _hover = true; Apply(); }
         else if (_hover && !_pointerInside && since.TotalMilliseconds >= 260 && now >= _wheelUntil && !_dragging) { _hover = false; Apply(); }
 
         // Penjaga: kalau layar berhenti mengirim bingkai (misalnya jendela disembunyikan), selesaikan animasi.
@@ -491,6 +511,8 @@ public partial class IslandView : UserControl
         src.FileArrived += OnFile;
         src.DeviceChanged += OnDevice;
         src.MicMuteChanged += OnMicMute;
+        src.DriveChanged += OnDrive;
+        src.NumLockChanged += ShowNum;
         _micMuted = src.MicMuted;
         UpdateMicView();
         _battery = src.Battery;
@@ -520,7 +542,7 @@ public partial class IslandView : UserControl
             {
                 UpdateClock();
                 UpdateExtras(false);
-                double ih = InfoH + (InfoExtras.IsVisible ? 38 : 0) + (ShelfStripInfo.IsVisible ? ShelfStripH : 0);
+                double ih = InfoH + (InfoHeader.Height - 110) + (InfoExtras.IsVisible ? 38 : 0) + (ShelfStripInfo.IsVisible ? ShelfStripH : 0);
                 InfoLayer.Height = ih;
                 Show(InfoLayer, InfoW, ih, InfoR);
             }
@@ -550,7 +572,8 @@ public partial class IslandView : UserControl
         ShelfBadge.IsVisible = badge;
         bool wx = !hasMedia && _weather != null && Settings.Current.WeatherReady;
         WxCompact.IsVisible = wx;
-        double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13 + (wx ? (batt ? 70 : 60) : 0)
+        int extraChars = lyricLine || TimerRunning ? 0 : Math.Max(0, (CompactClock.Text ?? "").Length - 5);
+        double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13 + extraChars * 7.4 + (wx ? (batt ? 70 : 60) : 0)
                    + (badge ? 26 + 6.5 * ShelfBadgeText.Text!.Length : 0);
         CompactLayer.Width = w;
         CompactArt.IsVisible = hasMedia;
@@ -575,7 +598,7 @@ public partial class IslandView : UserControl
             // Membesar: sedikit memantul. Mengecil: lebih tenang dan sedikit lebih cepat.
             bool grow = w * h >= _sw.Target * _sh.Target;
             double k = MotionScale;
-            double resp = (grow ? 0.52 : 0.44) * k, damp = grow ? (k > 1 ? 0.82 : 0.78) : 0.92;
+            double resp = (grow ? 0.52 : 0.44) * k, damp = Calm ? 1.0 : grow ? (k > 1 ? 0.82 : 0.78) : 0.92;
             _sw.Set(w, resp, damp);
             _sh.Set(h, resp, damp);
             _sr.Set(r, resp * 0.85, 1.0);
@@ -663,6 +686,102 @@ public partial class IslandView : UserControl
         Pop(Popup.Activity, 1.8);
     }
 
+    public void ShowNum(bool on)
+    {
+        if (!Settings.Current.VolumePopup || Quiet) return;
+        SetActIcon(null, "M4,6 H20 V18 H4 Z M8,10 V14 M12,9.5 V14.5 M16,10 V14", on ? BatteryGlyph.Green : Color.FromArgb(160, 255, 255, 255));
+        SetActText(on ? L.T("Num Lock aktif", "Num Lock on") : L.T("Num Lock mati", "Num Lock off"), "");
+        Pop(Popup.Activity, 1.6);
+    }
+
+    // ================= Flashdisk, baterai penuh, disk hampir penuh, hujan =================
+    private const string UsbStroke = "M9,2.5 H15 V8 H9 Z M7,8 H17 V18.5 A2.5,2.5 0 0 1 14.5,21 H9.5 A2.5,2.5 0 0 1 7,18.5 Z M10.5,4.5 V6 M13.5,4.5 V6";
+    private const string DiskStroke = "M3,7 A2,2 0 0 1 5,5 H19 A2,2 0 0 1 21,7 V17 A2,2 0 0 1 19,19 H5 A2,2 0 0 1 3,17 Z M7,15 H11 M16.5,15 A0.5,0.5 0 1 1 16.49,15 Z";
+    private const string RainStroke = "M7,15 A4.5,4.5 0 0 1 6.6,6.02 A6,6 0 0 1 18.2,5.2 A4.9,4.9 0 0 1 18,15 Z M8,18 L7,21 M12,18 L11,21 M16,18 L15,21";
+
+    private void OnDrive(DriveNotice d)
+    {
+        if (!Settings.Current.DriveNotice || Quiet) return;
+        string name = (string.IsNullOrWhiteSpace(d.Label) ? L.T("Flashdisk", "USB drive") : d.Label.Trim()) + $" ({d.Root.TrimEnd('\\', '/')})";
+        if (d.Added)
+        {
+            string root = d.Root;
+            ShowNotice(L.T("Flashdisk tersambung", "USB drive connected"),
+                       name + " · " + L.T($"{FmtSize(d.FreeBytes)} kosong", $"{FmtSize(d.FreeBytes)} free"),
+                       Blue, null, UsbStroke, null, L.T("Buka", "Open"), () => OpenFile(root), 5);
+            StartGlow(Blue);
+        }
+        else
+        {
+            if (NoticeShowing) return;
+            SetActIcon(null, UsbStroke, Color.FromArgb(170, 255, 255, 255));
+            SetActText(L.T("Flashdisk dilepas", "USB drive removed"), name, Color.FromArgb(170, 255, 255, 255));
+            _wheelUntil = DateTime.Now.AddSeconds(2);
+            Pop(Popup.Activity, 2);
+        }
+    }
+
+    private DateTime _lastDiskCheck = DateTime.MinValue, _lastRainAlert = DateTime.MinValue;
+    private bool _fullShown;
+
+    /// <summary>Disk sistem hampir penuh: beri tahu paling banyak sekali sehari.</summary>
+    private void CheckDisk(DateTime now)
+    {
+        if (!Settings.Current.DiskNotice || (now - _lastDiskCheck).TotalMinutes < 30) return;
+        _lastDiskCheck = now;
+        if (Settings.Current.LastDiskNotice.Date == now.Date || Quiet || NoticeShowing || _hover) return;
+        try
+        {
+            string root = System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "/";
+            if (string.IsNullOrEmpty(root)) root = "/";
+            var di = new System.IO.DriveInfo(root);
+            if (!di.IsReady || di.TotalSize <= 0) return;
+            long free = di.AvailableFreeSpace;
+            bool low = free < 5L * 1024 * 1024 * 1024 || free < di.TotalSize / 20;
+            if (Environment.GetEnvironmentVariable("BYTE_DEMO_DISKLOW") == "1") low = true;
+            if (!low) return;
+            Settings.Current.LastDiskNotice = now;
+            Settings.Save();
+            ShowDiskNotice(root.TrimEnd('\\', '/'), free, di.TotalSize);
+        }
+        catch { }
+    }
+
+    private void ShowDiskNotice(string letter, long free, long total) =>
+        ShowNotice(L.T($"Disk {letter} hampir penuh", $"Drive {letter} is almost full"),
+                   L.T($"Sisa {FmtSize(free)} dari {FmtSize(total)}", $"{FmtSize(free)} left of {FmtSize(total)}"),
+                   TimerOrange, null, DiskStroke, null, L.T("Bersihkan", "Clean up"), OpenStorageSettings, 8);
+
+    public void PreviewDisk() => ShowDiskNotice("C:", 3_400_000_000, 237_000_000_000);
+    public void PreviewRain() => ShowRainNotice(80, "Bandung");
+
+    private static void OpenStorageSettings()
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    /// <summary>Hujan kemungkinan besar turun dalam dua jam: beri tahu paling sering tiap 4 jam.</summary>
+    private void CheckRain(DateTime now)
+    {
+        var w = _weather;
+        if (w == null || !Settings.Current.RainAlert || !Settings.Current.WeatherReady) return;
+        if (w.RainChance < 60 || w.Kind is WeatherKind.Rain or WeatherKind.Storm or WeatherKind.Drizzle) return;
+        if ((now - _lastRainAlert).TotalHours < 4 || Quiet || NoticeShowing || _hover) return;
+        _lastRainAlert = now;
+        ShowRainNotice(w.RainChance, (Settings.Current.WeatherPlace ?? "").Split(',')[0].Trim());
+    }
+
+    private void ShowRainNotice(int chance, string place) =>
+        ShowNotice(L.T($"Kemungkinan hujan {chance}%", $"{chance}% chance of rain"),
+                   string.IsNullOrEmpty(place) ? L.T("Dalam dua jam ke depan. Siapkan payung.", "In the next two hours. Take an umbrella.")
+                                               : L.T($"Dalam dua jam di {place}. Siapkan payung.", $"In the next two hours in {place}. Take an umbrella."),
+                   Blue, null, RainStroke, null, null, null, 6);
+
     public void ShowCaps(bool on)
     {
         if (!Settings.Current.VolumePopup || Quiet) return;
@@ -687,7 +806,7 @@ public partial class IslandView : UserControl
     {
         _glowColor = color;
         _glowP = 0;
-        if (!AnimationsEnabled) { _glowP = -1; return; }
+        if (!AnimationsEnabled || Calm) { _glowP = -1; return; }
         Kick();
     }
 
@@ -880,6 +999,7 @@ public partial class IslandView : UserControl
     {
         var old = _battery;
         _battery = b;
+        if (!b.PluggedIn || b.Percent < 95) _fullShown = false;
         UpdateBatteryGlyphs();
         if (!b.HasBattery) { Apply(); return; }
         if (b.PluggedIn && !old.PluggedIn)
@@ -889,6 +1009,11 @@ public partial class IslandView : UserControl
         }
         else if (!b.PluggedIn && old.PluggedIn)
             ShowBatteryPopup(L.T("Pengisi daya dicabut", "Charger unplugged"), Colors.White);
+        else if (b.PluggedIn && b.Percent >= 100 && old.Percent < 100 && !_fullShown && Settings.Current.BatteryNotice && !Quiet)
+        {
+            _fullShown = true;
+            ShowBatteryPopup(L.T("Baterai penuh", "Battery full"), BatteryGlyph.Green);
+        }
         else if (!b.PluggedIn && (old.Percent > 20 && b.Percent <= 20 || old.Percent > 10 && b.Percent <= 10))
         {
             ShowBatteryPopup(L.T("Baterai lemah", "Battery low"), BatteryGlyph.Red);
@@ -1010,6 +1135,23 @@ public partial class IslandView : UserControl
 
     private static string Minutes(int m) => L.T($"{m} menit", m == 1 ? "1 minute" : $"{m} minutes");
 
+    /// <summary>Tambah waktu timer yang sedang berjalan.</summary>
+    public void ExtendTimer(int minutes)
+    {
+        if (_timerEnd is not { } end || !TimerRunning) return;
+        _timerEnd = end.AddMinutes(minutes);
+        if (_focusDndUntil is { } fu && Settings.Current.DndUntil == fu)
+        {
+            _focusDndUntil = _timerEnd;
+            Settings.Current.DndUntil = _timerEnd;
+            Settings.Save();
+        }
+        _timerLastShown = -1;
+        UpdateTimerView();
+        UpdateClock();
+        TimerChanged?.Invoke();
+    }
+
     public void StartTimer(int minutes)
     {
         EndFocusDnd();
@@ -1063,6 +1205,12 @@ public partial class IslandView : UserControl
             Settings.Save();
         }
         _focusDndUntil = null;
+    }
+
+    /// <summary>Ctrl+Alt+F: mulai mode fokus, atau batalkan kalau fokus sedang berjalan.</summary>
+    public void ToggleFocus()
+    {
+        if (FocusRunning) CancelTimer(); else StartFocus();
     }
 
     public void CancelTimer()
@@ -1148,7 +1296,7 @@ public partial class IslandView : UserControl
     {
         bool on = TimerRunning;
         TimerChips.IsVisible = !on;
-        TimerCancel.IsVisible = on;
+        TimerRunChips.IsVisible = on;
         TimerLeft.IsVisible = on;
         TimerLeft.Foreground = new SolidColorBrush(TimerColor);
         TimerLabel.Text = !on ? "Timer" : _timerKind switch
@@ -1566,6 +1714,63 @@ public partial class IslandView : UserControl
     }
     private DateTime _wheelUntil;
 
+    // ================= Menu cepat (klik kanan) =================
+    /// <summary>Dipanggil untuk tindakan menu yang diurus aplikasi: "settings", "hide", "dnd1h", "dndoff".</summary>
+    public Action<string>? MenuAction { get; set; }
+
+    private void ShowQuickMenu()
+    {
+        var items = new List<object>();
+        MenuItem Item(string text, Action act, string? gesture = null)
+        {
+            var mi = new MenuItem { Header = text };
+            if (gesture != null) mi.InputGesture = KeyGesture.Parse(gesture);
+            mi.Click += (_, _) => act();
+            return mi;
+        }
+        if (_media != null && _src != null)
+        {
+            items.Add(Item(_media.IsPlaying ? L.T("Jeda lagu", "Pause") : L.T("Putar lagu", "Play"), () => _ = _src.PlayPauseAsync()));
+            items.Add(Item(L.T("Lagu berikutnya", "Next song"), () => SkipTrack(true)));
+            items.Add(new Separator());
+        }
+        if (TimerRunning)
+        {
+            items.Add(Item(L.T("Tambah 5 menit", "Add 5 minutes"), () => ExtendTimer(5)));
+            items.Add(Item(L.T("Batalkan timer", "Cancel timer"), CancelTimer));
+        }
+        else
+        {
+            items.Add(Item(L.T($"Mode fokus ({Settings.Current.FocusMinutes} menit)", $"Focus mode ({Settings.Current.FocusMinutes} minutes)"), StartFocus, "Ctrl+Alt+F"));
+            items.Add(Item(L.T("Timer 5 menit", "5 minute timer"), () => StartTimer(5)));
+        }
+        items.Add(Item(L.T("Riwayat salinan", "Clipboard history"), ToggleClipHistory, "Ctrl+Alt+V"));
+        items.Add(Item(Settings.Current.DndActive ? L.T("Matikan Jangan Ganggu", "Turn off Do Not Disturb") : L.T("Jangan Ganggu 1 jam", "Do Not Disturb for 1 hour"),
+                       () => MenuAction?.Invoke(Settings.Current.DndActive ? "dndoff" : "dnd1h")));
+        items.Add(new Separator());
+        items.Add(Item(L.T("Pengaturan…", "Settings…"), () => MenuAction?.Invoke("settings")));
+        items.Add(Item(L.T("Sembunyikan Byte", "Hide Byte"), () => MenuAction?.Invoke("hide"), "Ctrl+Alt+B"));
+        var menu = new ContextMenu
+        {
+            ItemsSource = items, Placement = PlacementMode.Pointer, VerticalOffset = 6,
+            Background = new SolidColorBrush(Color.FromArgb(246, 24, 24, 27)), BorderBrush = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(5), FontSize = 13,
+        };
+        // Selama menu terbuka, pulau tetap kecil supaya menu tidak menumpuk di atas pulau yang membesar.
+        _menuOpen = true;
+        _hover = false;
+        Apply();
+        menu.Closed += (_, _) =>
+        {
+            _menuOpen = false;
+            _suppressHover = _pointerInside;
+            _suppressSince = DateTime.Now;
+        };
+        menu.Open(PillHost);
+    }
+
+    private bool _menuOpen;
+
     // ================= Riwayat salinan =================
     private readonly List<(string Text, DateTime At)> _clips = new();
     private const int ClipMax = 6;
@@ -1644,7 +1849,10 @@ public partial class IslandView : UserControl
             string one = string.Join(" ", text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
             if (one.Length > 120) one = one[..120];
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            g.Children.Add(new TextBlock { Text = one, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            bool link = Uri.TryCreate(text.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) && !text.Trim().Contains(' ');
+            var txt = new TextBlock { Text = one, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            if (link) txt.Foreground = new SolidColorBrush(Color.FromRgb(147, 197, 253));
+            g.Children.Add(txt);
             var ago = new TextBlock { Text = Ago(at), FontSize = 11, Margin = new Thickness(10, 0, 0, 0), Foreground = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
             Grid.SetColumn(ago, 1);
             g.Children.Add(ago);
@@ -1657,7 +1865,32 @@ public partial class IslandView : UserControl
             b.Classes.Add("cliprow");
             var t = text;
             b.Click += (_, _) => CopyBack(t);
-            ClipRows.Children.Add(b);
+            Avalonia.Automation.AutomationProperties.SetName(b, L.T("Salin lagi: ", "Copy again: ") + one);
+            // Tombol kecil di kanan: buka tautan, dan hapus satu baris.
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
+            row.Children.Add(b);
+            if (link)
+            {
+                var open = new Button { Content = L.T("Buka", "Open"), Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                open.Classes.Add("chip");
+                var u = uri!.AbsoluteUri;
+                open.Click += (_, _) => { try { OpenFile(u); } catch { } CloseClipHistory(); };
+                Grid.SetColumn(open, 1);
+                row.Children.Add(open);
+            }
+            var del = new Button { Padding = new Thickness(7), Margin = new Thickness(2, 0, 0, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            del.Classes.Add("icon");
+            del.Content = new Avalonia.Controls.Shapes.Path
+            {
+                Data = StreamGeometry.Parse("M6,6 L18,18 M18,6 L6,18"), Stroke = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)),
+                StrokeThickness = 2.2, StrokeLineCap = PenLineCap.Round, Width = 9, Height = 9, Stretch = Stretch.Uniform,
+            };
+            Avalonia.Automation.AutomationProperties.SetName(del, L.T("Hapus dari riwayat", "Remove from history"));
+            ToolTip.SetTip(del, L.T("Hapus", "Remove"));
+            del.Click += (_, _) => { _clips.RemoveAll(c => c.Text == t); RebuildClipRows(); Apply(); };
+            Grid.SetColumn(del, 2);
+            row.Children.Add(del);
+            ClipRows.Children.Add(row);
             h += 36;
         }
         _clipH = h;
@@ -1703,15 +1936,15 @@ public partial class IslandView : UserControl
             {
                 CpuText.Text = $"{Math.Round(st.Cpu):0}%"; RamText.Text = $"{Math.Round(st.RamPct):0}%";
                 CpuText.Foreground = st.Cpu > 85 ? new SolidColorBrush(Red) : Brushes.White;
+                NetText.Text = NetMeter.Fmt(st.Down, L.Culture);
                 RamText.Foreground = st.RamPct > 90 ? new SolidColorBrush(Red) : Brushes.White;
-                ToolTip.SetTip(StatsChip, L.T($"Prosesor {st.Cpu:0}% · Memori {st.RamUsedGb:0.0} dari {st.RamTotalGb:0} GB", $"Processor {st.Cpu:0}% · Memory {st.RamUsedGb:0.0} of {st.RamTotalGb:0} GB"));
+                ToolTip.SetTip(StatsChip, L.T($"Prosesor {st.Cpu:0}% · Memori {st.RamUsedGb:0.0} dari {st.RamTotalGb:0} GB\nUnduh {NetMeter.Fmt(st.Down, L.Culture)} · Unggah {NetMeter.Fmt(st.Up, L.Culture)}", $"Processor {st.Cpu:0}% · Memory {st.RamUsedGb:0.0} of {st.RamTotalGb:0} GB\nDownload {NetMeter.Fmt(st.Down, L.Culture)} · Upload {NetMeter.Fmt(st.Up, L.Culture)}"));
             }
             else stats = false;
         }
         StatsChip.IsVisible = stats;
-        CountChip.Margin = new Thickness(stats ? 8 : 0, 0, 0, 0);
         bool count = Settings.Current.CountdownActive;
-        CountChip.IsVisible = count;
+        InfoCount.IsVisible = count;
         if (count)
         {
             var name = Settings.Current.CountdownName!.Trim();
@@ -1722,13 +1955,31 @@ public partial class IslandView : UserControl
                 1 => L.T($"Besok: {name}", $"Tomorrow: {name}"),
                 _ => L.T($"{days} hari lagi: {name}", $"{days} days: {name}"),
             };
-            ToolTip.SetTip(CountChip, Settings.Current.CountdownDate.Value.ToString(L.En ? "dddd, MMMM d, yyyy" : "dddd, d MMMM yyyy", L.Culture));
+            ToolTip.SetTip(InfoCount, Settings.Current.CountdownDate.Value.ToString(L.En ? "dddd, MMMM d, yyyy" : "dddd, d MMMM yyyy", L.Culture));
         }
-        InfoExtras.IsVisible = stats || count;
+        InfoExtras.IsVisible = stats;
+        InfoHeader.Height = count && InfoWx.IsVisible ? 128 : 110;
+        // Dengan baris cuaca atau hitung mundur, keterangan baterai naik sejajar jam supaya tidak menimpa tulisan di kiri.
+        bool tall = InfoWx.IsVisible || count;
+        var va = tall ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Center;
+        InfoBatteryPanel.VerticalAlignment = va;
+        InfoHint.VerticalAlignment = va;
+        InfoBatteryPanel.Margin = InfoHint.Margin = new Thickness(0, tall ? (InfoHeader.Height - (count && InfoWx.IsVisible ? 106 : 85)) / 2 + 8 : 0, 26, 0);
     }
+
+    private DateTime _lastCalmCheck;
 
     private void OnHalfSecond(DateTime now)
     {
+        // Ikut efek animasi Windows dan Penghemat baterai (dicek tiap 10 detik).
+        if ((now - _lastCalmCheck).TotalSeconds >= 10)
+        {
+            _lastCalmCheck = now;
+            bool calm = Settings.Current.FollowWindowsMotion && WinLook.PreferCalm();
+            if (calm != Calm) { Calm = calm; EqBars.Calm = calm; }
+        }
+        CheckDisk(now);
+        CheckRain(now);
         // Pemakaian komputer diperbarui selama pulau terbuka tanpa lagu.
         if (_hover && _media == null && _active == InfoLayer && Settings.Current.ShowStats
             && (now - _lastStats).TotalSeconds >= 1.5)
@@ -1802,6 +2053,7 @@ public partial class IslandView : UserControl
     public void SetWeather(WeatherNow? w)
     {
         _weather = w;
+        if (w != null) CheckRain(DateTime.Now);
         UpdateWeatherView();
         Apply();
     }
@@ -1925,16 +2177,32 @@ public partial class IslandView : UserControl
     private void UpdateClock()
     {
         var now = DateTime.Now;
-        var hm = now.ToString("HH:mm", CultureInfo.InvariantCulture);
-        CompactClock.Text = TimerRunning ? FmtTimer(TimerRemaining) : hm;
+        var hm = ClockText(now, Settings.Current.ShowSeconds);
+        string compact = hm;
+        if (Settings.Current.CompactDate && _media == null)
+        {
+            var dd = now.ToString(L.En ? "ddd d" : "ddd d", L.Culture).Replace(".", "");
+            compact = (dd.Length > 0 ? char.ToUpper(dd[0]) + dd[1..] : dd) + "  " + hm;
+        }
+        string old = CompactClock.Text ?? "";
+        CompactClock.Text = TimerRunning ? FmtTimer(TimerRemaining) : compact;
         CompactClock.Foreground = TimerRunning ? new SolidColorBrush(TimerColor) : Brushes.White;
-        InfoTime.Text = hm;
+        // Lebar pulau kecil ikut panjang tulisan jam (detik, AM/PM, tanggal).
+        if (old.Length != CompactClock.Text.Length && _active == CompactLayer) Apply();
+        InfoTime.Text = ClockText(now, false);
         var d = now.ToString(L.En ? "dddd, MMMM d" : "dddd, d MMMM", L.Culture);
         InfoDate.Text = d.Length > 0 ? char.ToUpper(d[0]) + d[1..] : d;
         if (_hover && _media != null) UpdateTimeline();
     }
 
-    /// <summary>Ambil warna menonjol dari sampul lagu, untuk warna batang equalizer.</summary>
+    /// <summary>Jam dalam format pilihan: 24 jam (14:05) atau 12 jam (2:05 PM), dengan atau tanpa detik.</summary>
+    private static string ClockText(DateTime t, bool seconds)
+    {
+        bool h12 = Settings.Current.ClockFormat == "12";
+        string f = h12 ? (seconds ? "h:mm:ss tt" : "h:mm tt") : (seconds ? "HH:mm:ss" : "HH:mm");
+        return t.ToString(f, CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Garis waktu dan cahaya lembut di belakang sampul mengikuti warna lagu.</summary>
     private void ApplyAccent()
     {
@@ -1948,7 +2216,9 @@ public partial class IslandView : UserControl
             : default;
         // Warna pulau dan garis tepi berwarna. Tanpa lagu, garis tepi memakai ungu Byte.
         Color? edge = null;
-        if (Settings.Current.ColorEdge)
+        if (Settings.Current.EdgeWindows)
+            edge = WinLook.Accent() ?? Color.FromRgb(0xB6, 0x9C, 0xFB);
+        else if (Settings.Current.ColorEdge)
             edge = _media != null && Settings.Current.AccentFromArt ? _accent : Color.FromRgb(0xB6, 0x9C, 0xFB);
         Surface.SetLook(PillSurface.FillFor(Settings.Current.IslandColor), edge);
     }
@@ -2064,6 +2334,21 @@ public partial class IslandView : UserControl
         ToolTip.SetTip(ShelfClearInfo, L.T("Kosongkan rak", "Clear shelf"));
         UpdateMicView();
         TimerCancel.Content = L.T("Batal", "Cancel");
+        TimerPlus5.Content = L.T("+5 mnt", "+5 min");
+        ToolTip.SetTip(TimerPlus5, L.T("Tambah 5 menit", "Add 5 minutes"));
+        // Nama tombol untuk pembaca layar (Narrator).
+        foreach (var (c, id, en) in new (Control, string, string)[]
+                 {
+                     (BtnPrev, "Lagu sebelumnya", "Previous song"), (BtnPlay, "Putar atau jeda", "Play or pause"),
+                     (BtnNext, "Lagu berikutnya", "Next song"), (BtnLyrics, "Tampilkan lirik", "Show lyrics"),
+                     (MicBtnMedia, "Bisukan mikrofon", "Mute microphone"), (MicBtnInfo, "Bisukan mikrofon", "Mute microphone"),
+                     (ShelfClearMedia, "Kosongkan rak", "Clear shelf"), (ShelfClearInfo, "Kosongkan rak", "Clear shelf"),
+                     (Timer5, "Timer 5 menit", "5 minute timer"), (Timer15, "Timer 15 menit", "15 minute timer"),
+                     (TimerFocus, "Mulai mode fokus", "Start focus mode"), (TimerPlus5, "Tambah 5 menit", "Add 5 minutes"),
+                     (TimerCancel, "Batalkan timer", "Cancel timer"), (ClipClear, "Bersihkan riwayat salinan", "Clear clipboard history"),
+                     (MediaBar, "Posisi lagu", "Song position"),
+                 })
+            Avalonia.Automation.AutomationProperties.SetName(c, L.T(id, en));
         UpdateTimerView();
         UpdateClock();
         UpdateBatteryGlyphs();

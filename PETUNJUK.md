@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 1.7.0)
+# Byte untuk Windows (versi 1.8.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,7 +6,19 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
-- **Riwayat salinan (baru di 1.7):** nyalakan dulu di Pengaturan, Fitur, "Riwayat salinan" (mati dari awal). Setelah itu tekan **Ctrl+Alt+V** dari mana saja, atau pilih dari menu tray, untuk melihat 6 teks terakhir yang kamu salin. Klik salah satunya untuk menyalinnya lagi, lalu tempel dengan Ctrl+V. Teksnya hanya disimpan di memori dan hilang saat Byte ditutup. Isi dari pengelola kata sandi tidak pernah ikut. Tombol **Bersihkan** menghapus semuanya.
+- **Menu cepat (baru di 1.8):** klik kanan pulau untuk menu berisi putar/jeda dan lagu berikutnya, timer 5 menit atau mode fokus, riwayat salinan, Jangan Ganggu 1 jam, Pengaturan, dan Sembunyikan. Saat timer berjalan, menu menawarkan **Tambah 5 menit** dan **Batalkan timer**. Tombol **+5 mnt** juga ada di pulau yang terbuka.
+- **Klik tengah (baru di 1.8):** klik tombol tengah atau roda mouse di atas pulau untuk memutar atau menjeda lagu.
+- **Flashdisk (baru di 1.8):** saat flashdisk dicolok, pulau menampilkan nama dan sisa ruangnya. Klik **Buka** untuk melihat isinya. Saat dicabut juga diberi tahu sebentar. Bisa dimatikan di Pengaturan, Fitur, Pemberitahuan.
+- **Penyimpanan hampir penuh (baru di 1.8):** paling banyak sekali sehari, saat drive C tinggal kurang dari 5 GB atau 5%. Tombol **Bersihkan** membuka pengaturan penyimpanan Windows.
+- **Baterai penuh dan Num Lock (baru di 1.8):** pulau memberi tahu saat baterai sudah 100% sambil dicas, dan saat Num Lock dinyalakan atau dimatikan.
+- **Peringatan hujan (baru di 1.8):** kalau cuaca sudah diatur dan kemungkinan hujan dalam dua jam 60% atau lebih, pulau mengingatkan untuk siapkan payung. Paling sering tiap 4 jam. Bisa dimatikan di Pengaturan, Fitur, Cuaca.
+- **Jam (baru di 1.8):** di Pengaturan, Tampilan, Jam: pilih 24 atau 12 jam, tampilkan detik, dan tampilkan hari serta tanggal di pulau kecil.
+- **Warna aksen Windows (baru di 1.8):** nyalakan "Garis tepi pakai warna Windows" di Pengaturan, Tampilan, Warna, supaya garis tepi pulau memakai warna aksen yang kamu pilih di Windows.
+- **Ikut pengaturan Windows (baru di 1.8):** saat animasi Windows dimatikan atau Penghemat baterai menyala, gerak pulau jadi lebih tenang dan cahayanya mati. Bisa dimatikan di Pengaturan, Umum, Gerak.
+- **Kecepatan internet (baru di 1.8):** kecepatan unduh tampil di samping CPU dan RAM saat pulau terbuka tanpa lagu.
+- **Cadangkan pengaturan (baru di 1.8):** di Pengaturan, Tentang, tekan **Cadangkan** untuk menyimpan semua pilihanmu ke satu file, lalu **Pulihkan** di komputer lain atau setelah pasang ulang.
+- **Narrator (baru di 1.8):** semua tombol di pulau punya nama yang dibacakan pembaca layar Windows.
+- **Riwayat salinan (baru di 1.7):** nyalakan dulu di Pengaturan, Fitur, "Riwayat salinan" (mati dari awal). Setelah itu tekan **Ctrl+Alt+V** dari mana saja, atau pilih dari menu tray, untuk melihat 6 teks terakhir yang kamu salin. Klik salah satunya untuk menyalinnya lagi, lalu tempel dengan Ctrl+V. Teksnya hanya disimpan di memori dan hilang saat Byte ditutup. Isi dari pengelola kata sandi tidak pernah ikut. Tombol **Bersihkan** menghapus semuanya. Sejak 1.8, tautan bisa dibuka dengan tombol **Buka**, dan tiap baris bisa dihapus dengan tanda silang.
 - **Hitung mundur (baru di 1.7):** di Pengaturan, Fitur, isi nama acara (misalnya "Liburan") dan pilih tanggalnya, lalu tekan **Simpan**. Saat pulau terbuka tanpa lagu, tampil "5 hari lagi: Liburan". Pada hari itu, pulau menyapa sekali di pagi hari.
 - **Pemakaian komputer (baru di 1.7):** saat pulau terbuka tanpa lagu, pemakaian prosesor (CPU) dan memori (RAM) tampil dan diperbarui tiap 1,5 detik. Angkanya merah kalau sangat tinggi. Bisa dimatikan di Pengaturan, Fitur.
 - **Pengingat (baru di 1.7):** nyalakan "Istirahatkan mata" (tiap 20 menit, lihat benda jauh selama 20 detik) dan "Minum air" (tiap jam) di Pengaturan, Fitur, bagian Pengingat. Waktunya hanya dihitung saat kamu memakai komputer: kalau kamu pergi lebih dari 5 menit, hitungan mulai dari awal. Tidak muncul saat Jangan Ganggu atau mode fokus.
@@ -41,6 +53,7 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Tombol pintas Ctrl+Alt+B:** menyembunyikan atau menampilkan Byte dari mana saja.
 - **Tombol pintas Ctrl+Alt+M:** membisukan atau mengaktifkan mikrofon dari mana saja.
 - **Tombol pintas Ctrl+Alt+V (baru di 1.7):** membuka riwayat salinan.
+- **Tombol pintas Ctrl+Alt+F (baru di 1.8):** memulai atau menghentikan mode fokus.
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
 

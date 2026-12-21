@@ -66,6 +66,16 @@ public partial class App : Application
                 if (fs) _win.Hide(); else _win.ShowIsland();
             };
             _win.ShowIsland();
+            _win.View.MenuAction = key =>
+            {
+                switch (key)
+                {
+                    case "settings": OpenSettings("general"); break;
+                    case "hide": SetHidden(true); if (_hideItem != null) _hideItem.IsChecked = true; break;
+                    case "dnd1h": SetDnd(DateTime.Now.AddHours(1)); break;
+                    case "dndoff": SetDnd(null); break;
+                }
+            };
 #if WINDOWS
             src.OwnWindow = _win.Handle;
             var win = _win;
@@ -149,6 +159,7 @@ public partial class App : Application
         var hide = new NativeMenuItem() { ToggleType = NativeMenuItemToggleType.CheckBox };
         Label(hide, () => Hotkey.Registered ? L.T("Sembunyikan Byte (Ctrl+Alt+B)", "Hide Byte (Ctrl+Alt+B)") : L.T("Sembunyikan Byte", "Hide Byte"));
         hide.Click += (_, _) => { SetHidden(!_userHidden); hide.IsChecked = _userHidden; };
+        _hideItem = hide;
 
         var lyrics = new NativeMenuItem()
         {
@@ -288,7 +299,9 @@ public partial class App : Application
         // Ctrl+Alt+M: bisukan atau aktifkan mikrofon.
         () => Avalonia.Threading.Dispatcher.UIThread.Post(() => _win?.View.ToggleMic()),
         // Ctrl+Alt+V: riwayat salinan.
-        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleClipHistory(); }));
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleClipHistory(); }),
+        // Ctrl+Alt+F: mode fokus (atau batalkan kalau sedang berjalan).
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleFocus(); }));
         RelabelTray();
         TrayIcon.SetIcons(this, new TrayIcons { tray });
     }
@@ -338,6 +351,7 @@ public partial class App : Application
     }
 
     private UpdateChecker.Result? _update;
+    private NativeMenuItem? _hideItem;
     private bool _updating;
     private IClassicDesktopStyleApplicationLifetime? _desktop;
 
