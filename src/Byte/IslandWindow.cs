@@ -50,6 +50,8 @@ public sealed class IslandWindow : Window
         _view.TargetChanged += OnTargetChanged;
         _view.CursorInsidePill = CursorInsidePill;
 
+        _view.NotesClosed += () => AllowKeyboard(false);
+        Deactivated += (_, _) => { if (_keyboard) _view.CloseNotes(); };
         Opened += (_, _) => { PlaceOnScreen(); ApplyNativeStyle(); UpdateRegion(); };
         ScalingChanged += (_, _) => { PlaceOnScreen(); UpdateRegion(); };
         Screens.Changed += (_, _) => PlaceOnScreen();
@@ -121,6 +123,36 @@ public sealed class IslandWindow : Window
         Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0,
             Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | Native.SWP_FRAMECHANGED);
 #endif
+    }
+
+    private bool _keyboard;
+
+    /// <summary>Catatan cepat: buka atau tutup, dan izinkan papan ketik selama terbuka.</summary>
+    public void ToggleNotes()
+    {
+        if (_view.NotesOpen) { _view.CloseNotes(); return; }
+        AllowKeyboard(true);
+        _view.OpenNotes();
+    }
+
+    /// <summary>
+    /// Pulau biasanya tidak pernah mengambil fokus. Selama catatan terbuka, jendela boleh aktif
+    /// supaya bisa diketik, lalu kembali seperti semula.
+    /// </summary>
+    private void AllowKeyboard(bool on)
+    {
+        if (_keyboard == on) return;
+        _keyboard = on;
+#if WINDOWS
+        if (Handle != IntPtr.Zero)
+        {
+            long ex = Native.GetWindowLongPtr(Handle, Native.GWL_EXSTYLE).ToInt64();
+            ex = on ? ex & ~Native.WS_EX_NOACTIVATE : ex | Native.WS_EX_NOACTIVATE;
+            Native.SetWindowLongPtr(Handle, Native.GWL_EXSTYLE, new IntPtr(ex));
+            if (on) Native.SetForegroundWindow(Handle);
+        }
+#endif
+        if (on) Activate();
     }
 
     /// <summary>Rentang X layar (piksel) tempat pulau berada, dibaca dari utas lain.</summary>

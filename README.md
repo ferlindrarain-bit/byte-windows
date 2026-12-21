@@ -3,11 +3,11 @@
 <h1 align="center">Byte</h1>
 
 <p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, timer, dan unduhan yang selesai.<br>
-Baru di 1.8: 20 pembaruan, termasuk menu klik kanan, klik tengah untuk putar atau jeda, pemberitahuan flashdisk dan hujan, kecepatan internet, serta jam dengan detik dan tanggal.</p>
+Baru di 2.0: acak, ulang, dan geser volume di pulau, lirik karaoke, stopwatch, catatan cepat dengan Ctrl+Alt+N, jam kedua, Jangan Ganggu terjadwal, level suara mikrofon, dan pencarian di Pengaturan.</p>
 
 <p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
 
-<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: klik tengah, menu klik kanan, flashdisk, hujan, riwayat salinan, dan kecepatan internet"></p>
+<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: acak dan ulang lagu, geser volume, stopwatch, catatan cepat, jam kedua, dan level mikrofon"></p>
 
 <p align="center"><a href="#english">English below</a></p>
 
@@ -15,7 +15,13 @@ Baru di 1.8: 20 pembaruan, termasuk menu klik kanan, klik tengah untuk putar ata
 
 | | |
 |---|---|
-| <img src="docs/img/58-flashdisk.png" width="300" alt=""> | **Flashdisk.** Saat flashdisk dicolok, pulau menampilkan nama dan sisa ruangnya, dengan tombol **Buka**. Baru di 1.8. |
+| <img src="docs/img/69-musik-acak-volume.png" width="300" alt=""> | **Kontrol musik lengkap.** Acak, ulang, dan geser volume langsung di pulau. Klik dua kali pulau untuk membuka aplikasi musiknya. Baru di 2.0. |
+| <img src="docs/img/70-lirik-karaoke.png" width="300" alt=""> | **Lirik karaoke.** Baris lirik yang sedang dinyanyikan terisi warna dari kiri ke kanan. Baru di 2.0. |
+| <img src="docs/img/75-catatan.png" width="300" alt=""> | **Catatan cepat.** Tekan **Ctrl + Alt + N**, tulis, lalu Enter. Catatan tersimpan di komputermu. Baru di 2.0. |
+| <img src="docs/img/73-stopwatch.png" width="300" alt=""> | **Stopwatch dan timer bebas.** Stopwatch dengan jeda, dan timer 1 sampai 180 menit dengan memutar roda mouse di atas tombolnya. Saat waktu habis, tekan **+5 mnt** untuk menunda. Baru di 2.0. |
+| <img src="docs/img/76-jam-kedua.png" width="300" alt=""> | **Jam kedua.** Jam kota lain tampil di bawah tanggal, lengkap dengan selisih jamnya. Baru di 2.0. |
+| <img src="docs/img/77-level-mikrofon.png" width="240" alt=""> | **Lebih pintar.** Level suara mikrofon saat rapat, Jangan Ganggu terjadwal, nama bahasa keyboard saat diganti, Penghemat baterai, mode gelap, tangkapan layar, dan kunci layar dari menu klik kanan, plus pencarian di Pengaturan. Baru di 2.0. |
+| <img src="docs/img/58-flashdisk.png" width="300" alt=""> | **Flashdisk.** Saat flashdisk dicolok, pulau menampilkan nama dan sisa ruangnya, dengan tombol **Buka**. |
 | <img src="docs/img/62-hujan.png" width="300" alt=""> | **Peringatan hujan.** Kalau hujan kemungkinan turun dalam dua jam di kotamu, pulau mengingatkan untuk siapkan payung. Baru di 1.8. |
 | <img src="docs/img/66-terbuka-statistik.png" width="300" alt=""> | **Kecepatan internet.** Kecepatan unduh tampil di samping pemakaian CPU dan RAM saat pulau terbuka. Baru di 1.8. |
 | <img src="docs/img/67-salinan-tautan.png" width="300" alt=""> | **Buka tautan dan hapus salinan.** Tautan di riwayat salinan bisa langsung dibuka, dan tiap baris bisa dihapus sendiri. Baru di 1.8. |
@@ -66,7 +72,7 @@ Petunjuk lengkap ada di [PETUNJUK.md](PETUNJUK.md).
 
 ## Privasi
 
-Byte tidak mengirim data tentang kamu. Untuk equalizer, Byte hanya membaca seberapa keras suara yang keluar (sebuah angka), bukan isi suaranya, dan tidak menyimpannya. Internet hanya dipakai untuk tiga hal: mencari lirik lagu yang sedang diputar dari layanan lirik gratis LRCLIB (dengan mengirim judul, artis, album, dan durasi lagu), mengambil cuaca dari layanan gratis Open-Meteo (dengan mengirim nama kota yang kamu cari dan koordinatnya, hanya kalau kamu memilih kota), dan memeriksa versi baru di halaman rilis GitHub paling sering sekali sehari. Ketiganya bisa dimatikan di Pengaturan. Cadangan pengaturan hanya disimpan ke file yang kamu pilih sendiri. Pembaruan sekali klik hanya mengunduh file dari halaman rilis Byte sendiri di GitHub. Riwayat salinan (kalau kamu nyalakan) hanya disimpan di memori dan hilang saat Byte ditutup. Isi dari pengelola kata sandi tidak pernah ikut. Selain itu, isi yang kamu salin, isi file unduhan, dan isi file di rak tidak pernah dibaca atau dikirim. Daftar file di rak hanya ada selama Byte berjalan. Tombol bisukan memakai pengaturan mikrofon Windows sendiri, jadi aplikasi rapat apa pun ikut terbisukan.
+Byte tidak mengirim data tentang kamu. Untuk equalizer, Byte hanya membaca seberapa keras suara yang keluar (sebuah angka), bukan isi suaranya, dan tidak menyimpannya. Internet hanya dipakai untuk tiga hal: mencari lirik lagu yang sedang diputar dari layanan lirik gratis LRCLIB (dengan mengirim judul, artis, album, dan durasi lagu), mengambil cuaca dari layanan gratis Open-Meteo (dengan mengirim nama kota yang kamu cari dan koordinatnya, hanya kalau kamu memilih kota), dan memeriksa versi baru di halaman rilis GitHub paling sering sekali sehari. Ketiganya bisa dimatikan di Pengaturan. Cadangan pengaturan hanya disimpan ke file yang kamu pilih sendiri. Pembaruan sekali klik hanya mengunduh file dari halaman rilis Byte sendiri di GitHub. Riwayat salinan (kalau kamu nyalakan) hanya disimpan di memori dan hilang saat Byte ditutup. Isi dari pengelola kata sandi tidak pernah ikut. Selain itu, isi yang kamu salin, isi file unduhan, dan isi file di rak tidak pernah dibaca atau dikirim. Daftar file di rak hanya ada selama Byte berjalan. Tombol bisukan memakai pengaturan mikrofon Windows sendiri, jadi aplikasi rapat apa pun ikut terbisukan. Level mikrofon hanya membaca kerasnya suara (sebuah angka), tidak pernah isi suaranya. Catatan cepat hanya disimpan di folder Byte di komputermu.
 
 ## Membangun dari kode sumber
 
@@ -83,12 +89,16 @@ Dibuat dengan C#, .NET 8, dan Avalonia UI.
 
 <a id="english"></a>
 
-**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 1.8: 20 updates, including a right-click menu, middle-click to play or pause, USB drive and rain alerts, internet speed, and a clock with seconds and the date.
+**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 2.0: shuffle, repeat and a volume slider on the island, karaoke lyrics, a stopwatch, quick notes with Ctrl+Alt+N, a second clock, scheduled Do Not Disturb, a microphone level meter, and settings search.
 
 - **Download:** get `Byte-windows-x64.zip` from the [latest release](../../releases/latest), unzip it, and run `Byte.exe`. No installer is needed.
 - **SmartScreen:** Byte is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 - **Gets out of the way:** it slims down to a thin line when a window or browser tab covers the top of the screen, and hides during full-screen apps. Press **Ctrl + Alt + B** to hide or show it.
 - **English or Indonesian:** Byte follows your Windows language. To switch, right-click the Byte icon near the clock, open **Settings…** (**Pengaturan…** in Indonesian), and pick a language under General.
+- **Music controls:** shuffle, repeat and a volume slider on the open island, karaoke lyrics, and double-click the island to open the music app. New in 2.0.
+- **Quick notes:** press **Ctrl + Alt + N**, type, press Enter. Notes are saved on your computer. New in 2.0.
+- **Stopwatch and any-length timer:** a stopwatch with pause, timers from 1 to 180 minutes by scrolling over the timer button, and a +5 min snooze when time is up. New in 2.0.
+- **Smarter:** a second clock for another city, scheduled Do Not Disturb, a microphone level meter, keyboard language and Battery saver notices, dark mode, screenshot and lock screen from the right-click menu, and a search box in Settings. New in 2.0.
 - **Quick menu:** right-click the island for music, timer, Do Not Disturb and settings. Middle-click to play or pause, and press **Ctrl + Alt + F** to start or stop focus mode. New in 1.8.
 - **New notices:** USB drives, rain in the next two hours, storage almost full, battery full, and Num Lock. New in 1.8.
 - **Clock and look:** show seconds and the date, pick a 12 or 24-hour clock, use your Windows accent color for the edge, and follow Windows animation and Battery saver settings. New in 1.8.
@@ -103,6 +113,6 @@ Dibuat dengan C#, .NET 8, dan Avalonia UI.
 - **Focus mode:** 25-minute sessions (or 45 and 50) turn on Do Not Disturb by themselves, then the island reminds you to take a 5-minute break.
 - **Colors:** black, graphite, midnight blue or deep purple, with an optional edge that follows the album art.
 - **Settings:** change the size, position, monitor and each notice, and back them up to a file to restore later.
-- **Privacy:** Byte sends nothing about you. The equalizer only reads how loud the sound is (a number), never the sound itself. It only goes online to fetch lyrics from the free LRCLIB service, to get weather from the free Open-Meteo service for the city you pick, and to check GitHub for a new version at most once a day. Both can be turned off. Copied content and downloaded files are never read or sent.
+- **Privacy:** Byte sends nothing about you. The equalizer and the microphone level only read how loud the sound is (a number), never the sound itself. Quick notes stay in the Byte folder on your computer. It only goes online to fetch lyrics from the free LRCLIB service, to get weather from the free Open-Meteo service for the city you pick, and to check GitHub for a new version at most once a day. Both can be turned off. Copied content and downloaded files are never read or sent.
 
 Feedback and ideas are welcome in [Issues](../../issues).

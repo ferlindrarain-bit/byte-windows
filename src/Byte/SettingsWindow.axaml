@@ -145,6 +145,14 @@
       <Setter Property="Background" Value="#16161C" />
       <Setter Property="BorderBrush" Value="#8B7CF6" />
     </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="#111115" />
+      <Setter Property="Foreground" Value="#F2F2F7" />
+      <Setter Property="BorderBrush" Value="#2E2E38" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinWidth" Value="130" />
+    </Style>
     <Style Selector="ToggleSwitch">
       <Setter Property="OnContent" Value="" />
       <Setter Property="OffContent" Value="" />
@@ -166,6 +174,7 @@
         </StackPanel>
         <TextBlock x:Name="SideHint" DockPanel.Dock="Bottom" Classes="muted" FontSize="11.5" Margin="6,0,0,0"
                    Text="Ctrl + Alt + B untuk menyembunyikan" />
+        <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Margin="0,0,0,14" Watermark="Cari pengaturan" />
         <StackPanel x:Name="Nav" Spacing="3" />
       </DockPanel>
     </Border>

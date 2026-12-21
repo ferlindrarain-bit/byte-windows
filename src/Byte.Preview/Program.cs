@@ -159,9 +159,9 @@ Render("45-cuaca-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, 
 Render("46-cuaca-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); });
 Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewSwipe(-34); });
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
-Render("49-perbarui", (v, s) => { v.ShowUpdate("1.9.0", true, () => { }); });
-Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("1.9.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("1.8.0", () => { }); });
+Render("49-perbarui", (v, s) => { v.ShowUpdate("2.1.0", true, () => { }); });
+Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.1.0", 0.46, false); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("2.0.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });
@@ -204,6 +204,21 @@ Settings.Current.ClipHistory = false;
 Settings.Current.EdgeWindows = true;
 Render("68-tepi-warna-windows", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
 Settings.Current.EdgeWindows = false;
+// 2.0
+Render("69-musik-acak-volume", (v, s) => { s.Start(); _ = s.ToggleShuffleAsync(); _ = s.CycleRepeatAsync(); _ = s.CycleRepeatAsync(); v.PreviewEndPopup(); v.ForceExpanded(true); }, h: 240);
+Render("70-lirik-karaoke", (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); v.PreviewKaraoke(0.55); }, h: 310, lyrics: true);
+Render("71-ringkas-lirik-karaoke", (v, s) => { s.Start(); v.PreviewEndPopup(); v.PreviewKaraoke(0.6); }, h: 200, lyrics: true);
+Render("72-ringkas-garis-lagu", (v, s) => { s.Start(); v.PreviewEndPopup(); });
+Render("73-stopwatch", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.PreviewStopwatch(754); v.ForceExpanded(true); }, h: 260);
+Render("74-ringkas-stopwatch", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewStopwatch(754); });
+Render("75-catatan", (v, s) => { v.PreviewNotes(L.T("Beli kopi dan susu", "Buy coffee and milk"), L.T("Kirim revisi desain ke Dina sebelum Jumat", "Send the design changes to Dina before Friday"), L.T("Ide: tema pulau warna senja", "Idea: a sunset island theme")); }, h: 300);
+Settings.Current.SecondZone = "Asia/Tokyo"; Settings.Current.SecondZoneName = "Tokyo";
+Render("76-jam-kedua", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.ForceExpanded(true); }, h: 260);
+Settings.Current.SecondZone = null; Settings.Current.SecondZoneName = null;
+Render("77-level-mikrofon", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaisePrivacy(new PrivacyInfo(true, "Zoom", false, "")); v.PreviewEndPopup(); v.PreviewMicLevel(0.75); });
+Render("78-bahasa-keyboard", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.ShowKeyboard("English (United States)"); });
+Render("79-penghemat", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.ShowSaver(true); });
+Render("80-waktu-habis", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewTimerDone(); });
 Settings.Current.CountdownName = null; Settings.Current.CountdownDate = null;
 Settings.Current.WeatherPlace = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
@@ -222,6 +237,19 @@ foreach (var page in new[] { "home", "general", "look", "features", "about" })
     sw.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "pengaturan-" + page + ".png"));
     sw.Close();
     Console.WriteLine("ok pengaturan-" + page);
+}
+{
+    var sw = new SettingsWindow("general") { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") == "1" ? 1500 : 560 };
+    sw.Show();
+    sw.Search(L.T("baterai", "battery"));
+    for (int i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+    sw.UpdateLayout();
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    Dispatcher.UIThread.RunJobs();
+    sw.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "pengaturan-cari.png"));
+    sw.Close();
+    Console.WriteLine("ok pengaturan-cari");
 }
 
 // Uji animasi: dari ringkas ke terbuka, ambil beberapa frame di tengah transisi.

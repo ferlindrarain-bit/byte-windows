@@ -17,6 +17,11 @@ public static class AudioMeter
 
     public static bool Wanted => Environment.TickCount64 < Interlocked.Read(ref _wantedUntil);
 
+    private static long _micWantedUntil;
+    /// <summary>Dipanggil batang mikrofon selama tampil.</summary>
+    public static void WantMic() => Interlocked.Exchange(ref _micWantedUntil, Environment.TickCount64 + 800);
+    public static bool MicWanted => Environment.TickCount64 < Interlocked.Read(ref _micWantedUntil);
+
     /// <summary>Ada data baru dalam 250 ms terakhir.</summary>
     public static bool Fresh => Environment.TickCount64 - Interlocked.Read(ref _updated) < 250;
 

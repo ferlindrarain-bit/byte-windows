@@ -100,6 +100,56 @@ public sealed class Settings
     /// <summary>Garis tepi berwarna memakai warna aksen Windows (bukan warna lagu).</summary>
     public bool EdgeWindows { get; set; }
 
+    // ---- Baru di 2.0 ----
+    /// <summary>Jeda sebelum pulau terbuka saat kursor di atasnya, dalam milidetik (0, 300, atau 600).</summary>
+    public int HoverDelay { get; set; }
+    /// <summary>Lama timer yang bisa diatur dengan roda mouse (1 sampai 180 menit).</summary>
+    public int TimerMinutes { get; set; } = 5;
+    /// <summary>Zona waktu jam kedua (kode IANA, misalnya Asia/Tokyo), atau kosong.</summary>
+    public string? SecondZone { get; set; }
+    public string? SecondZoneName { get; set; }
+    /// <summary>Jangan Ganggu otomatis setiap hari dari jam DndFrom sampai DndTo.</summary>
+    public bool DndSchedule { get; set; }
+    public int DndFrom { get; set; } = 22;
+    public int DndTo { get; set; } = 7;
+    public bool KeyboardNotice { get; set; } = true;
+    public bool SaverNotice { get; set; } = true;
+    public bool MicMeter { get; set; } = true;
+    public bool CompactProgress { get; set; } = true;
+    public bool AmbientArt { get; set; } = true;
+    public bool KaraokeLyrics { get; set; } = true;
+    public bool NotesEnabled { get; set; } = true;
+    /// <summary>Jangan Ganggu terjadwal dimatikan sampai waktu ini (dari menu).</summary>
+    public DateTime? DndOffUntil { get; set; }
+
+    /// <summary>Akhir jadwal Jangan Ganggu yang sedang berlaku.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateTime ScheduleEnd
+    {
+        get
+        {
+            var t = DateTime.Today.AddHours(DndTo);
+            return t > DateTime.Now ? t : t.AddDays(1);
+        }
+    }
+
+    /// <summary>Jangan Ganggu sedang berlaku, manual atau terjadwal.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool QuietNow => DndActive || DndScheduledNow;
+
+    /// <summary>Jangan Ganggu terjadwal sedang berlaku sekarang.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool DndScheduledNow
+    {
+        get
+        {
+            if (!DndSchedule || DndFrom == DndTo) return false;
+            if (DndOffUntil is { } off && off > DateTime.Now) return false;
+            int h = DateTime.Now.Hour;
+            return DndFrom < DndTo ? h >= DndFrom && h < DndTo : h >= DndFrom || h < DndTo;
+        }
+    }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool CountdownActive => !string.IsNullOrWhiteSpace(CountdownName) && CountdownDate is { } d && d.Date >= DateTime.Today;
 
@@ -139,6 +189,10 @@ public sealed class Settings
             if (Current.CountdownName is { Length: > 40 } cn) Current.CountdownName = cn[..40];
             if (Current.ClockFormat is not ("24" or "12")) Current.ClockFormat = "24";
             if (Current.WeatherUnit is not ("c" or "f")) Current.WeatherUnit = "c";
+            if (Current.HoverDelay is not (0 or 300 or 600)) Current.HoverDelay = 0;
+            Current.TimerMinutes = Math.Clamp(Current.TimerMinutes, 1, 180);
+            Current.DndFrom = Math.Clamp(Current.DndFrom, 0, 23);
+            Current.DndTo = Math.Clamp(Current.DndTo, 0, 23);
             if (Current.IslandColor is not ("black" or "graphite" or "midnight" or "plum")) Current.IslandColor = "black";
         }
         catch { Current = new Settings(); }

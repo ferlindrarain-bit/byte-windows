@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -58,11 +59,19 @@ public partial class SettingsWindow : Window
             rb.Classes.Add("nav");
             var k = key;
             rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true) ShowPage(k); };
+            rb.Click += (_, _) => { if (_searching) ShowPage(k); };
             _nav[key] = rb;
             _navLabels.Add((tb, label));
             nav.Children.Add(rb);
         }
         Opened += (_, _) => DarkTitleBar();
+        var search = this.FindControl<TextBox>("SearchBox")!;
+        search.TextChanged += (_, _) =>
+        {
+            var q = (search.Text ?? "").Trim();
+            if (q.Length >= 2) ShowSearch(q);
+            else if (_searching) { _searching = false; ShowPage(_page); }
+        };
         ApplyChrome();
         Settings.Changed += OnSettingsChanged;
         Closed += (_, _) => Settings.Changed -= OnSettingsChanged;
@@ -80,6 +89,75 @@ public partial class SettingsWindow : Window
         this.FindControl<TextBlock>("SideVersion")!.Text = L.T("Versi ", "Version ") + Version;
         this.FindControl<TextBlock>("SideHint")!.Text = L.T("Ctrl + Alt + B untuk menyembunyikan", "Ctrl + Alt + B to hide");
         foreach (var (tb, label) in _navLabels) tb.Text = label();
+        this.FindControl<TextBox>("SearchBox")!.Watermark = L.T("Cari pengaturan", "Search settings");
+    }
+
+    // ================= Cari =================
+    /// <summary>Isi kotak cari (untuk pratinjau).</summary>
+    public void Search(string q) => this.FindControl<TextBox>("SearchBox")!.Text = q;
+
+    private bool _searching;
+
+    private static string Fold(string s)
+    {
+        var d = s.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(d.Length);
+        foreach (var c in d)
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(c);
+        return sb.ToString();
+    }
+
+    private static void CollectText(Avalonia.LogicalTree.ILogical l, System.Text.StringBuilder sb)
+    {
+        switch (l)
+        {
+            case TextBlock tb when tb.Text != null: sb.Append(tb.Text).Append(' '); break;
+            case Button { Content: string s }: sb.Append(s).Append(' '); break;
+        }
+        foreach (var c in l.LogicalChildren) CollectText(c, sb);
+    }
+
+    /// <summary>Tampilkan baris pengaturan dari semua halaman yang memuat kata yang dicari.</summary>
+    private void ShowSearch(string q)
+    {
+        _searching = true;
+        var p = this.FindControl<StackPanel>("Page")!;
+        p.Children.Clear();
+        Header(p, L.T("Hasil pencarian", "Search results"), L.T($"Pengaturan yang memuat \"{q}\".", $"Settings that mention \"{q}\"."));
+        var words = Fold(q).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        int found = 0;
+        foreach (var (key, label, _) in Pages)
+        {
+            if (key == "home") continue;
+            var tmp = new StackPanel();
+            switch (key)
+            {
+                case "general": BuildGeneral(tmp); break;
+                case "look": BuildLook(tmp); break;
+                case "features": BuildFeatures(tmp); break;
+                case "about": BuildAbout(tmp); break;
+            }
+            var rows = new List<Control>();
+            foreach (var child in tmp.Children.ToList())
+            {
+                if (child is not Border { Child: StackPanel sp } card || !card.Classes.Contains("card")) continue;
+                foreach (var r in sp.Children.ToList())
+                {
+                    if (r is Border { Height: 1 }) continue;
+                    var sb = new System.Text.StringBuilder();
+                    CollectText(r, sb);
+                    var text = Fold(sb.ToString());
+                    if (words.All(w => text.Contains(w))) { sp.Children.Remove(r); rows.Add(r); }
+                }
+            }
+            if (rows.Count == 0) continue;
+            found += rows.Count;
+            p.Children.Add(Section(label()));
+            p.Children.Add(Card(rows.ToArray()));
+        }
+        if (found == 0)
+            p.Children.Add(new TextBlock { Text = L.T("Tidak ada pengaturan yang cocok. Coba kata lain, misalnya \"lirik\" atau \"baterai\".", "No matching settings. Try another word, like \"lyrics\" or \"battery\"."), Classes = { "muted" }, Margin = new Thickness(4, 18, 0, 0), TextWrapping = TextWrapping.Wrap });
+        this.FindControl<ScrollViewer>("Scroller")!.Offset = default;
     }
 
     private void OnSettingsChanged()
@@ -102,6 +180,7 @@ public partial class SettingsWindow : Window
     private void ShowPage(string key)
     {
         _page = key;
+        if (_searching) { _searching = false; var sb = this.FindControl<TextBox>("SearchBox"); if (sb != null) sb.Text = ""; }
         var p = this.FindControl<StackPanel>("Page")!;
         p.Children.Clear();
         switch (key)
@@ -169,9 +248,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M4,5 H20 V9 H4 Z M4,11 H20 V15 H4 Z M4,17 H14 V21 H4 Z", L.T("Menu klik kanan", "Right-click menu"), L.T("Lagu, timer, Jangan Ganggu, dan pengaturan. Klik tengah untuk putar atau jeda.", "Music, timer, Do Not Disturb and settings in one menu. Middle-click to play or pause."), stroke: true);
-        AddTip(news, 2, "M9,3 H15 V8 H9 Z M7,8 H17 V20 A1,1 0 0 1 16,21 H8 A1,1 0 0 1 7,20 Z", L.T("Pemberitahuan", "New notices"), L.T("Flashdisk, baterai penuh, Num Lock, penyimpanan hampir penuh, dan peringatan hujan.", "USB drives, battery full, Num Lock, storage almost full, and rain alerts."), stroke: true);
-        AddTip(news, 4, "M12,3 A9,9 0 1 1 11.99,3 Z M12,7 V12 L15.5,14", L.T("Jam dan tampilan", "Clock and look"), L.T("Detik, jam 12 atau 24, tanggal, warna aksen Windows, dan kecepatan internet.", "Seconds, 12 or 24-hour clock, the date, the Windows accent color, and internet speed."), stroke: true);
+        AddTip(news, 0, "M6.5,3.5 H14 L18.5,8 V19 A1.5,1.5 0 0 1 17,20.5 H6.5 A1.5,1.5 0 0 1 5,19 V5 A1.5,1.5 0 0 1 6.5,3.5 Z M13.5,3.5 V8.5 H18.5 M8.5,12.5 H15 M8.5,16 H13", L.T("Catatan dan stopwatch", "Notes and stopwatch"), L.T("Ctrl + Alt + N untuk catatan cepat. Stopwatch dan timer 1 sampai 180 menit di pulau.", "Ctrl + Alt + N for quick notes. A stopwatch and 1 to 180 minute timers on the island."), stroke: true);
+        AddTip(news, 2, "M4,9.5 H7.5 L12,5.5 V18.5 L7.5,14.5 H4 Z M15.5,9 A4,4 0 0 1 15.5,15 M18,6.5 A7.5,7.5 0 0 1 18,17.5", L.T("Musik lebih lengkap", "Richer music"), L.T("Acak, ulang, geser volume, lirik karaoke, dan klik dua kali untuk membuka pemutar.", "Shuffle, repeat, a volume slider, karaoke lyrics, and double-click to open the player."), stroke: true);
+        AddTip(news, 4, "M12,3 A9,9 0 1 1 11.99,3 Z M12,7 V12 L15.5,14", L.T("Lebih pintar", "Smarter"), L.T("Jam kedua, Jangan Ganggu terjadwal, level mikrofon, mode gelap, dan cari di Pengaturan.", "A second clock, scheduled Do Not Disturb, mic level, dark mode, and settings search."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -201,6 +280,9 @@ public partial class SettingsWindow : Window
                 () => Settings.Current.AutoHide, v => Settings.Current.AutoHide = v),
             ToggleRow(L.T("Ukur kehalusan gerak", "Measure smoothness"), L.T("Arahkan kursor ke ikon Byte di tray untuk melihat hasilnya.", "Hover the Byte icon in the tray to see the result."),
                 () => Settings.Current.MeasureSmoothness, v => Settings.Current.MeasureSmoothness = v),
+            ChoiceRow(L.T("Buka saat kursor di atas pulau", "Open when hovering"), L.T("Beri jeda sebentar supaya pulau tidak terbuka saat kursor hanya lewat.", "Add a short pause so the island doesn't open when the pointer just passes by."),
+                new[] { ("0", L.T("Langsung", "Instantly")), ("300", L.T("0,3 dtk", "0.3 s")), ("600", L.T("0,6 dtk", "0.6 s")) },
+                () => Settings.Current.HoverDelay.ToString(), v => Settings.Current.HoverDelay = int.Parse(v)),
             ToggleRow(L.T("Ikuti pengaturan animasi Windows", "Follow Windows animation settings"), L.T("Saat animasi Windows dimatikan atau Penghemat baterai menyala, gerak pulau jadi lebih tenang dan cahayanya mati.", "When Windows animations are off or Battery saver is on, the island moves more calmly and its glow turns off."),
                 () => Settings.Current.FollowWindowsMotion, v => Settings.Current.FollowWindowsMotion = v)));
 
@@ -237,7 +319,7 @@ public partial class SettingsWindow : Window
         dndCol.Children.Add(dndState);
         dndBtns.Margin = new Thickness(0, 10, 0, 0);
         dndCol.Children.Add(dndBtns);
-        p.Children.Add(Card(dndCol));
+        p.Children.Add(Card(dndCol, DndScheduleRow()));
 
         p.Children.Add(Section(L.T("Pembaruan", "Updates")));
         var check = new Button { Content = L.T("Periksa sekarang", "Check now") };
@@ -318,7 +400,8 @@ public partial class SettingsWindow : Window
             ToggleRow(L.T("Tampilkan detik", "Show seconds"), L.T("Jam di pulau kecil ikut menampilkan detik.", "The clock on the small island shows seconds too."),
                 () => Settings.Current.ShowSeconds, v => Settings.Current.ShowSeconds = v),
             ToggleRow(L.T("Tanggal di pulau kecil", "Date on the small island"), L.T("Hari dan tanggal tampil di samping jam, misalnya Sen 21.", "The day and date show next to the clock, like Mon 21."),
-                () => Settings.Current.CompactDate, v => Settings.Current.CompactDate = v)));
+                () => Settings.Current.CompactDate, v => Settings.Current.CompactDate = v),
+            SecondClockRow()));
 
         p.Children.Add(Section(L.T("Warna", "Color")));
         p.Children.Add(Card(
@@ -327,6 +410,8 @@ public partial class SettingsWindow : Window
                 () => Settings.Current.ColorEdge, v => Settings.Current.ColorEdge = v),
             ToggleRow(L.T("Garis tepi pakai warna Windows", "Edge uses the Windows color"), L.T("Garis tipis di tepi pulau memakai warna aksen yang kamu pilih di Windows.", "The thin edge around the island uses the accent color you picked in Windows."),
                 () => Settings.Current.EdgeWindows, v => Settings.Current.EdgeWindows = v),
+            ToggleRow(L.T("Cahaya sampul", "Album glow"), L.T("Cahaya lembut warna sampul lagu di belakang kontrol musik.", "A soft glow in the album art's color behind the music controls."),
+                () => Settings.Current.AmbientArt, v => Settings.Current.AmbientArt = v),
             ToggleRow(L.T("Warna mengikuti sampul lagu", "Colors from album art"), L.T("Garis waktu dan cahaya di belakang sampul memakai warna dari sampul lagu.", "The timeline and the glow behind the cover use colors from the album art."),
                 () => Settings.Current.AccentFromArt, v => Settings.Current.AccentFromArt = v),
             ToggleRow(L.T("Equalizer mengikuti irama", "Equalizer follows the beat"), L.T("Batang kecil di samping lagu bergerak sesuai keras-pelannya suara. Hanya tingkat suaranya yang dibaca.", "The little bars next to the song move with how loud the sound is. Only the level is read."),
@@ -342,6 +427,10 @@ public partial class SettingsWindow : Window
                 () => Settings.Current.LyricsEnabled, v => Settings.Current.LyricsEnabled = v),
             ToggleRow(L.T("Ubah volume dengan roda mouse", "Scroll to change volume"), L.T("Putar roda mouse di atas pulau untuk menaikkan atau menurunkan volume.", "Scroll over the island to turn the volume up or down."),
                 () => Settings.Current.WheelVolume, v => Settings.Current.WheelVolume = v),
+            ToggleRow(L.T("Lirik karaoke", "Karaoke lyrics"), L.T("Baris lirik yang sedang dinyanyikan terisi warna dari kiri ke kanan.", "The line being sung fills with color from left to right."),
+                () => Settings.Current.KaraokeLyrics, v => Settings.Current.KaraokeLyrics = v),
+            ToggleRow(L.T("Garis lagu di pulau kecil", "Song progress on the small island"), L.T("Garis tipis di bawah pulau kecil menunjukkan seberapa jauh lagu sudah diputar.", "A thin line under the small island shows how far the song has played."),
+                () => Settings.Current.CompactProgress, v => Settings.Current.CompactProgress = v),
             ToggleRow(L.T("Geser untuk ganti lagu", "Swipe to change songs"), L.T("Seret pulau ke kiri untuk lagu berikutnya, ke kanan untuk lagu sebelumnya. Bisa juga geser dua jari di touchpad.", "Drag the island left for the next song, right for the previous one. A two-finger swipe on a touchpad works too."),
                 () => Settings.Current.SwipeTracks, v => Settings.Current.SwipeTracks = v)));
 
@@ -367,6 +456,10 @@ public partial class SettingsWindow : Window
                 () => Settings.Current.DeviceNotice, v => Settings.Current.DeviceNotice = v),
             ToggleRow(L.T("Flashdisk", "USB drives"), L.T("Saat flashdisk dicolok atau dicabut. Klik Buka untuk melihat isinya.", "When a USB drive is plugged in or removed. Click Open to see what's on it."),
                 () => Settings.Current.DriveNotice, v => Settings.Current.DriveNotice = v),
+            ToggleRow(L.T("Bahasa papan ketik", "Keyboard language"), L.T("Nama bahasa tampil saat kamu mengganti bahasa papan ketik, misalnya dengan Win + Spasi.", "Shows the language name when you switch keyboard language, for example with Win + Space."),
+                () => Settings.Current.KeyboardNotice, v => Settings.Current.KeyboardNotice = v),
+            ToggleRow(L.T("Penghemat baterai", "Battery saver"), L.T("Saat Penghemat baterai Windows menyala atau mati.", "When Windows Battery saver turns on or off."),
+                () => Settings.Current.SaverNotice, v => Settings.Current.SaverNotice = v),
             ToggleRow(L.T("Penyimpanan hampir penuh", "Storage almost full"), L.T("Paling banyak sekali sehari, saat ruang kosong di drive C tinggal sedikit.", "At most once a day, when drive C is running out of free space."),
                 () => Settings.Current.DiskNotice, v => Settings.Current.DiskNotice = v)));
 
@@ -388,6 +481,11 @@ public partial class SettingsWindow : Window
             CountdownRow(),
             ToggleRow(L.T("Pemakaian komputer", "Computer use"), L.T("Pemakaian prosesor (CPU), memori (RAM), dan kecepatan unduh internet tampil saat pulau terbuka tanpa lagu.", "Processor (CPU), memory (RAM), and download speed show when the island is open without music."),
                 () => Settings.Current.ShowStats, v => Settings.Current.ShowStats = v)));
+
+        p.Children.Add(Section(L.T("Catatan cepat", "Quick notes")));
+        p.Children.Add(Card(
+            ToggleRow(L.T("Catatan cepat", "Quick notes"), L.T("Ctrl + Alt + N membuka kotak catatan di pulau. Tulis, tekan Enter, dan catatan tersimpan di komputermu.", "Ctrl + Alt + N opens a note box on the island. Type, press Enter, and the note is saved on your computer."),
+                () => Settings.Current.NotesEnabled, v => Settings.Current.NotesEnabled = v)));
 
         p.Children.Add(Section(L.T("Pengingat", "Reminders")));
         p.Children.Add(Card(
@@ -414,6 +512,8 @@ public partial class SettingsWindow : Window
         p.Children.Add(Card(
             ToggleRow(L.T("Tanda mikrofon dan kamera", "Microphone and camera dots"), L.T("Titik oranye untuk mikrofon dan titik hijau untuk kamera saat sedang dipakai.", "An orange dot for the microphone and a green dot for the camera while in use."),
                 () => Settings.Current.PrivacyIndicator, v => Settings.Current.PrivacyIndicator = v),
+            ToggleRow(L.T("Level suara mikrofon", "Microphone level"), L.T("Saat mikrofon dipakai, batang oranye kecil bergerak mengikuti suaramu. Hanya kerasnya suara yang dibaca, bukan isinya.", "While the mic is in use, small orange bars move with your voice. Only how loud it is gets read, never what you say."),
+                () => Settings.Current.MicMeter, v => Settings.Current.MicMeter = v),
             ToggleRow(L.T("Tombol bisukan mikrofon", "Mic mute button"), L.T("Saat mikrofon dipakai, tombol bisukan muncul di pulau. Ctrl + Alt + M selalu bisa dipakai.", "While the mic is in use, a mute button shows on the island. Ctrl + Alt + M always works."),
                 () => Settings.Current.MicControls, v => Settings.Current.MicControls = v),
             ToggleRow(L.T("Bunyi saat timer habis", "Timer sound"), L.T("Bunyi pendek ikut terdengar saat waktunya selesai.", "A short sound plays when time is up."),
@@ -438,6 +538,9 @@ public partial class SettingsWindow : Window
             Row(L.T("Bisukan mikrofon", "Mute microphone"), L.T("Berlaku untuk semua aplikasi, misalnya Zoom, Meet, dan Discord.", "Works for every app, like Zoom, Meet, and Discord."), Key("Ctrl + Alt + M")),
             Row(L.T("Riwayat salinan", "Clipboard history"), L.T("6 teks terakhir yang disalin, kalau dinyalakan di Fitur.", "The last 6 texts you copied, when turned on in Features."), Key("Ctrl + Alt + V")),
             Row(L.T("Mulai atau hentikan fokus", "Start or stop focus"), L.T("Sesi fokus langsung jalan tanpa membuka pulau.", "A focus session starts without opening the island."), Key("Ctrl + Alt + F")),
+            Row(L.T("Catatan cepat", "Quick notes"), L.T("Tulis catatan singkat langsung di pulau.", "Write a short note right on the island."), Key("Ctrl + Alt + N")),
+            Row(L.T("Buka aplikasi musik", "Open the music app"), L.T("Klik dua kali pulau saat lagu diputar.", "Double-click the island while music plays."), Key(L.T("Klik dua kali", "Double-click"))),
+            Row(L.T("Ubah lama timer", "Change the timer length"), L.T("Putar roda mouse di atas tombol timer pertama, dari 1 sampai 180 menit.", "Scroll over the first timer button, from 1 to 180 minutes."), Key(L.T("Roda mouse", "Mouse wheel"))),
             Row(L.T("Menu cepat", "Quick menu"), L.T("Lagu, timer, Jangan Ganggu, dan pengaturan dalam satu menu.", "Music, timer, Do Not Disturb, and settings in one menu."), Key(L.T("Klik kanan", "Right-click"))),
             Row(L.T("Putar atau jeda", "Play or pause"), L.T("Klik tengah di atas pulau, tanpa perlu membukanya.", "Middle-click the island, no need to open it."), Key(L.T("Klik tengah", "Middle-click"))),
             Row(L.T("Simpan file di rak", "Keep a file on the shelf"), L.T("Seret file ke pulau, lalu seret keluar saat dibutuhkan.", "Drag a file onto the island, then drag it out when you need it."), Key(L.T("Seret", "Drag"))),
@@ -481,6 +584,65 @@ public partial class SettingsWindow : Window
             TextWrapping = TextWrapping.Wrap,
             Text = L.T("Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar, mengambil cuaca kota yang kamu pilih, dan memeriksa versi baru. Riwayat salinan hanya ada di memori komputermu.", "Byte sends no data about you. It only goes online to find lyrics for the song that is playing, get the weather for the city you picked, and check for a new version. Clipboard history stays in your computer's memory only."),
         });
+    }
+
+    private static readonly (string id, string idName, string enName)[] Zones =
+    {
+        ("Asia/Jakarta", "Jakarta", "Jakarta"), ("Asia/Makassar", "Makassar", "Makassar"), ("Asia/Jayapura", "Jayapura", "Jayapura"),
+        ("Asia/Singapore", "Singapura", "Singapore"), ("Asia/Kuala_Lumpur", "Kuala Lumpur", "Kuala Lumpur"),
+        ("Asia/Tokyo", "Tokyo", "Tokyo"), ("Asia/Seoul", "Seoul", "Seoul"), ("Asia/Shanghai", "Beijing", "Beijing"),
+        ("Asia/Kolkata", "New Delhi", "New Delhi"), ("Asia/Dubai", "Dubai", "Dubai"), ("Asia/Riyadh", "Mekkah", "Mecca"),
+        ("Europe/London", "London", "London"), ("Europe/Amsterdam", "Amsterdam", "Amsterdam"), ("Europe/Paris", "Paris", "Paris"),
+        ("Europe/Berlin", "Berlin", "Berlin"), ("America/New_York", "New York", "New York"), ("America/Chicago", "Chicago", "Chicago"),
+        ("America/Los_Angeles", "Los Angeles", "Los Angeles"), ("Australia/Sydney", "Sydney", "Sydney"), ("Pacific/Auckland", "Auckland", "Auckland"),
+    };
+
+    /// <summary>Jam kedua: kota yang jamnya ikut tampil di samping tanggal.</summary>
+    private static Control SecondClockRow()
+    {
+        var box = new ComboBox { Width = 170 };
+        box.Items.Add(new ComboBoxItem { Content = L.T("Tidak ada", "None"), Tag = "" });
+        int sel = 0;
+        for (int i = 0; i < Zones.Length; i++)
+        {
+            var (id, idn, enn) = Zones[i];
+            if (IslandView.FindZone(id) == null) continue;
+            box.Items.Add(new ComboBoxItem { Content = L.T(idn, enn), Tag = id });
+            if (id == Settings.Current.SecondZone) sel = box.Items.Count - 1;
+        }
+        box.SelectedIndex = sel;
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedItem is not ComboBoxItem it) return;
+            var id = it.Tag as string;
+            Settings.Current.SecondZone = string.IsNullOrEmpty(id) ? null : id;
+            Settings.Current.SecondZoneName = string.IsNullOrEmpty(id) ? null : it.Content as string;
+            Settings.Save();
+        };
+        return Row(L.T("Jam kedua", "Second clock"), L.T("Jam kota lain tampil di bawah tanggal saat pulau terbuka.", "Another city's time shows under the date when the island is open."), box);
+    }
+
+    /// <summary>Jangan Ganggu otomatis setiap malam.</summary>
+    private static Control DndScheduleRow()
+    {
+        ComboBox Hours(Func<int> get, Action<int> set)
+        {
+            var b = new ComboBox { MinWidth = 96 };
+            for (int h = 0; h < 24; h++) b.Items.Add(new ComboBoxItem { Content = L.Hm(DateTime.Today.AddHours(h)), Tag = h });
+            b.SelectedIndex = Math.Clamp(get(), 0, 23);
+            b.SelectionChanged += (_, _) => { if (b.SelectedIndex >= 0) { set(b.SelectedIndex); Settings.Current.DndOffUntil = null; Settings.Save(); } };
+            return b;
+        }
+        var root = new StackPanel { Spacing = 10 };
+        root.Children.Add(ToggleRow(L.T("Jangan Ganggu terjadwal", "Scheduled Do Not Disturb"), L.T("Pemberitahuan kecil disembunyikan setiap hari pada jam yang kamu pilih, misalnya saat tidur.", "Small notices stay hidden every day during the hours you pick, for example while you sleep."),
+            () => Settings.Current.DndSchedule, v => { Settings.Current.DndSchedule = v; Settings.Current.DndOffUntil = null; }));
+        var hrs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        hrs.Children.Add(new TextBlock { Text = L.T("Dari", "From"), Classes = { "muted" }, VerticalAlignment = VerticalAlignment.Center });
+        hrs.Children.Add(Hours(() => Settings.Current.DndFrom, v => Settings.Current.DndFrom = v));
+        hrs.Children.Add(new TextBlock { Text = L.T("sampai", "to"), Classes = { "muted" }, VerticalAlignment = VerticalAlignment.Center });
+        hrs.Children.Add(Hours(() => Settings.Current.DndTo, v => Settings.Current.DndTo = v));
+        root.Children.Add(hrs);
+        return root;
     }
 
     private async System.Threading.Tasks.Task BackupSettings(Button b)

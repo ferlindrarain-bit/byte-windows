@@ -26,6 +26,11 @@ public sealed class DemoSource : ISystemSource
     public event Action<bool>? NumLockChanged;
     public void RaiseDrive(DriveNotice d) => DriveChanged?.Invoke(d);
     public void RaiseNumLock(bool on) => NumLockChanged?.Invoke(on);
+    public event Action<string>? KeyboardLayoutChanged;
+    public event Action<bool>? BatterySaverChanged;
+    public void RaiseKeyboard(string name) => KeyboardLayoutChanged?.Invoke(name);
+    public void RaiseSaver(bool on) => BatterySaverChanged?.Invoke(on);
+    public double MicLevel => 0.35 + 0.3 * Math.Sin((DateTime.Now - _t0).TotalSeconds * 7) * Math.Sin((DateTime.Now - _t0).TotalSeconds * 2.3);
     public bool MicMuted { get; private set; }
     public bool MicAvailable => true;
     public void SetMicMuted(bool muted)
@@ -96,14 +101,33 @@ public sealed class DemoSource : ISystemSource
 
     public Task PlayPauseAsync()
     {
-        if (CurrentMedia is { } m)
-            SetMedia(new MediaInfo
-            {
-                Title = m.Title, Artist = m.Artist, Album = m.Album, AppName = m.AppName, Thumbnail = m.Thumbnail,
-                IsPlaying = !m.IsPlaying, Position = m.CurrentPosition, Duration = m.Duration,
-                PositionUpdatedAt = DateTimeOffset.Now,
-            });
+        if (CurrentMedia is { } m) SetMedia(Copy(m, playing: !m.IsPlaying));
         return Task.CompletedTask;
+    }
+
+    private static MediaInfo Copy(MediaInfo m, bool? playing = null, bool? shuffle = null, int? repeat = null) => new()
+    {
+        Title = m.Title, Artist = m.Artist, Album = m.Album, AppName = m.AppName, Thumbnail = m.Thumbnail, AppId = m.AppId,
+        IsPlaying = playing ?? m.IsPlaying, Position = m.CurrentPosition, Duration = m.Duration,
+        PositionUpdatedAt = DateTimeOffset.Now, CanSkip = m.CanSkip, Shuffle = shuffle ?? m.Shuffle, Repeat = repeat ?? m.Repeat,
+    };
+
+    public Task ToggleShuffleAsync()
+    {
+        if (CurrentMedia is { Shuffle: { } sh } m) SetMedia(Copy(m, shuffle: !sh));
+        return Task.CompletedTask;
+    }
+
+    public Task CycleRepeatAsync()
+    {
+        if (CurrentMedia is { Repeat: { } r } m) SetMedia(Copy(m, repeat: r == 0 ? 2 : r == 2 ? 1 : 0));
+        return Task.CompletedTask;
+    }
+
+    public void SetVolume(double level)
+    {
+        _demoVol = Math.Clamp(level, 0, 1);
+        VolumeChanged?.Invoke(_demoVol, false);
     }
     // Daftar lagu contoh (judul dan artis rekaan), supaya geser ganti lagu bisa dicoba.
     private int _track;
@@ -119,13 +143,14 @@ public sealed class DemoSource : ISystemSource
         {
             Title = title, Artist = artist, AppName = "Spotify", Thumbnail = MakeArt(i), IsPlaying = true,
             Position = TimeSpan.FromSeconds(pos), Duration = TimeSpan.FromSeconds(dur), PositionUpdatedAt = DateTimeOffset.Now,
-            CanSkip = true,
+            CanSkip = true, AppId = "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", Shuffle = false, Repeat = 0,
         };
     }
     public Task NextAsync() { _track = (_track + 1) % 3; SetMedia(Track(_track, 0)); return Task.CompletedTask; }
     public Task PreviousAsync() { _track = (_track + 2) % 3; SetMedia(Track(_track, 0)); return Task.CompletedTask; }
     public Task SeekAsync(TimeSpan position) => Task.CompletedTask;
     private double _demoVol = 0.5;
+    public double Volume => _demoVol;
     public void ChangeVolume(double delta)
     {
         _demoVol = Math.Clamp(_demoVol + delta, 0, 1);

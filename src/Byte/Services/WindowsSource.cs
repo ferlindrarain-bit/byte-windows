@@ -21,6 +21,8 @@ public sealed class WindowsSource : ISystemSource
     public event Action<BatteryInfo>? BatteryChanged;
     public event Action<bool>? CapsLockChanged;
     public event Action<bool>? NumLockChanged;
+    public event Action<string>? KeyboardLayoutChanged;
+    public event Action<bool>? BatterySaverChanged;
     public event Action<DriveNotice>? DriveChanged;
     public event Action<bool>? FullscreenChanged;
     public event Action<bool>? TopCoveredChanged;
@@ -117,6 +119,7 @@ public sealed class WindowsSource : ISystemSource
             if (now != _caps) { _caps = now; CapsLockChanged?.Invoke(now); }
             var num = IsNumOn();
             if (num != _num) { _num = num; NumLockChanged?.Invoke(num); }
+            CheckKeyboard();
             // Flashdisk: periksa tiap 2 detik.
             if (++capsTicks % 10 == 0) CheckDrives();
         });
@@ -132,6 +135,8 @@ public sealed class WindowsSource : ISystemSource
 
         var t = new Thread(PollLoop) { IsBackground = true, Name = "Byte.Poll" };
         t.Start();
+        var mic = new Thread(MicMeterLoop) { IsBackground = true, Name = "Byte.MicMeter", Priority = ThreadPriority.BelowNormal };
+        mic.Start();
         var mt = new Thread(MeterLoop) { IsBackground = true, Name = "Byte.Meter", Priority = ThreadPriority.BelowNormal };
         mt.SetApartmentState(ApartmentState.MTA);
         mt.Start();
@@ -204,8 +209,14 @@ public sealed class WindowsSource : ISystemSource
                         vol = v; deviceId = id; lastLevel = -1;
                     }
                 }
-                double pend;
-                lock (_volLock) { pend = _pendingVolume; _pendingVolume = 0; }
+                double pend, abs;
+                lock (_volLock) { pend = _pendingVolume; _pendingVolume = 0; abs = _pendingAbs; _pendingAbs = -1; }
+                if (vol != null && abs >= 0)
+                {
+                    var ctx = Guid.Empty;
+                    if (abs > 0 && vol.GetMute(out bool wasMuted) == 0 && wasMuted) vol.SetMute(false, ref ctx);
+                    vol.SetMasterVolumeLevelScalar((float)abs, ref ctx);
+                }
                 if (vol != null && pend != 0 && vol.GetMasterVolumeLevelScalar(out float cur) == 0)
                 {
                     var ctx = Guid.Empty;
@@ -222,6 +233,7 @@ public sealed class WindowsSource : ISystemSource
                         Post(() => VolumeChanged?.Invoke(l, m));
                     }
                     lastLevel = level; lastMute = mute;
+                    Volume = mute ? 0 : level;
                 }
             }
             catch { vol = null; }
@@ -232,6 +244,7 @@ public sealed class WindowsSource : ISystemSource
                 {
                     var b = ReadBattery();
                     if (b != Battery) { Battery = b; Post(() => BatteryChanged?.Invoke(b)); }
+                    CheckSaver();
                 }
                 catch { }
             }
@@ -489,6 +502,71 @@ public sealed class WindowsSource : ISystemSource
         }
     }
 
+    // ---------------- Tingkat suara mikrofon ----------------
+    private double _micLevel = -1;
+    public double MicLevel => Volatile.Read(ref _micLevel);
+    public double Volume { get; private set; } = -1;
+
+    /// <summary>Hanya membaca seberapa keras suara masuk (sebuah angka), bukan isi suaranya.</summary>
+    private void MicMeterLoop()
+    {
+        IAudioMeterInformation? meter = null;
+        long reopenAt = 0;
+        int failures = 0;
+        double smooth = 0;
+        while (!_cts.IsCancellationRequested)
+        {
+            bool want = AudioMeter.MicWanted && _privacy.Mic && !MicMuted;
+            if (!want)
+            {
+                if (meter != null) { try { Marshal.ReleaseComObject(meter); } catch { } meter = null; }
+                Volatile.Write(ref _micLevel, -1);
+                smooth = 0;
+                Thread.Sleep(300);
+                continue;
+            }
+            try
+            {
+                long now = Environment.TickCount64;
+                if (meter == null || now >= reopenAt)
+                {
+                    if (meter != null) { try { Marshal.ReleaseComObject(meter); } catch { } meter = null; }
+                    var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+                    IMMDevice? dev = null;
+                    try
+                    {
+                        // Mikrofon untuk komunikasi (dipakai aplikasi rapat), atau yang umum kalau tidak ada.
+                        if ((en.GetDefaultAudioEndpoint(1, 2, out dev) == 0 && dev != null) || (en.GetDefaultAudioEndpoint(1, 0, out dev) == 0 && dev != null))
+                        {
+                            var iid = typeof(IAudioMeterInformation).GUID;
+                            if (dev.Activate(ref iid, 23, IntPtr.Zero, out var o) == 0) meter = (IAudioMeterInformation)o;
+                        }
+                    }
+                    finally
+                    {
+                        if (dev != null) { try { Marshal.ReleaseComObject(dev); } catch { } }
+                        try { Marshal.ReleaseComObject(en); } catch { }
+                    }
+                    reopenAt = now + 4000;
+                }
+                if (meter != null && meter.GetPeakValue(out float pk) == 0)
+                {
+                    double v = Math.Clamp(Math.Sqrt(pk) * 1.4, 0, 1);
+                    smooth = v > smooth ? v : smooth * 0.82 + v * 0.18;
+                    Volatile.Write(ref _micLevel, smooth);
+                    failures = 0;
+                }
+            }
+            catch
+            {
+                meter = null;
+                if (++failures > 20) return;
+                Thread.Sleep(500);
+            }
+            Thread.Sleep(40);
+        }
+    }
+
     private static (IAudioEndpointVolume?, string?) OpenDefaultVolume()
     {
         var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
@@ -575,6 +653,44 @@ public sealed class WindowsSource : ISystemSource
         if (lower.Contains("chrome")) return "Chrome";
         if (lower.Contains("firefox")) return "Firefox";
         return s.Length > 0 ? char.ToUpper(s[0]) + s[1..] : s;
+    }
+
+    // ---------------- Bahasa papan ketik ----------------
+    private IntPtr _kbWin, _kbLayout;
+
+    /// <summary>
+    /// Bahasa papan ketik jendela aktif. Hanya dilaporkan saat berganti di jendela yang sama,
+    /// supaya pindah ke aplikasi lain tidak dianggap ganti bahasa.
+    /// </summary>
+    private void CheckKeyboard()
+    {
+        try
+        {
+            var fg = Native.GetForegroundWindow();
+            if (fg == IntPtr.Zero) return;
+            uint tid = Native.GetWindowThreadProcessId(fg, out _);
+            var hkl = Native.GetKeyboardLayout(tid);
+            if (hkl == IntPtr.Zero) return;
+            bool changed = fg == _kbWin && hkl != _kbLayout && _kbLayout != IntPtr.Zero;
+            _kbWin = fg; _kbLayout = hkl;
+            if (!changed) return;
+            int lang = (int)((long)hkl & 0xFFFF);
+            string name;
+            try { name = System.Globalization.CultureInfo.GetCultureInfo(lang).DisplayName; }
+            catch { name = "0x" + lang.ToString("X4"); }
+            KeyboardLayoutChanged?.Invoke(name);
+        }
+        catch { }
+    }
+
+    private bool? _saver;
+
+    private void CheckSaver()
+    {
+        if (!Native.GetSystemPowerStatus(out var s)) return;
+        bool on = (s.SystemStatusFlag & 1) != 0;
+        if (_saver.HasValue && on != _saver.Value) Post(() => BatterySaverChanged?.Invoke(on));
+        _saver = on;
     }
 
     private static BatteryInfo ReadBattery()
@@ -747,6 +863,16 @@ public sealed class WindowsSource : ISystemSource
                         Position = pos > TimeSpan.Zero ? pos : TimeSpan.Zero,
                         PositionUpdatedAt = tl.LastUpdatedTime.Year > 2000 ? tl.LastUpdatedTime : DateTimeOffset.Now,
                         CanSkip = pb?.Controls?.IsNextEnabled ?? true,
+                        AppId = s.SourceAppUserModelId ?? "",
+                        Shuffle = pb?.Controls?.IsShuffleEnabled == true ? pb.IsShuffleActive ?? false : null,
+                        Repeat = pb?.Controls?.IsRepeatEnabled == true
+                            ? pb.AutoRepeatMode switch
+                            {
+                                Windows.Media.MediaPlaybackAutoRepeatMode.Track => 1,
+                                Windows.Media.MediaPlaybackAutoRepeatMode.List => 2,
+                                _ => 0,
+                            }
+                            : null,
                     };
                 }
             }
@@ -778,6 +904,36 @@ public sealed class WindowsSource : ISystemSource
     public async Task NextAsync() { try { if (_session != null) await _session.TrySkipNextAsync(); } catch { } }
     public async Task PreviousAsync() { try { if (_session != null) await _session.TrySkipPreviousAsync(); } catch { } }
 
+    public async Task ToggleShuffleAsync()
+    {
+        try
+        {
+            var s = _session;
+            if (s == null) return;
+            var pb = s.GetPlaybackInfo();
+            await s.TryChangeShuffleActiveAsync(!(pb?.IsShuffleActive ?? false));
+        }
+        catch { }
+    }
+
+    public async Task CycleRepeatAsync()
+    {
+        try
+        {
+            var s = _session;
+            if (s == null) return;
+            var cur = s.GetPlaybackInfo()?.AutoRepeatMode ?? Windows.Media.MediaPlaybackAutoRepeatMode.None;
+            var next = cur switch
+            {
+                Windows.Media.MediaPlaybackAutoRepeatMode.None => Windows.Media.MediaPlaybackAutoRepeatMode.List,
+                Windows.Media.MediaPlaybackAutoRepeatMode.List => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
+                _ => Windows.Media.MediaPlaybackAutoRepeatMode.None,
+            };
+            await s.TryChangeAutoRepeatModeAsync(next);
+        }
+        catch { }
+    }
+
     public async Task SeekAsync(TimeSpan position)
     {
         try
@@ -796,6 +952,13 @@ public sealed class WindowsSource : ISystemSource
     public void ChangeVolume(double delta)
     {
         lock (_volLock) _pendingVolume += delta;
+    }
+
+    // Volume mutlak dari penggeser; -1 artinya tidak ada.
+    private double _pendingAbs = -1;
+    public void SetVolume(double level)
+    {
+        lock (_volLock) { _pendingAbs = Math.Clamp(level, 0, 1); _pendingVolume = 0; }
     }
 
     public void Dispose()

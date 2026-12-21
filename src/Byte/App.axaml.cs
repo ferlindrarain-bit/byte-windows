@@ -74,6 +74,10 @@ public partial class App : Application
                     case "hide": SetHidden(true); if (_hideItem != null) _hideItem.IsChecked = true; break;
                     case "dnd1h": SetDnd(DateTime.Now.AddHours(1)); break;
                     case "dndoff": SetDnd(null); break;
+                    case "notes": if (_userHidden) SetHidden(false); _win?.ToggleNotes(); break;
+                    case "theme": SystemActions.ToggleDarkMode(); break;
+                    case "lock": SystemActions.LockScreen(); break;
+                    case "snip": SystemActions.Snip(); break;
                 }
             };
 #if WINDOWS
@@ -301,7 +305,9 @@ public partial class App : Application
         // Ctrl+Alt+V: riwayat salinan.
         () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleClipHistory(); }),
         // Ctrl+Alt+F: mode fokus (atau batalkan kalau sedang berjalan).
-        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleFocus(); }));
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleFocus(); }),
+        // Ctrl+Alt+N: catatan cepat.
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.ToggleNotes(); }));
         RelabelTray();
         TrayIcon.SetIcons(this, new TrayIcons { tray });
     }
@@ -382,6 +388,7 @@ public partial class App : Application
     // ---------------- Jangan Ganggu ----------------
     private void SetDnd(DateTime? until)
     {
+        if (until == null && Settings.Current.DndScheduledNow) Settings.Current.DndOffUntil = Settings.Current.ScheduleEnd;
         Settings.Current.DndUntil = until;
         Settings.Save();
         UpdateDndMenu();

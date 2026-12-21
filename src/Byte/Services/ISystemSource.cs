@@ -17,6 +17,12 @@ public sealed class MediaInfo
     /// <summary>Waktu saat Position dicatat, untuk menghitung posisi sekarang.</summary>
     public DateTimeOffset PositionUpdatedAt { get; init; } = DateTimeOffset.Now;
     public bool CanSkip { get; init; } = true;
+    /// <summary>Kode aplikasi pemutar (AUMID), untuk membuka aplikasinya.</summary>
+    public string AppId { get; init; } = "";
+    /// <summary>Acak: null kalau aplikasi tidak mendukung.</summary>
+    public bool? Shuffle { get; init; }
+    /// <summary>Ulang: null kalau tidak didukung, 0 mati, 1 satu lagu, 2 semua.</summary>
+    public int? Repeat { get; init; }
 
     public TimeSpan CurrentPosition
     {
@@ -122,4 +128,17 @@ public interface ISystemSource : IDisposable
     Task SeekAsync(TimeSpan position);
     /// <summary>Naikkan atau turunkan volume (misalnya +0,04 = 4%).</summary>
     void ChangeVolume(double delta);
+    /// <summary>Atur volume ke tingkat tertentu (0..1).</summary>
+    void SetVolume(double level);
+    Task ToggleShuffleAsync();
+    /// <summary>Ulang: mati, lalu semua, lalu satu lagu.</summary>
+    Task CycleRepeatAsync();
+    /// <summary>Tingkat suara mikrofon 0..1 saat dipakai, atau -1 kalau tidak diketahui.</summary>
+    double MicLevel { get; }
+    /// <summary>Volume saat ini (0..1), 0 kalau dibisukan.</summary>
+    double Volume { get; }
+    /// <summary>Nama bahasa papan ketik berubah (misalnya "English (United States)").</summary>
+    event Action<string>? KeyboardLayoutChanged;
+    /// <summary>Penghemat baterai menyala (true) atau mati.</summary>
+    event Action<bool>? BatterySaverChanged;
 }

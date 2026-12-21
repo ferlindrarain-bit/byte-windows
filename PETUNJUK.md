@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 1.8.0)
+# Byte untuk Windows (versi 2.0.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,6 +6,20 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
+- **Acak, ulang, dan volume (baru di 2.0):** saat pulau terbuka dengan lagu, tombol acak ada di kiri dan tombol ulang di kanan (kalau aplikasi musiknya mendukung, misalnya Spotify). Tekan ulang sekali untuk mengulang semua, sekali lagi untuk mengulang satu lagu (ada angka 1 kecil), dan sekali lagi untuk mematikan. Di pojok kanan bawah ada penggeser volume.
+- **Klik dua kali (baru di 2.0):** klik dua kali pulau saat lagu diputar untuk membuka aplikasi musiknya.
+- **Lirik karaoke (baru di 2.0):** baris lirik yang sedang dinyanyikan terisi warna dari kiri ke kanan. Bisa dimatikan di Pengaturan, Fitur, "Lirik karaoke".
+- **Garis lagu (baru di 2.0):** garis tipis di bawah pulau kecil menunjukkan seberapa jauh lagu sudah diputar.
+- **Stopwatch (baru di 2.0):** buka pulau tanpa lagu dan klik tombol stopwatch (ikon jam kecil) di samping tombol timer, atau pilih dari menu klik kanan. Tombol **Jeda** dan **Selesai** ada di pulau yang terbuka.
+- **Timer bebas (baru di 2.0):** putar roda mouse di atas tombol timer pertama untuk mengubah lamanya, dari 1 sampai 180 menit. Saat waktu habis, tekan **+5 mnt** untuk menunda 5 menit.
+- **Catatan cepat (baru di 2.0):** tekan **Ctrl+Alt+N** dari mana saja (atau pilih dari menu klik kanan). Tulis, lalu tekan Enter. Catatan tersimpan di folder Byte di komputermu. Klik catatan untuk menyalinnya, tanda silang untuk menghapusnya, Esc untuk menutup. Kalau tulisan belum masuk, klik dulu kotaknya.
+- **Jam kedua (baru di 2.0):** di Pengaturan, Tampilan, Jam, pilih kota di "Jam kedua". Jamnya tampil di bawah tanggal saat pulau terbuka.
+- **Jangan Ganggu terjadwal (baru di 2.0):** di Pengaturan, Umum, Jangan Ganggu, nyalakan "Jangan Ganggu terjadwal" dan pilih jamnya, misalnya 22.00 sampai 07.00.
+- **Level suara mikrofon (baru di 2.0):** saat mikrofon dipakai, batang oranye kecil di pulau bergerak mengikuti suaramu. Hanya kerasnya suara yang dibaca.
+- **Bahasa keyboard dan Penghemat baterai (baru di 2.0):** pulau memberi tahu saat bahasa keyboard diganti (misalnya Win+Spasi) dan saat Penghemat baterai menyala atau mati.
+- **Menu klik kanan (baru di 2.0):** sekarang juga ada stopwatch, catatan cepat, ambil tangkapan layar, ganti mode gelap atau terang, dan kunci layar.
+- **Jeda buka pulau (baru di 2.0):** di Pengaturan, Umum, Gerak, pilih "0,3 dtk" atau "0,6 dtk" kalau pulau terlalu mudah terbuka saat kursor lewat.
+- **Cari di Pengaturan (baru di 2.0):** ketik di kotak "Cari pengaturan" di kiri atas jendela Pengaturan.
 - **Menu cepat (baru di 1.8):** klik kanan pulau untuk menu berisi putar/jeda dan lagu berikutnya, timer 5 menit atau mode fokus, riwayat salinan, Jangan Ganggu 1 jam, Pengaturan, dan Sembunyikan. Saat timer berjalan, menu menawarkan **Tambah 5 menit** dan **Batalkan timer**. Tombol **+5 mnt** juga ada di pulau yang terbuka.
 - **Klik tengah (baru di 1.8):** klik tombol tengah atau roda mouse di atas pulau untuk memutar atau menjeda lagu.
 - **Flashdisk (baru di 1.8):** saat flashdisk dicolok, pulau menampilkan nama dan sisa ruangnya. Klik **Buka** untuk melihat isinya. Saat dicabut juga diberi tahu sebentar. Bisa dimatikan di Pengaturan, Fitur, Pemberitahuan.
@@ -54,6 +68,7 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Tombol pintas Ctrl+Alt+M:** membisukan atau mengaktifkan mikrofon dari mana saja.
 - **Tombol pintas Ctrl+Alt+V (baru di 1.7):** membuka riwayat salinan.
 - **Tombol pintas Ctrl+Alt+F (baru di 1.8):** memulai atau menghentikan mode fokus.
+- **Tombol pintas Ctrl+Alt+N (baru di 2.0):** membuka catatan cepat.
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
 

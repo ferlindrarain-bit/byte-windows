@@ -420,3 +420,68 @@ public sealed class WeatherIcon : Control
         }
     }
 }
+
+/// <summary>Tiga batang kecil oranye yang naik turun mengikuti suara mikrofon saat dipakai.</summary>
+public sealed class MicLevelBars : Control
+{
+    /// <summary>Sumber tingkat suara mikrofon (0..1, atau -1 kalau tidak diketahui).</summary>
+    public static Func<double>? LevelSource { get; set; }
+    private static readonly IBrush Fill = new ImmutableSolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x0A));
+    private readonly double[] _h = { 2.5, 2.5, 2.5 };
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+    private DispatcherTimer? _timer;
+
+    protected override Size MeasureOverride(Size availableSize) => new(11, 12);
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (!EqBars.AnimationsEnabled) return;
+        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Background, (_, _) => Tick());
+        _timer.Start();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _timer?.Stop();
+        _timer = null;
+    }
+
+    private void Tick()
+    {
+        if (_timer == null) return;
+        bool vis = IsEffectivelyVisible;
+        var iv = TimeSpan.FromMilliseconds(vis ? 33 : 300);
+        if (_timer.Interval != iv) _timer.Interval = iv;
+        if (!vis) return;
+        Services.AudioMeter.WantMic();
+        Step(LevelSource?.Invoke() ?? -1);
+    }
+
+    /// <summary>Hitung tinggi batang untuk tingkat suara ini (juga dipakai pratinjau).</summary>
+    public void Step(double level)
+    {
+        double t = _clock.Elapsed.TotalSeconds;
+        if (level < 0) level = 0;
+        double[] shape = { 0.7 + 0.3 * Math.Sin(t * 9.1), 1, 0.65 + 0.35 * Math.Sin(t * 7.3 + 1.3) };
+        bool changed = false;
+        for (int i = 0; i < 3; i++)
+        {
+            double target = 2.5 + 9.5 * Math.Clamp(level, 0, 1) * shape[i];
+            double nh = _h[i] + (target - _h[i]) * (target > _h[i] ? 0.6 : 0.25);
+            if (Math.Abs(nh - _h[i]) > 0.05) { _h[i] = nh; changed = true; }
+        }
+        if (changed) InvalidateVisual();
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            double h = Math.Clamp(_h[i], 2.5, 12);
+            var r = new Rect(i * 4, (12 - h) / 2, 2.6, h);
+            context.DrawRectangle(Fill, null, new RoundedRect(r, 1.3));
+        }
+    }
+}

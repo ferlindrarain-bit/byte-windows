@@ -87,6 +87,32 @@
     <Style Selector="Button.chip:pressed">
       <Setter Property="RenderTransform" Value="scale(0.92)" />
     </Style>
+    <!-- Kotak tulis catatan di pulau -->
+    <Style Selector="TextBox.note">
+      <Setter Property="Background" Value="#1AFFFFFF" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="CaretBrush" Value="White" />
+      <Setter Property="SelectionBrush" Value="#665B8DEF" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="34" />
+    </Style>
+    <Style Selector="TextBox.note:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#24FFFFFF" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.note:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#24FFFFFF" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.note:pointerover, TextBox.note:focus">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBox.note /template/ TextBlock#PART_Watermark">
+      <Setter Property="Foreground" Value="#80FFFFFF" />
+    </Style>
     <Style Selector="Path.glyph">
       <Setter Property="Fill" Value="White" />
     </Style>
