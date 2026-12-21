@@ -47,8 +47,14 @@ public sealed record PrivacyInfo(bool Mic, string MicApp, bool Camera, string Ca
 /// <summary>Jenis isi yang baru disalin.</summary>
 public enum ClipKind { Text, Image, Files }
 
-/// <summary>Sesuatu baru disalin. Count = jumlah karakter (teks) atau jumlah file. Isinya tidak pernah disimpan.</summary>
-public readonly record struct ClipInfo(ClipKind Kind, int Count);
+/// <summary>
+/// Sesuatu baru disalin. Count = jumlah karakter (teks) atau jumlah file.
+/// Text hanya terisi kalau Riwayat salinan dinyalakan, dan hanya disimpan di memori selama Byte berjalan.
+/// </summary>
+public readonly record struct ClipInfo(ClipKind Kind, int Count, string? Text = null);
+
+/// <summary>Pemakaian komputer saat ini: prosesor (0..100) dan memori.</summary>
+public readonly record struct SystemStats(double Cpu, double RamPct, double RamUsedGb, double RamTotalGb);
 
 /// <summary>File baru selesai masuk ke folder Unduhan atau Tangkapan layar.</summary>
 public sealed record FileNotice(string Path, string Name, long Size, int Count, bool Screenshot);
@@ -96,6 +102,10 @@ public interface ISystemSource : IDisposable
     /// <summary>Bisukan atau aktifkan mikrofon bawaan (untuk semua aplikasi).</summary>
     void SetMicMuted(bool muted);
     BatteryInfo Battery { get; }
+    /// <summary>Pemakaian prosesor dan memori. Null kalau tidak bisa dibaca.</summary>
+    SystemStats? ReadStats();
+    /// <summary>Berapa detik sejak tetikus atau papan ketik terakhir dipakai.</summary>
+    double IdleSeconds { get; }
 
     void Start();
     Task PlayPauseAsync();

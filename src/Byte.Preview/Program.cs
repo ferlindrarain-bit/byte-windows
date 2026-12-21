@@ -110,7 +110,7 @@ Settings.Current.DndUntil = DateTime.Now.AddHours(1);
 Render("24-ringkas-jangan-ganggu", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
 Settings.Current.DndUntil = null;
 Render("25-kilau-mengisi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaiseBattery(new BatteryInfo(true, 76, true, true)); v.PreviewGlow(0.32, BatteryGlyph.Green); });
-Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.7.0", true, () => { }); });
+Render("26-versi-baru", (v, s) => { v.ShowUpdate("1.8.0", true, () => { }); });
 Render("27-earphone", (v, s) => { s.RaiseDevice(new DeviceInfo("Galaxy Buds2 Pro", true, DeviceKind.Audio)); });
 Settings.Current.IslandColor = "midnight"; Settings.Current.ColorEdge = true;
 Render("29-warna-biru-malam", (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); });
@@ -159,12 +159,27 @@ Render("45-cuaca-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, 
 Render("46-cuaca-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); });
 Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewSwipe(-34); });
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
-Render("49-perbarui", (v, s) => { v.ShowUpdate("1.7.0", true, () => { }); });
-Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("1.7.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("1.6.0", () => { }); });
+Render("49-perbarui", (v, s) => { v.ShowUpdate("1.8.0", true, () => { }); });
+Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("1.8.0", 0.46, false); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("1.7.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });
+Settings.Current.CountdownName = L.T("Libur akhir tahun", "Holiday break"); Settings.Current.CountdownDate = DateTime.Today.AddDays(5);
+Render("52-terbuka-ekstra", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); });
+Settings.Current.ClipHistory = true;
+Render("53-riwayat-salinan", (v, s) => {
+    v.PreviewAddClip(L.T("Rapat tim dipindah ke Kamis jam 10", "Team meeting moved to Thursday at 10"), 42);
+    v.PreviewAddClip("https://github.com/ferlindrarain-bit/byte-windows", 18);
+    v.PreviewAddClip(L.T("Jl. Merdeka No. 12, Bandung", "12 Harbor Street, Seattle"), 6);
+    v.PreviewAddClip(L.T("Terima kasih, nanti aku kabari lagi ya", "Thanks, I'll get back to you soon"), 0);
+    v.PreviewOpenClip(); });
+Render("54-salinan-lagi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewCopied(); });
+Settings.Current.ClipHistory = false;
+Render("55-riwayat-mati", (v, s) => { v.PreviewOpenClip(); });
+Render("56-istirahat-mata", (v, s) => { v.PreviewEye(); });
+Render("57-minum-air", (v, s) => { v.PreviewWater(); });
+Settings.Current.CountdownName = null; Settings.Current.CountdownDate = null;
 Settings.Current.WeatherPlace = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
 

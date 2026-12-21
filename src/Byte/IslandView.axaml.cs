@@ -175,7 +175,7 @@ public partial class IslandView : UserControl
     public IslandView()
     {
         InitializeComponent();
-        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, ShelfLayer, MediaLayer, InfoLayer };
+        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, ShelfLayer, MediaLayer, InfoLayer, ClipLayer };
 
         foreach (var l in _layers)
         {
@@ -203,6 +203,7 @@ public partial class IslandView : UserControl
         PillHost.AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         PillHost.AddHandler(DragDrop.DropEvent, OnDrop);
         TimerCancel.Click += (_, _) => CancelTimer();
+        ClipClear.Click += (_, _) => { _clips.Clear(); RebuildClipRows(); Apply(); };
         MediaBar.PointerPressed += OnSeekPressed;
         MediaBar.PointerMoved += OnSeekMoved;
         MediaBar.PointerReleased += OnSeekReleased;
@@ -341,6 +342,7 @@ public partial class IslandView : UserControl
         {
             _lastClock = now;
             UpdateClock();
+            OnHalfSecond(now);
             if (DndMoon.IsVisible != Quiet) { DndMoon.IsVisible = Quiet; Apply(); }
         }
     }
@@ -503,6 +505,7 @@ public partial class IslandView : UserControl
     {
         _peeking = false;
         if (_dropping) { Show(ShelfLayer, ShelfW, ShelfH, ShelfR); return; }
+        if (_clipOpen) { ClipLayer.Height = _clipH; Show(ClipLayer, 360, _clipH, 28); return; }
         if (_popup == Popup.Notice && _noticeAction != null) { Show(NoticeLayer, NoticeW, NoticeH, NoticeR); return; }
         if (_hover && !(_popup == Popup.Activity && DateTime.Now < _wheelUntil))
         {
@@ -516,7 +519,8 @@ public partial class IslandView : UserControl
             else
             {
                 UpdateClock();
-                double ih = InfoH + (ShelfStripInfo.IsVisible ? ShelfStripH : 0);
+                UpdateExtras(false);
+                double ih = InfoH + (InfoExtras.IsVisible ? 38 : 0) + (ShelfStripInfo.IsVisible ? ShelfStripH : 0);
                 InfoLayer.Height = ih;
                 Show(InfoLayer, InfoW, ih, InfoR);
             }
@@ -721,6 +725,8 @@ public partial class IslandView : UserControl
 
     private void OnClipboard(ClipInfo c)
     {
+        if (c.Kind == ClipKind.Text && !string.IsNullOrEmpty(c.Text) && Settings.Current.ClipHistory) AddClip(c.Text);
+        if (_clipOpen || (DateTime.Now - _clipCopiedAt).TotalSeconds < 2) return;
         if (!Settings.Current.ClipboardNotice || Quiet || _hover || NoticeShowing) return;
         // Jangan menimpa pemberitahuan penting yang sedang tampil (misalnya timer selesai).
         if (_popup == Popup.Activity && DateTime.Now < _wheelUntil) return;
@@ -826,7 +832,7 @@ public partial class IslandView : UserControl
     public void ShowUpdated(string version, Action whatsNew)
     {
         ShowNotice(L.T($"Byte sudah diperbarui ke {version}", $"Byte is now {version}"),
-                   L.T("Geser ganti lagu, cuaca, dan lainnya", "Swipe songs, weather and more"), Mint, SparkFill, null, null,
+                   L.T("Lihat apa saja yang baru", "See what's new"), Mint, SparkFill, null, null,
                    L.T("Lihat", "See"), whatsNew, 8);
         StartGlow(Mint);
     }
@@ -1560,6 +1566,234 @@ public partial class IslandView : UserControl
     }
     private DateTime _wheelUntil;
 
+    // ================= Riwayat salinan =================
+    private readonly List<(string Text, DateTime At)> _clips = new();
+    private const int ClipMax = 6;
+    private bool _clipOpen, _clipHadPointer;
+    private DateTime _clipOpenedAt, _clipCopiedAt, _clipLeftAt;
+    private double _clipH = 120;
+
+    private void AddClip(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        _clips.RemoveAll(c => c.Text == text);
+        _clips.Insert(0, (text, DateTime.Now));
+        if (_clips.Count > ClipMax) _clips.RemoveRange(ClipMax, _clips.Count - ClipMax);
+        if (_clipOpen) { RebuildClipRows(); Apply(); }
+    }
+
+    /// <summary>Buka atau tutup riwayat salinan (Ctrl+Alt+V atau menu tray).</summary>
+    public void PreviewOpenClip() { if (!_clipOpen) ToggleClipHistory(); else { RebuildClipRows(); Apply(); } }
+
+    public void ToggleClipHistory()
+    {
+        if (_clipOpen) { CloseClipHistory(); return; }
+        _clipOpen = true;
+        _clipHadPointer = _pointerInside;
+        _clipLeftAt = DateTime.MaxValue;
+        _clipOpenedAt = DateTime.Now;
+        _popup = Popup.None;
+        RebuildClipRows();
+        Apply();
+    }
+
+    private void CloseClipHistory()
+    {
+        if (!_clipOpen) return;
+        _clipOpen = false;
+        _hover = false;
+        _suppressHover = _pointerInside;
+        _suppressSince = DateTime.Now;
+        Apply();
+    }
+
+    private static readonly IBrush ClipRowHover = new SolidColorBrush(Color.FromArgb(22, 255, 255, 255));
+
+    private void RebuildClipRows()
+    {
+        ClipRows.Children.Clear();
+        ClipTitle.Text = L.T("Riwayat salinan", "Clipboard history");
+        ClipClear.Content = L.T("Bersihkan", "Clear");
+        ClipClear.IsVisible = Settings.Current.ClipHistory && _clips.Count > 0;
+        double h = 44 + 10;
+        if (!Settings.Current.ClipHistory || _clips.Count == 0)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(8, 2, 6, 4) };
+            g.Children.Add(new TextBlock
+            {
+                Text = !Settings.Current.ClipHistory
+                    ? L.T("Nyalakan supaya teks yang kamu salin bisa diambil lagi. Hanya disimpan selama Byte berjalan.", "Turn it on to get back text you copied. It's only kept while Byte runs.")
+                    : L.T("Belum ada teks. Salin sesuatu dengan Ctrl+C, lalu buka lagi dengan Ctrl+Alt+V.", "Nothing yet. Copy some text with Ctrl+C, then open this with Ctrl+Alt+V."),
+                TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = new SolidColorBrush(Color.FromArgb(170, 255, 255, 255)),
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            });
+            if (!Settings.Current.ClipHistory)
+            {
+                var on = new Button { Content = L.T("Nyalakan", "Turn on"), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                on.Classes.Add("chip");
+                on.Click += (_, _) => { Settings.Current.ClipHistory = true; Settings.Save(); RebuildClipRows(); Apply(); };
+                Grid.SetColumn(on, 1);
+                g.Children.Add(on);
+            }
+            ClipRows.Children.Add(g);
+            _clipH = h + 58;
+            return;
+        }
+        foreach (var (text, at) in _clips)
+        {
+            string one = string.Join(" ", text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
+            if (one.Length > 120) one = one[..120];
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            g.Children.Add(new TextBlock { Text = one, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            var ago = new TextBlock { Text = Ago(at), FontSize = 11, Margin = new Thickness(10, 0, 0, 0), Foreground = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            Grid.SetColumn(ago, 1);
+            g.Children.Add(ago);
+            var b = new Button
+            {
+                Content = g, Padding = new Thickness(9, 7), CornerRadius = new CornerRadius(10), Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, Cursor = new Cursor(StandardCursorType.Hand), Height = 34,
+            };
+            b.Classes.Add("cliprow");
+            var t = text;
+            b.Click += (_, _) => CopyBack(t);
+            ClipRows.Children.Add(b);
+            h += 36;
+        }
+        _clipH = h;
+    }
+
+    private static string Ago(DateTime at)
+    {
+        var d = DateTime.Now - at;
+        if (d.TotalSeconds < 60) return L.T("baru saja", "just now");
+        if (d.TotalMinutes < 60) return L.T($"{(int)d.TotalMinutes} mnt lalu", $"{(int)d.TotalMinutes} min ago");
+        return L.T($"{(int)d.TotalHours} jam lalu", $"{(int)d.TotalHours} h ago");
+    }
+
+    private async void CopyBack(string text)
+    {
+        _clipCopiedAt = DateTime.Now;
+        try
+        {
+            var cb = TopLevel.GetTopLevel(this)?.Clipboard;
+            if (cb != null) await cb.SetTextAsync(text);
+        }
+        catch (Exception ex) { Dbg("copy back: " + ex.Message); }
+        AddClip(text);
+        CloseClipHistory();
+        SetActIcon(ClipFill, ClipStroke, Mint);
+        SetActText(L.T("Disalin lagi", "Copied again"), L.T("Tempel dengan Ctrl+V", "Paste with Ctrl+V"), Mint);
+        _wheelUntil = DateTime.Now.AddSeconds(1.8);
+        Pop(Popup.Activity, 1.8);
+    }
+
+    // ================= Pemakaian komputer, hitung mundur, pengingat =================
+    private DateTime _lastStats, _eyeSince = DateTime.Now, _waterSince = DateTime.Now;
+    private bool _eyeOn, _waterOn;
+
+    /// <summary>Isi baris tambahan di pulau terbuka (tanpa lagu): pemakaian komputer dan hitung mundur.</summary>
+    private void UpdateExtras(bool readStats)
+    {
+        bool stats = Settings.Current.ShowStats && _src != null;
+        if (stats && (readStats || (DateTime.Now - _lastStats).TotalSeconds > 1.4))
+        {
+            _lastStats = DateTime.Now;
+            if (_src!.ReadStats() is { } st)
+            {
+                CpuText.Text = $"{Math.Round(st.Cpu):0}%"; RamText.Text = $"{Math.Round(st.RamPct):0}%";
+                CpuText.Foreground = st.Cpu > 85 ? new SolidColorBrush(Red) : Brushes.White;
+                RamText.Foreground = st.RamPct > 90 ? new SolidColorBrush(Red) : Brushes.White;
+                ToolTip.SetTip(StatsChip, L.T($"Prosesor {st.Cpu:0}% · Memori {st.RamUsedGb:0.0} dari {st.RamTotalGb:0} GB", $"Processor {st.Cpu:0}% · Memory {st.RamUsedGb:0.0} of {st.RamTotalGb:0} GB"));
+            }
+            else stats = false;
+        }
+        StatsChip.IsVisible = stats;
+        CountChip.Margin = new Thickness(stats ? 8 : 0, 0, 0, 0);
+        bool count = Settings.Current.CountdownActive;
+        CountChip.IsVisible = count;
+        if (count)
+        {
+            var name = Settings.Current.CountdownName!.Trim();
+            int days = (Settings.Current.CountdownDate!.Value.Date - DateTime.Today).Days;
+            CountText.Text = days switch
+            {
+                0 => L.T($"Hari ini: {name}", $"Today: {name}"),
+                1 => L.T($"Besok: {name}", $"Tomorrow: {name}"),
+                _ => L.T($"{days} hari lagi: {name}", $"{days} days: {name}"),
+            };
+            ToolTip.SetTip(CountChip, Settings.Current.CountdownDate.Value.ToString(L.En ? "dddd, MMMM d, yyyy" : "dddd, d MMMM yyyy", L.Culture));
+        }
+        InfoExtras.IsVisible = stats || count;
+    }
+
+    private void OnHalfSecond(DateTime now)
+    {
+        // Pemakaian komputer diperbarui selama pulau terbuka tanpa lagu.
+        if (_hover && _media == null && _active == InfoLayer && Settings.Current.ShowStats
+            && (now - _lastStats).TotalSeconds >= 1.5)
+        {
+            bool before = InfoExtras.IsVisible;
+            UpdateExtras(true);
+            if (before != InfoExtras.IsVisible) Apply();
+        }
+
+        // Riwayat salinan menutup sendiri setelah kursor pergi, atau kalau tidak disentuh sama sekali.
+        if (_clipOpen)
+        {
+            if (_pointerInside) { _clipHadPointer = true; _clipLeftAt = DateTime.MaxValue; }
+            else if (_clipHadPointer && _clipLeftAt == DateTime.MaxValue) _clipLeftAt = now;
+            if ((_clipHadPointer && !_pointerInside && (now - _clipLeftAt).TotalSeconds > 0.6)
+                || (!_clipHadPointer && (now - _clipOpenedAt).TotalSeconds > 8))
+                CloseClipHistory();
+        }
+
+        // Hitung mundur: sapa sekali di pagi hari acara.
+        var s = Settings.Current;
+        if (s.CountdownActive && s.CountdownDate!.Value.Date == now.Date && s.LastCountdownNotice.Date != now.Date
+            && now.Hour >= 7 && !Quiet && !NoticeShowing && !_hover)
+        {
+            s.LastCountdownNotice = now;
+            Settings.Save();
+            ShowNotice(L.T($"Hari ini: {s.CountdownName!.Trim()}", $"Today: {s.CountdownName!.Trim()}"), L.T("Hari yang kamu tunggu sudah tiba", "The day you were waiting for is here"),
+                       Gold, FlagStroke, null, null, null, null, 6);
+            StartGlow(Gold);
+        }
+
+        // Pengingat: hanya dihitung selama komputer dipakai. Diam lebih dari 5 menit = istirahat.
+        if (s.EyeReminder != _eyeOn) { _eyeOn = s.EyeReminder; _eyeSince = now; }
+        if (s.WaterReminder != _waterOn) { _waterOn = s.WaterReminder; _waterSince = now; }
+        if (!_eyeOn && !_waterOn) return;
+        double idle = _src?.IdleSeconds ?? 0;
+        if (idle > 300) { _eyeSince = now; _waterSince = now; return; }
+        bool free = !Quiet && !NoticeShowing && !_hover && !_clipOpen && _popup == Popup.None;
+        if (_eyeOn && (now - _eyeSince).TotalMinutes >= 20)
+        {
+            if (free) { _eyeSince = now; ShowNotice(L.T("Istirahatkan matamu", "Rest your eyes"), L.T("Lihat benda jauh selama 20 detik", "Look far away for 20 seconds"), Teal, null, EyeStroke, null, L.T("Oke", "OK"), () => { }, 9); return; }
+        }
+        if (_waterOn && (now - _waterSince).TotalMinutes >= 60)
+        {
+            if (free) { _waterSince = now; ShowNotice(L.T("Waktunya minum air", "Time for some water"), L.T("Segelas air bikin tetap segar", "A glass of water keeps you fresh"), Blue, null, DropStroke, null, L.T("Oke", "OK"), () => { }, 9); }
+        }
+    }
+
+    private static readonly Color Gold = Color.FromRgb(251, 191, 36);
+    private const string FlagStroke = "M5,21 V4 M5,4 H17 L15,8 L17,12 H5";
+    private const string EyeStroke = "M2.5,12 C5,7 8.5,5 12,5 C15.5,5 19,7 21.5,12 C19,17 15.5,19 12,19 C8.5,19 5,17 2.5,12 Z M12,9 A3,3 0 1 1 11.99,9 Z";
+    private const string DropStroke = "M12,3 C12,3 5.5,10.5 5.5,14.5 A6.5,6.5 0 0 0 18.5,14.5 C18.5,10.5 12,3 12,3 Z M9,15 A3,3 0 0 0 12,18";
+
+    /// <summary>Untuk pratinjau.</summary>
+    public void PreviewEye() => ShowNotice(L.T("Istirahatkan matamu", "Rest your eyes"), L.T("Lihat benda jauh selama 20 detik", "Look far away for 20 seconds"), Teal, null, EyeStroke, null, L.T("Oke", "OK"), () => { }, 60);
+    public void PreviewWater() => ShowNotice(L.T("Waktunya minum air", "Time for some water"), L.T("Segelas air bikin tetap segar", "A glass of water keeps you fresh"), Blue, null, DropStroke, null, L.T("Oke", "OK"), () => { }, 60);
+    public void PreviewAddClip(string t, int minutesAgo) { AddClip(t); _clips[0] = (t, DateTime.Now.AddMinutes(-minutesAgo)); }
+    public void PreviewCopied() => CopyBackPreview();
+    private void CopyBackPreview()
+    {
+        SetActIcon(ClipFill, ClipStroke, Mint);
+        SetActText(L.T("Disalin lagi", "Copied again"), L.T("Tempel dengan Ctrl+V", "Paste with Ctrl+V"), Mint);
+        Pop(Popup.Activity, 60);
+    }
+
     // ================= Cuaca =================
     private WeatherNow? _weather;
     public TimeSpan? WeatherAge => _weather == null ? null : DateTime.Now - _weather.At;
@@ -1840,6 +2074,9 @@ public partial class IslandView : UserControl
     private void OnSettingsChanged()
     {
         ApplyLanguage();
+        if (!Settings.Current.ClipHistory && _clips.Count > 0) _clips.Clear();
+        if (_clipOpen) RebuildClipRows();
+        UpdateExtras(false);
         UpdateWeatherView();
         UpdateLyricsButton();
         UpdateMicView();

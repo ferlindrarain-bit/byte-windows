@@ -248,7 +248,7 @@
         </Grid>
 
         <!-- ============ Terbuka: jam dan baterai ============ -->
-        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="110,46,Auto">
+        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="110,Auto,46,Auto">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
               <TextBlock x:Name="InfoTime" FontSize="38" FontWeight="SemiBold" LetterSpacing="-0.5" />
@@ -271,9 +271,31 @@
                        VerticalAlignment="Center" TextAlignment="Right" Text="Tidak ada&#x0a;media diputar" />
           </Grid>
 
+          <!-- Pemakaian komputer dan hitung mundur -->
+          <Grid x:Name="InfoExtras" Grid.Row="1" ColumnDefinitions="Auto,*" Margin="22,0,22,10" Height="28" IsVisible="False">
+            <Border x:Name="StatsChip" CornerRadius="10" Background="#14FFFFFF" Padding="10,0" Height="28">
+              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <TextBlock Text="CPU" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" VerticalAlignment="Center" />
+                <TextBlock x:Name="CpuText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0%" />
+                <TextBlock Text="RAM" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" Margin="6,0,0,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="RamText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0%" />
+              </StackPanel>
+            </Border>
+            <Border x:Name="CountChip" Grid.Column="1" CornerRadius="10" Background="#14FFFFFF" Padding="10,0" Height="28" Margin="8,0,0,0" HorizontalAlignment="Stretch">
+              <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                <Viewbox Width="13" Height="13" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                  <Path Stroke="#FBBF24" StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round"
+                        Data="M5,21 V4 M5,4 H17 L15,8 L17,12 H5" />
+                </Canvas></Viewbox>
+                <TextBlock x:Name="CountText" Grid.Column="1" Margin="6,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </Border>
+          </Grid>
+
           <!-- Timer -->
-          <Border Grid.Row="1" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" Margin="22,0" />
-          <Grid Grid.Row="1" Margin="22,0,22,4" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+          <Border Grid.Row="2" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" Margin="22,0" />
+          <Grid Grid.Row="2" Margin="22,0,22,4" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
               <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
                 <Path x:Name="TimerGlyph" Stroke="#B3FFFFFF" StrokeThickness="2.2" StrokeLineCap="Round"
@@ -301,7 +323,7 @@
             <Button x:Name="TimerCancel" Grid.Column="2" Classes="chip" Content="Batal" IsVisible="False" />
           </Grid>
           <!-- Rak file -->
-          <Grid x:Name="ShelfStripInfo" Grid.Row="2" Height="58" Margin="20,0,20,8" ColumnDefinitions="*,Auto" IsVisible="False">
+          <Grid x:Name="ShelfStripInfo" Grid.Row="3" Height="58" Margin="20,0,20,8" ColumnDefinitions="*,Auto" IsVisible="False">
             <Border Grid.ColumnSpan="2" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" />
             <ScrollViewer x:Name="ShelfScrollInfo" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
                           VerticalAlignment="Center" Margin="0,6,0,0">
@@ -315,6 +337,19 @@
               </Canvas></Viewbox>
             </Button>
           </Grid>
+        </Grid>
+
+        <!-- ============ Riwayat salinan (Ctrl+Alt+V) ============ -->
+        <Grid x:Name="ClipLayer" VerticalAlignment="Top" Width="360" Height="120" RowDefinitions="44,*">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,0,14,0">
+            <Viewbox Width="15" Height="15" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+              <Path Stroke="#6EE7A8" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"
+                    Data="M9,4 H15 V7 H9 Z M9,5.5 H6.5 A1.5,1.5 0 0 0 5,7 V19.5 A1.5,1.5 0 0 0 6.5,21 H17.5 A1.5,1.5 0 0 0 19,19.5 V7 A1.5,1.5 0 0 0 17.5,5.5 H15 M8.5,12 H15.5 M8.5,16 H13" />
+            </Canvas></Viewbox>
+            <TextBlock x:Name="ClipTitle" Grid.Column="1" Margin="9,0,0,0" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Riwayat salinan" />
+            <Button x:Name="ClipClear" Grid.Column="2" Classes="chip" Content="Bersihkan" VerticalAlignment="Center" />
+          </Grid>
+          <StackPanel x:Name="ClipRows" Grid.Row="1" Margin="12,0,12,10" Spacing="2" />
         </Grid>
 
         <!-- Tanda arah saat pulau digeser untuk ganti lagu -->

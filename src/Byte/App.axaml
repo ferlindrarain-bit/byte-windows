@@ -40,6 +40,18 @@
     <Style Selector="Button.icon:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#3AFFFFFF" />
     </Style>
+    <!-- Baris riwayat salinan -->
+    <Style Selector="Button.cliprow /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.cliprow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#1AFFFFFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.cliprow:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#26FFFFFF" />
+    </Style>
     <!-- Tombol pil kecil (pilihan timer) -->
     <Style Selector="Button.chip">
       <Setter Property="BorderThickness" Value="0" />

@@ -169,9 +169,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M9,6 L3,12 L9,18 M15,6 L21,12 L15,18", L.T("Geser ganti lagu", "Swipe songs"), L.T("Seret pulau ke kiri atau kanan untuk lagu berikutnya atau sebelumnya.", "Drag the island left or right for the next or previous song."), stroke: true);
-        AddTip(news, 2, "M7,19 A4.5,4.5 0 0 1 6.6,10.02 A6,6 0 0 1 18.2,9.2 A4.9,4.9 0 0 1 18,19 Z", L.T("Cuaca", "Weather"), L.T("Suhu dan cuaca kotamu di samping jam. Pilih kota di halaman Fitur.", "Your city's weather next to the clock. Pick a city on the Features page."), stroke: true);
-        AddTip(news, 4, "M12,3 V15 M7,10 L12,15 L17,10 M4,20 H20", L.T("Pembaruan cepat", "Easy updates"), L.T("Byte mengunduh versi baru dan memasangnya sendiri.", "Byte downloads the new version and installs it for you."), stroke: true);
+        AddTip(news, 0, "M9,4 H15 V7 H9 Z M9,5.5 H6.5 A1.5,1.5 0 0 0 5,7 V19.5 A1.5,1.5 0 0 0 6.5,21 H17.5 A1.5,1.5 0 0 0 19,19.5 V7 A1.5,1.5 0 0 0 17.5,5.5 H15 M8.5,12 H15.5 M8.5,16 H13", L.T("Riwayat salinan", "Clipboard history"), L.T("Ctrl + Alt + V membuka teks yang tadi kamu salin. Nyalakan di Fitur.", "Ctrl + Alt + V brings back text you copied. Turn it on in Features."), stroke: true);
+        AddTip(news, 2, "M5,21 V4 M5,4 H17 L15,8 L17,12 H5", L.T("Hitung mundur", "Countdown"), L.T("Berapa hari lagi menuju libur atau acaramu, langsung di pulau.", "How many days until your holiday or event, right on the island."), stroke: true);
+        AddTip(news, 4, "M2.5,12 C5,7 8.5,5 12,5 C15.5,5 19,7 21.5,12 C19,17 15.5,19 12,19 C8.5,19 5,17 2.5,12 Z M12,9 A3,3 0 1 1 11.99,9 Z", L.T("Pengingat", "Reminders"), L.T("Ajakan istirahatkan mata dan minum air, plus pemakaian CPU dan RAM.", "Nudges to rest your eyes and drink water, plus CPU and RAM use."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -356,10 +356,25 @@ public partial class SettingsWindow : Window
                 () => Settings.Current.DownloadNotice, v => Settings.Current.DownloadNotice = v),
             ToggleRow(L.T("Tangkapan layar", "Screenshots"), L.T("Gambar kecilnya tampil di pulau. Klik untuk membukanya.", "A thumbnail shows on the island. Click to open it."),
                 () => Settings.Current.ScreenshotNotice, v => Settings.Current.ScreenshotNotice = v),
+            ToggleRow(L.T("Riwayat salinan", "Clipboard history"), L.T("Ctrl + Alt + V membuka 6 teks terakhir yang kamu salin. Disimpan di memori saja dan hilang saat Byte ditutup. Isi dari pengelola kata sandi tidak ikut.", "Ctrl + Alt + V opens the last 6 texts you copied. Kept in memory only and gone when Byte closes. Password managers' content is skipped."),
+                () => Settings.Current.ClipHistory, v => Settings.Current.ClipHistory = v),
             ToggleRow(L.T("Teks dan file tersalin", "Copied text and files"), L.T("Hanya jumlah karakter atau file yang tampil, isinya tidak pernah dibaca ulang atau disimpan.", "Only the number of characters or files shows. The content is never read back or saved."),
                 () => Settings.Current.ClipboardNotice, v => Settings.Current.ClipboardNotice = v),
             ToggleRow(L.T("Kilau di tepi pulau", "Edge glow"), L.T("Cahaya berputar sekali saat pengisi daya dipasang atau unduhan selesai.", "A light sweeps around once when you plug in or a download finishes."),
                 () => Settings.Current.ChargingGlow, v => Settings.Current.ChargingGlow = v)));
+
+        p.Children.Add(Section(L.T("Hitung mundur dan pemakaian komputer", "Countdown and computer use")));
+        p.Children.Add(Card(
+            CountdownRow(),
+            ToggleRow(L.T("Pemakaian komputer", "Computer use"), L.T("Pemakaian prosesor (CPU) dan memori (RAM) tampil saat pulau terbuka tanpa lagu.", "Processor (CPU) and memory (RAM) use show when the island is open without music."),
+                () => Settings.Current.ShowStats, v => Settings.Current.ShowStats = v)));
+
+        p.Children.Add(Section(L.T("Pengingat", "Reminders")));
+        p.Children.Add(Card(
+            ToggleRow(L.T("Istirahatkan mata", "Rest your eyes"), L.T("Tiap 20 menit di depan layar, pulau mengingatkan untuk melihat benda jauh selama 20 detik.", "Every 20 minutes at the screen, the island reminds you to look at something far away for 20 seconds."),
+                () => Settings.Current.EyeReminder, v => Settings.Current.EyeReminder = v),
+            ToggleRow(L.T("Minum air", "Drink water"), L.T("Pengingat minum tiap satu jam. Tidak muncul saat Jangan Ganggu atau saat kamu sedang tidak di depan komputer.", "A reminder to drink every hour. It stays quiet during Do Not Disturb or when you're away from the computer."),
+                () => Settings.Current.WaterReminder, v => Settings.Current.WaterReminder = v)));
 
         p.Children.Add(Section(L.T("Rak file", "File shelf")));
         p.Children.Add(Card(
@@ -401,6 +416,7 @@ public partial class SettingsWindow : Window
         p.Children.Add(Card(
             Row(L.T("Sembunyikan atau tampilkan", "Hide or show"), L.T("Bisa dipakai dari aplikasi apa pun.", "Works from any app."), Key("Ctrl + Alt + B")),
             Row(L.T("Bisukan mikrofon", "Mute microphone"), L.T("Berlaku untuk semua aplikasi, misalnya Zoom, Meet, dan Discord.", "Works for every app, like Zoom, Meet, and Discord."), Key("Ctrl + Alt + M")),
+            Row(L.T("Riwayat salinan", "Clipboard history"), L.T("6 teks terakhir yang disalin, kalau dinyalakan di Fitur.", "The last 6 texts you copied, when turned on in Features."), Key("Ctrl + Alt + V")),
             Row(L.T("Simpan file di rak", "Keep a file on the shelf"), L.T("Seret file ke pulau, lalu seret keluar saat dibutuhkan.", "Drag a file onto the island, then drag it out when you need it."), Key(L.T("Seret", "Drag"))),
             Row(L.T("Ganti lagu", "Change songs"), L.T("Seret pulau ke kiri atau kanan saat lagu diputar.", "Drag the island left or right while music plays."), Key(L.T("Geser", "Swipe"))),
             Row(L.T("Ubah volume", "Change volume"), L.T("Putar roda mouse di atas pulau.", "Scroll over the island."), Key(L.T("Roda mouse", "Mouse wheel"))),
@@ -430,7 +446,7 @@ public partial class SettingsWindow : Window
         {
             Classes = { "muted" }, Margin = new Thickness(4, 18, 0, 0),
             TextWrapping = TextWrapping.Wrap,
-            Text = L.T("Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar, mengambil cuaca kota yang kamu pilih, dan memeriksa versi baru.", "Byte sends no data about you. It only goes online to find lyrics for the song that is playing, get the weather for the city you picked, and check for a new version."),
+            Text = L.T("Byte tidak mengirim data apa pun tentang kamu. Internet hanya dipakai untuk mencari lirik lagu yang sedang diputar, mengambil cuaca kota yang kamu pilih, dan memeriksa versi baru. Riwayat salinan hanya ada di memori komputermu.", "Byte sends no data about you. It only goes online to find lyrics for the song that is playing, get the weather for the city you picked, and check for a new version. Clipboard history stays in your computer's memory only."),
         });
     }
 
@@ -440,6 +456,58 @@ public partial class SettingsWindow : Window
     {
         p.Children.Add(new TextBlock { Text = title, Classes = { "h1" } });
         p.Children.Add(new TextBlock { Text = sub, Classes = { "muted" }, FontSize = 13.5, Margin = new Thickness(0, 4, 0, 0) });
+    }
+
+    /// <summary>Hitung mundur: nama acara dan tanggalnya.</summary>
+    private static Control CountdownRow()
+    {
+        var root = new StackPanel { Spacing = 10 };
+        var desc = new TextBlock { Classes = { "muted" }, TextWrapping = TextWrapping.Wrap };
+        void ShowCurrent() => desc.Text = Settings.Current.CountdownActive
+            ? L.T("Sekarang: ", "Now: ") + Settings.Current.CountdownName + ", " + Settings.Current.CountdownDate!.Value.ToString(L.En ? "MMMM d, yyyy" : "d MMMM yyyy", L.Culture)
+            : L.T("Misalnya libur, ulang tahun, atau ujian. Tampil saat pulau terbuka tanpa lagu.", "For example a holiday, a birthday or an exam. Shows when the island is open without music.");
+        ShowCurrent();
+        var title = new TextBlock { Text = L.T("Hitung mundur", "Countdown"), FontSize = 14, FontWeight = FontWeight.SemiBold };
+        var t = new StackPanel { Spacing = 3 };
+        t.Children.Add(title);
+        t.Children.Add(desc);
+        root.Children.Add(t);
+
+        var name = new TextBox { Width = 180, Watermark = L.T("Nama acara", "Event name"), MaxLength = 40, Text = Settings.Current.CountdownName ?? "" };
+        var date = new CalendarDatePicker
+        {
+            Width = 150, SelectedDate = Settings.Current.CountdownDate, DisplayDateStart = DateTime.Today,
+            Watermark = L.T("Tanggal", "Date"), CornerRadius = new CornerRadius(10),
+        };
+        var save = new Button { Content = L.T("Simpan", "Save") };
+        save.Classes.Add("ghost");
+        var clear = new Button { Content = L.T("Hapus", "Remove") };
+        clear.Classes.Add("ghost");
+        save.Click += (_, _) =>
+        {
+            var n = (name.Text ?? "").Trim();
+            if (n.Length == 0 || date.SelectedDate is not { } d) { desc.Text = L.T("Isi nama acara dan pilih tanggalnya dulu.", "Type a name and pick a date first."); return; }
+            Settings.Current.CountdownName = n;
+            Settings.Current.CountdownDate = d.Date;
+            Settings.Save();
+            ShowCurrent();
+        };
+        clear.Click += (_, _) =>
+        {
+            Settings.Current.CountdownName = null;
+            Settings.Current.CountdownDate = null;
+            Settings.Save();
+            name.Text = "";
+            date.SelectedDate = null;
+            ShowCurrent();
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        row.Children.Add(name);
+        row.Children.Add(date);
+        row.Children.Add(save);
+        row.Children.Add(clear);
+        root.Children.Add(row);
+        return root;
     }
 
     /// <summary>Pilih kota untuk cuaca: ketik namanya, tekan Cari, lalu klik salah satu hasil.</summary>

@@ -72,6 +72,22 @@ public sealed class Settings
     /// <summary>Satuan suhu: "c" atau "f".</summary>
     public string? WeatherUnit { get; set; } = "c";
 
+    // ---- Baru di 1.7 ----
+    /// <summary>Riwayat salinan: teks yang disalin disimpan di memori selama Byte berjalan. Mati dari awal.</summary>
+    public bool ClipHistory { get; set; }
+    /// <summary>Pemakaian prosesor dan memori saat pulau terbuka.</summary>
+    public bool ShowStats { get; set; } = true;
+    /// <summary>Hitung mundur ke satu acara, misalnya "Libur akhir tahun".</summary>
+    public string? CountdownName { get; set; }
+    public DateTime? CountdownDate { get; set; }
+    public DateTime LastCountdownNotice { get; set; }
+    /// <summary>Pengingat istirahatkan mata (tiap 20 menit) dan minum air (tiap jam).</summary>
+    public bool EyeReminder { get; set; }
+    public bool WaterReminder { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CountdownActive => !string.IsNullOrWhiteSpace(CountdownName) && CountdownDate is { } d && d.Date >= DateTime.Today;
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool WeatherReady => WeatherEnabled && !string.IsNullOrEmpty(WeatherPlace)
                                 && Math.Abs(WeatherLat) <= 90 && Math.Abs(WeatherLon) <= 180;
@@ -105,6 +121,7 @@ public sealed class Settings
                 Current.Language = Current.FirstRunDone ? "id" : "auto";
             if ((Current.FocusMinutes, Current.BreakMinutes) is not ((25, 5) or (45, 10) or (50, 10)))
                 (Current.FocusMinutes, Current.BreakMinutes) = (25, 5);
+            if (Current.CountdownName is { Length: > 40 } cn) Current.CountdownName = cn[..40];
             if (Current.WeatherUnit is not ("c" or "f")) Current.WeatherUnit = "c";
             if (Current.IslandColor is not ("black" or "graphite" or "midnight" or "plum")) Current.IslandColor = "black";
         }

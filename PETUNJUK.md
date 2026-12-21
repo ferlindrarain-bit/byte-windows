@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 1.6.0)
+# Byte untuk Windows (versi 1.7.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,9 +6,13 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
-- **Geser untuk ganti lagu (baru di 1.6):** saat lagu diputar, tekan pulau lalu seret ke kiri untuk lagu berikutnya, atau ke kanan untuk lagu sebelumnya. Tanda panah kecil muncul selama digeser. Di touchpad, geser dua jari ke samping di atas pulau juga bisa. Bisa dimatikan di Pengaturan, Fitur, "Geser untuk ganti lagu".
-- **Cuaca (baru di 1.6):** buka Pengaturan, Fitur, bagian Cuaca. Ketik nama kotamu, tekan **Cari**, lalu klik kota yang benar. Setelah itu suhu dan ikon cuaca tampil di samping jam saat tidak ada lagu, dan saat pulau terbuka tampil juga keadaan cuaca dan nama kotanya. Arahkan kursor ke cuaca untuk melihat suhu tertinggi dan terendah hari ini. Cuaca diperbarui tiap 30 menit dari layanan gratis Open-Meteo. Satuan bisa °C atau °F.
-- **Pembaruan sekali klik (baru di 1.6):** saat ada versi baru, pulau menampilkan tombol **Perbarui**. Byte mengunduh versi baru dari halaman rilis Byte di GitHub, menggantinya, lalu mulai ulang sendiri. Pengaturanmu tetap sama. Kalau tidak berhasil (misalnya Byte disimpan di folder yang tidak boleh diubah), halaman unduhan dibuka di browser seperti dulu. Bisa juga lewat menu tray atau Pengaturan, Umum, Pembaruan.
+- **Riwayat salinan (baru di 1.7):** nyalakan dulu di Pengaturan, Fitur, "Riwayat salinan" (mati dari awal). Setelah itu tekan **Ctrl+Alt+V** dari mana saja, atau pilih dari menu tray, untuk melihat 6 teks terakhir yang kamu salin. Klik salah satunya untuk menyalinnya lagi, lalu tempel dengan Ctrl+V. Teksnya hanya disimpan di memori dan hilang saat Byte ditutup. Isi dari pengelola kata sandi tidak pernah ikut. Tombol **Bersihkan** menghapus semuanya.
+- **Hitung mundur (baru di 1.7):** di Pengaturan, Fitur, isi nama acara (misalnya "Liburan") dan pilih tanggalnya, lalu tekan **Simpan**. Saat pulau terbuka tanpa lagu, tampil "5 hari lagi: Liburan". Pada hari itu, pulau menyapa sekali di pagi hari.
+- **Pemakaian komputer (baru di 1.7):** saat pulau terbuka tanpa lagu, pemakaian prosesor (CPU) dan memori (RAM) tampil dan diperbarui tiap 1,5 detik. Angkanya merah kalau sangat tinggi. Bisa dimatikan di Pengaturan, Fitur.
+- **Pengingat (baru di 1.7):** nyalakan "Istirahatkan mata" (tiap 20 menit, lihat benda jauh selama 20 detik) dan "Minum air" (tiap jam) di Pengaturan, Fitur, bagian Pengingat. Waktunya hanya dihitung saat kamu memakai komputer: kalau kamu pergi lebih dari 5 menit, hitungan mulai dari awal. Tidak muncul saat Jangan Ganggu atau mode fokus.
+- **Geser untuk ganti lagu:** saat lagu diputar, tekan pulau lalu seret ke kiri untuk lagu berikutnya, atau ke kanan untuk lagu sebelumnya. Tanda panah kecil muncul selama digeser. Di touchpad, geser dua jari ke samping di atas pulau juga bisa. Bisa dimatikan di Pengaturan, Fitur, "Geser untuk ganti lagu".
+- **Cuaca:** buka Pengaturan, Fitur, bagian Cuaca. Ketik nama kotamu, tekan **Cari**, lalu klik kota yang benar. Setelah itu suhu dan ikon cuaca tampil di samping jam saat tidak ada lagu, dan saat pulau terbuka tampil juga keadaan cuaca dan nama kotanya. Arahkan kursor ke cuaca untuk melihat suhu tertinggi dan terendah hari ini. Cuaca diperbarui tiap 30 menit dari layanan gratis Open-Meteo. Satuan bisa °C atau °F.
+- **Pembaruan sekali klik:** saat ada versi baru, pulau menampilkan tombol **Perbarui**. Byte mengunduh versi baru dari halaman rilis Byte di GitHub, menggantinya, lalu mulai ulang sendiri. Pengaturanmu tetap sama. Kalau tidak berhasil (misalnya Byte disimpan di folder yang tidak boleh diubah), halaman unduhan dibuka di browser seperti dulu. Bisa juga lewat menu tray atau Pengaturan, Umum, Pembaruan.
 - **Rak file (baru di 1.5):** seret file atau folder dari File Explorer atau desktop ke pulau. Pulau berubah menjadi kotak "Lepaskan untuk menyimpan di rak". Setelah dilepas, angka kecil di pulau menunjukkan jumlah file di rak. Buka pulau untuk melihat isinya: klik untuk membuka file, atau seret ke luar, misalnya ke email, chat, atau folder lain. File tidak dipindah atau disalin, Byte hanya mengingat letaknya sampai Byte ditutup. Tombol tempat sampah mengosongkan rak. Paling banyak 12 file. Bisa dimatikan di Pengaturan, Fitur, "Rak file".
 - **Bisukan mikrofon (baru di 1.5):** saat aplikasi seperti Zoom, Meet, atau Teams mulai memakai mikrofon, pulau menampilkan tombol **Bisukan**. Klik untuk membisukan, atau tekan **Ctrl+Alt+M** dari mana saja. Selama bisu, tanda mikrofon merah tampil di pulau, dan tombol mikrofon ada di pulau yang terbuka untuk mengaktifkannya lagi. Byte memakai pengaturan mikrofon Windows sendiri, jadi semua aplikasi ikut tidak mendengar. Juga ada di menu tray. Tombolnya bisa disembunyikan di Pengaturan, Fitur, "Tombol bisukan mikrofon".
 - **Mode fokus (baru di 1.5):** klik **Fokus** di pulau yang terbuka (tanpa musik) atau pilih dari menu tray, Timer. Selama 25 menit hitungan mundur tampil hijau toska dan Jangan Ganggu menyala sendiri. Setelah itu pulau mengajak istirahat 5 menit, lalu memberi tahu saat istirahat selesai dan berapa sesi fokus sudah selesai hari ini, dengan tombol **Fokus lagi**. Lama sesi bisa diganti ke 45 + 10 atau 50 + 10 menit, dan Jangan Ganggu otomatis bisa dimatikan, di Pengaturan, Fitur, "Mode fokus".
@@ -36,6 +40,7 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Kabar versi baru (baru di 1.2):** paling banyak sekali sehari Byte memeriksa halaman rilisnya di GitHub. Kalau ada versi baru, pulau memberi tahu dan menu tray menampilkan tombol unduh.
 - **Tombol pintas Ctrl+Alt+B:** menyembunyikan atau menampilkan Byte dari mana saja.
 - **Tombol pintas Ctrl+Alt+M:** membisukan atau mengaktifkan mikrofon dari mana saja.
+- **Tombol pintas Ctrl+Alt+V (baru di 1.7):** membuka riwayat salinan.
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
 
@@ -60,7 +65,7 @@ Klik kanan ikon Byte di tray, lalu pilih **Pengaturan…**. Semua perubahan lang
 - **Beranda:** sambutan, cara memakai, tombol "Coba sapaan pulau", dan sakelar cepat.
 - **Umum:** Bahasa, Mulai bersama Windows, gaya gerak (Lembut, Normal, Cepat), menyingkir saat atas layar tertutup, ukur kehalusan gerak, Jangan Ganggu, dan pemeriksaan versi baru (otomatis atau tombol "Periksa sekarang").
 - **Tampilan:** ukuran pulau (Kecil, Normal, Besar), jarak pulau dari atas layar (0 sampai 40 piksel), layar tempat pulau tampil (untuk yang memakai dua monitor), dan warna yang mengikuti sampul lagu.
-- **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, geser untuk ganti lagu, cuaca (kota dan satuan suhu), pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, unduhan, tangkapan layar, teks tersalin, kilau di tepi pulau, tanda mikrofon dan kamera, tombol bisukan mikrofon, rak file, mode fokus (lama sesi dan Jangan Ganggu otomatis), dan bunyi saat timer habis.
+- **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, geser untuk ganti lagu, cuaca (kota dan satuan suhu), riwayat salinan, hitung mundur, pemakaian komputer, pengingat mata dan minum, pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, unduhan, tangkapan layar, teks tersalin, kilau di tepi pulau, tanda mikrofon dan kamera, tombol bisukan mikrofon, rak file, mode fokus (lama sesi dan Jangan Ganggu otomatis), dan bunyi saat timer habis.
 - **Tentang:** daftar pintasan, tombol untuk membuka folder pengaturan, dan tombol untuk mengembalikan pengaturan awal.
 
 ## Menu di ikon tray
@@ -72,6 +77,7 @@ Klik kanan ikon Byte di tray:
 - **Tampilkan lirik lagu:** menyalakan atau mematikan lirik.
 - **Timer:** mulai mode fokus, mulai timer 1 sampai 60 menit, atau batalkan timer yang sedang berjalan.
 - **Bisukan mikrofon:** centang untuk membisukan semua mikrofon, hapus centang untuk mengaktifkannya lagi.
+- **Riwayat salinan:** membuka daftar teks yang tadi kamu salin.
 - **Jangan ganggu:** selama 1 jam, 3 jam, sampai besok pagi, atau matikan.
 - **Mulai bersama Windows:** centang supaya Byte ikut menyala setiap kali kamu masuk ke Windows.
 - **Perbarui ke Byte versi baru:** hanya muncul kalau ada versi baru. Byte memasangnya sendiri lalu mulai ulang.

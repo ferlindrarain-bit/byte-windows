@@ -39,6 +39,13 @@ public sealed class DemoSource : ISystemSource
 
     public MediaInfo? CurrentMedia { get; private set; }
     public BatteryInfo Battery { get; private set; } = new(true, 76, false, false);
+    private readonly DateTime _t0 = DateTime.Now;
+    public SystemStats? ReadStats()
+    {
+        double t = (DateTime.Now - _t0).TotalSeconds;
+        return new SystemStats(23 + 9 * Math.Sin(t / 3), 58 + 2 * Math.Sin(t / 11), 9.3, 16);
+    }
+    public double IdleSeconds => 0;
 
     public void Start()
     {

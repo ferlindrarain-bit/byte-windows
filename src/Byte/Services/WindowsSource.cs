@@ -45,6 +45,42 @@ public sealed class WindowsSource : ISystemSource
     public MediaInfo? CurrentMedia { get; private set; }
     public BatteryInfo Battery { get; private set; }
 
+    // ---- Pemakaian komputer ----
+    private long _lastIdle, _lastTotal;
+    public SystemStats? ReadStats()
+    {
+        try
+        {
+            double cpu = 0;
+            if (Native.GetSystemTimes(out long idle, out long kernel, out long user))
+            {
+                long total = kernel + user; // waktu kernel sudah termasuk waktu diam
+                long dTotal = total - _lastTotal, dIdle = idle - _lastIdle;
+                if (_lastTotal != 0 && dTotal > 0) cpu = Math.Clamp(100.0 * (dTotal - dIdle) / dTotal, 0, 100);
+                _lastTotal = total; _lastIdle = idle;
+            }
+            var m = new Native.MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<Native.MEMORYSTATUSEX>() };
+            if (!Native.GlobalMemoryStatusEx(ref m) || m.ullTotalPhys == 0) return null;
+            double tot = m.ullTotalPhys / 1073741824.0, used = (m.ullTotalPhys - m.ullAvailPhys) / 1073741824.0;
+            return new SystemStats(cpu, 100.0 * used / tot, used, tot);
+        }
+        catch { return null; }
+    }
+
+    public double IdleSeconds
+    {
+        get
+        {
+            try
+            {
+                var li = new Native.LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<Native.LASTINPUTINFO>() };
+                if (!Native.GetLastInputInfo(ref li)) return 0;
+                return unchecked(Native.GetTickCount() - li.dwTime) / 1000.0;
+            }
+            catch { return 0; }
+        }
+    }
+
     /// <summary>Handle jendela Byte sendiri, supaya tidak dianggap aplikasi layar penuh.</summary>
     public IntPtr OwnWindow { get; set; }
 
@@ -314,7 +350,12 @@ public sealed class WindowsSource : ISystemSource
                             if (ch == '\0') break;
                             if (!char.IsLowSurrogate(ch)) count++;
                         }
-                        if (count > 0) return new ClipInfo(ClipKind.Text, count);
+                        if (count <= 0) return null;
+                        // Riwayat salinan (kalau dinyalakan): simpan teksnya di memori saja, paling panjang 4000 karakter.
+                        string? text = null;
+                        if (Settings.Current.ClipHistory && count <= 4000)
+                            text = Marshal.PtrToStringUni(p, (int)Math.Min(max, 4000));
+                        return new ClipInfo(ClipKind.Text, count, text?.Split('\0')[0]);
                     }
                     finally { Native.GlobalUnlock(h); }
                 }

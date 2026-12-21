@@ -196,6 +196,12 @@ public partial class App : Application
         if (_win != null) _win.View.MicMuteChanged += m => mic.IsChecked = m;
         menu.Add(mic);
 
+        // Riwayat salinan.
+        var clip = new NativeMenuItem();
+        Label(clip, () => L.T("Riwayat salinan (Ctrl+Alt+V)", "Clipboard history (Ctrl+Alt+V)"));
+        clip.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.ToggleClipHistory(); };
+        menu.Add(clip);
+
         // Jangan Ganggu: pemberitahuan kecil disembunyikan untuk sementara.
         var dndMenu = new NativeMenu();
         foreach (var (label, get) in new (Func<string>, Func<DateTime>)[]
@@ -280,7 +286,9 @@ public partial class App : Application
             hide.IsChecked = _userHidden;
         }),
         // Ctrl+Alt+M: bisukan atau aktifkan mikrofon.
-        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => _win?.View.ToggleMic()));
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => _win?.View.ToggleMic()),
+        // Ctrl+Alt+V: riwayat salinan.
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleClipHistory(); }));
         RelabelTray();
         TrayIcon.SetIcons(this, new TrayIcons { tray });
     }

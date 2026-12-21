@@ -5,7 +5,7 @@ using System.Threading;
 namespace ByteIsland.Services;
 
 /// <summary>
-/// Tombol pintas global: Ctrl+Alt+B (sembunyikan) dan Ctrl+Alt+M (bisukan mikrofon). Didengarkan di utas sendiri supaya tidak mengganggu tampilan.
+/// Tombol pintas global: Ctrl+Alt+B (sembunyikan), Ctrl+Alt+M (bisukan mikrofon), dan Ctrl+Alt+V (riwayat salinan). Didengarkan di utas sendiri supaya tidak mengganggu tampilan.
 /// </summary>
 public static class Hotkey
 {
@@ -13,22 +13,26 @@ public static class Hotkey
     public static bool Registered { get; private set; }
     /// <summary>True kalau Ctrl+Alt+M berhasil dipasang.</summary>
     public static bool MicRegistered { get; private set; }
+    /// <summary>True kalau Ctrl+Alt+V (riwayat salinan) berhasil dipasang.</summary>
+    public static bool ClipRegistered { get; private set; }
 
-    public static void Start(Action onPressed, Action? onMic = null)
+    public static void Start(Action onPressed, Action? onMic = null, Action? onClip = null)
     {
 #if WINDOWS
         var ready = new ManualResetEventSlim();
         var t = new Thread(() =>
         {
-            const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_NOREPEAT = 0x4000, VK_B = 0x42, VK_M = 0x4D, WM_HOTKEY = 0x0312;
+            const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_NOREPEAT = 0x4000, VK_B = 0x42, VK_M = 0x4D, VK_V = 0x56, WM_HOTKEY = 0x0312;
             Registered = RegisterHotKey(IntPtr.Zero, 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_B);
             if (onMic != null) MicRegistered = RegisterHotKey(IntPtr.Zero, 2, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_M);
+            if (onClip != null) ClipRegistered = RegisterHotKey(IntPtr.Zero, 3, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_V);
             ready.Set();
-            if (!Registered && !MicRegistered) return;
+            if (!Registered && !MicRegistered && !ClipRegistered) return;
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
             {
                 if (msg.message != WM_HOTKEY) continue;
                 if (msg.wParam == (UIntPtr)2) onMic?.Invoke();
+                else if (msg.wParam == (UIntPtr)3) onClip?.Invoke();
                 else onPressed();
             }
         }) { IsBackground = true, Name = "Byte.Hotkey" };
