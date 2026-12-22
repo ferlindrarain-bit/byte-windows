@@ -743,8 +743,50 @@ public sealed class WindowsSource : ISystemSource
     }
 
     // ---------------- Kecerahan (laptop) ----------------
+    // ---------------- Kecerahan ----------------
+    public int Brightness { get; private set; } = -1;
+    private int _pendingBrightness = -1;
+
+    /// <summary>Baca kecerahan sekarang. -1 kalau layar ini tidak mendukung.</summary>
+    private static int ReadBrightness()
+    {
+        try
+        {
+            using var s = new ManagementObjectSearcher(new ManagementScope(@"root\WMI"), new SelectQuery("WmiMonitorBrightness"));
+            foreach (ManagementObject o in s.Get())
+                using (o) return Convert.ToInt32(o["CurrentBrightness"]);
+        }
+        catch { }
+        return -1;
+    }
+
+    public void SetBrightness(int value)
+    {
+        value = Math.Clamp(value, 0, 100);
+        Brightness = value;
+        // Diterapkan di utas latar, supaya penggeser tetap lancar.
+        if (Interlocked.Exchange(ref _pendingBrightness, value) >= 0) return;
+        Task.Run(() =>
+        {
+            while (true)
+            {
+                int v = Interlocked.Exchange(ref _pendingBrightness, -1);
+                if (v < 0) return;
+                try
+                {
+                    using var s = new ManagementObjectSearcher(new ManagementScope(@"root\WMI"), new SelectQuery("WmiMonitorBrightnessMethods"));
+                    foreach (ManagementObject o in s.Get())
+                        using (o) o.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)v });
+                }
+                catch { }
+                Thread.Sleep(60);
+            }
+        });
+    }
+
     private void StartBrightness()
     {
+        Task.Run(() => Brightness = ReadBrightness());
         try
         {
             var scope = new ManagementScope(@"root\WMI");
@@ -755,6 +797,7 @@ public sealed class WindowsSource : ISystemSource
                 try
                 {
                     int b = Convert.ToInt32(e.NewEvent.Properties["Brightness"].Value);
+                    Brightness = b;
                     Post(() => BrightnessChanged?.Invoke(b));
                 }
                 catch { }

@@ -92,7 +92,7 @@ public partial class IslandView : UserControl
     // Kilau tepi: kemajuan 0..1, di bawah 0 = mati.
     private double _glowP = -1;
     private Color _glowColor = BatteryGlyph.Green;
-    private static bool Quiet => Settings.Current.QuietNow;
+    private bool Quiet => Settings.Current.QuietNow || (Settings.Current.CameraDnd && _privacy.Camera);
 
     /// <summary>
     /// Cek cadangan apakah kursor masih di atas pulau (diisi oleh jendela di Windows),
@@ -177,7 +177,7 @@ public partial class IslandView : UserControl
     public IslandView()
     {
         InitializeComponent();
-        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, ShelfLayer, MediaLayer, InfoLayer, ClipLayer, NoteLayer };
+        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, ShelfLayer, MediaLayer, InfoLayer, ClipLayer, NoteLayer, ControlLayer };
 
         foreach (var l in _layers)
         {
@@ -205,6 +205,7 @@ public partial class IslandView : UserControl
         VolBar.PointerCaptureLost += (_, _) => _volDragging = false;
         PillHost.DoubleTapped += OnDoubleTapped;
         NoteInput.KeyDown += OnNoteKey;
+        CcBtn.Click += (_, _) => ToggleControl();
         MicLevelBars.LevelSource = () => _src?.MicLevel ?? -1;
         Timer15.Click += (_, _) => StartTimer(15);
         TimerFocus.Click += (_, _) => StartFocus();
@@ -323,9 +324,10 @@ public partial class IslandView : UserControl
     private void OnTick()
     {
         var now = DateTime.Now;
+        if (_hover || _pointerInside || _ccOpen || _notesOpen) MemoryTidy.Touch();
 
         // Cadangan: tanya posisi kursor langsung (di Windows), kalau sinyal keluar/masuk terlewat.
-        if (_hover || _pointerInside || _peeking)
+        if (_hover || _pointerInside || _peeking || _ccOpen)
         {
             var inside = CursorInsidePill?.Invoke(_peeking ? 9 : 3);
             if (inside.HasValue) SetPointerInside(inside.Value);
@@ -530,6 +532,11 @@ public partial class IslandView : UserControl
         src.DriveChanged += OnDrive;
         src.NumLockChanged += ShowNum;
         src.KeyboardLayoutChanged += ShowKeyboard;
+        if (!App.PreviewMode)
+        {
+            _dlWatch = DownloadWatch.TryStart(FolderWatcher.DownloadsFolder);
+            if (_dlWatch != null) _dlWatch.Changed += a => Dispatcher.UIThread.Post(() => OnDownloadActivity(a));
+        }
         src.BatterySaverChanged += ShowSaver;
         _micMuted = src.MicMuted;
         UpdateMicView();
@@ -544,6 +551,7 @@ public partial class IslandView : UserControl
     private void Apply()
     {
         _peeking = false;
+        if (_ccOpen) { RefreshControl(); ControlLayer.Height = _ccH; Show(ControlLayer, 372, _ccH, 30); return; }
         if (_dropping) { Show(ShelfLayer, ShelfW, ShelfH, ShelfR); return; }
         if (_notesOpen) { NoteLayer.Height = _noteH; Show(NoteLayer, 360, _noteH, 28); return; }
         if (_clipOpen) { ClipLayer.Height = _clipH; Show(ClipLayer, 360, _clipH, 28); return; }
@@ -562,7 +570,7 @@ public partial class IslandView : UserControl
             {
                 UpdateClock();
                 UpdateExtras(false);
-                double ih = InfoH + (InfoHeader.Height - 110) + (InfoExtras.IsVisible ? 38 : 0) + (ShelfStripInfo.IsVisible ? ShelfStripH : 0);
+                double ih = InfoH + (InfoHeader.Height - 110) + (InfoForecast.IsVisible ? 68 : 0) + (InfoExtras.IsVisible ? 38 : 0) + (ShelfStripInfo.IsVisible ? ShelfStripH : 0);
                 InfoLayer.Height = ih;
                 Show(InfoLayer, InfoW, ih, InfoR);
             }
@@ -599,6 +607,9 @@ public partial class IslandView : UserControl
         double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13 + extraChars * 7.4 + (wx ? (batt ? 70 : 60) : 0)
                    + (badge ? 26 + 6.5 * ShelfBadgeText.Text!.Length : 0);
         if (micBars) w += 7;
+        bool dl = _dl != null && Settings.Current.DownloadProgress;
+        DlChip.IsVisible = dl;
+        if (dl) { DlChipText.Text = DlShort(_dl!); w += 20 + 6.2 * DlChipText.Text.Length; }
         CompactLayer.Width = w;
         CompactProg.IsVisible = hasMedia && Settings.Current.CompactProgress && _media!.Duration > TimeSpan.Zero;
         UpdateCompactProgress();
@@ -708,6 +719,7 @@ public partial class IslandView : UserControl
 
     public void ShowBrightness(int value)
     {
+        if (DateTime.Now < _volQuietUntil) return;
         if (!Settings.Current.VolumePopup || Quiet) return;
         SetActIcon(SunFill, SunRays);
         SetActBar(value / 100.0);
@@ -1494,7 +1506,7 @@ public partial class IslandView : UserControl
     private static readonly string[] ImageExt = { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp" };
 
     private bool AcceptsDrag(DragEventArgs e) =>
-        Settings.Current.ShelfEnabled && !_shelfDragging && e.Data.Contains(DataFormats.Files);
+        (Settings.Current.ShelfEnabled || _ccOpen) && !_shelfDragging && e.Data.Contains(DataFormats.Files);
 
     private static DragDropEffects ShelfEffect(DragEventArgs e) =>
         // Byte hanya mengingat letak file, jadi tanda kursornya "tautan" (bukan salin atau pindah).
@@ -1526,6 +1538,7 @@ public partial class IslandView : UserControl
         e.DragEffects = ShelfEffect(e);
         var items = e.Data.GetFiles()?.ToList() ?? new List<IStorageItem>();
         var paths = items.Select(i => i.TryGetLocalPath()).Where(p => !string.IsNullOrEmpty(p)).Cast<string>().ToList();
+        if (_ccOpen) { AddPins(paths); Apply(); return; }
         int added = AddToShelf(paths, items);
         if (added > 0)
         {
@@ -1799,6 +1812,7 @@ public partial class IslandView : UserControl
             items.Add(Item(L.T($"Mode fokus ({Settings.Current.FocusMinutes} menit)", $"Focus mode ({Settings.Current.FocusMinutes} minutes)"), StartFocus, "Ctrl+Alt+F"));
             items.Add(Item(L.T("Timer 5 menit", "5 minute timer"), () => StartTimer(5)));
         }
+        items.Add(Item(L.T("Pusat Kontrol", "Control Center"), ToggleControl, "Ctrl+Alt+C"));
         if (!TimerRunning && !StopwatchActive) items.Add(Item(L.T("Stopwatch", "Stopwatch"), StartStopwatch));
         items.Add(Item(L.T("Riwayat salinan", "Clipboard history"), ToggleClipHistory, "Ctrl+Alt+V"));
         if (Settings.Current.NotesEnabled) items.Add(Item(L.T("Catatan cepat", "Quick notes"), () => MenuAction?.Invoke("notes"), "Ctrl+Alt+N"));
@@ -2022,11 +2036,13 @@ public partial class IslandView : UserControl
             };
             ToolTip.SetTip(InfoCount, Settings.Current.CountdownDate.Value.ToString(L.En ? "dddd, MMMM d, yyyy" : "dddd, d MMMM yyyy", L.Culture));
         }
-        InfoExtras.IsVisible = stats;
+        InfoExtras.IsVisible = true;
+        UpdateForecast();
+        UpdateDownloadLine();
         var zone = SecondClockText(DateTime.Now);
         InfoZone.IsVisible = zone.Length > 0;
         ZoneText.Text = zone;
-        int lines = (InfoWx.IsVisible ? 1 : 0) + (count ? 1 : 0) + (InfoZone.IsVisible ? 1 : 0);
+        int lines = (InfoWx.IsVisible ? 1 : 0) + (count ? 1 : 0) + (InfoZone.IsVisible ? 1 : 0) + (InfoDl.IsVisible ? 1 : 0);
         InfoHeader.Height = 110 + Math.Max(0, lines - 1) * 19;
         // Dengan baris tambahan, keterangan baterai naik sejajar jam supaya tidak menimpa tulisan di kiri.
         bool tall = lines > 0;
@@ -2057,6 +2073,8 @@ public partial class IslandView : UserControl
             UpdateExtras(true);
             if (before != InfoExtras.IsVisible) Apply();
         }
+
+        TickControl(now);
 
         // Riwayat salinan menutup sendiri setelah kursor pergi, atau kalau tidak disentuh sama sekali.
         if (_clipOpen)
@@ -2153,14 +2171,14 @@ public partial class IslandView : UserControl
     private DateTime _hLast, _lastSkip;
     private const double SwipeCommit = 44;
 
-    private bool CanSwipe => _media != null && _src != null && Settings.Current.SwipeTracks && !_dropping && !_notesOpen && !_clipOpen
+    private bool CanSwipe => _media != null && _src != null && Settings.Current.SwipeTracks && !_dropping && !_notesOpen && !_clipOpen && !_ccOpen
                              && !(_popup == Popup.Notice && _noticeAction != null);
 
     /// <summary>Tekanan di area yang punya gerakan sendiri (garis waktu, rak, tombol) tidak dipakai untuk menggeser.</summary>
     private bool InOwnGestureArea(object? source)
     {
         for (var v = source as Visual; v != null && v != PillHost; v = v.GetVisualParent())
-            if (v == MediaBar || v == VolPanel || v == ShelfStripMedia || v == ShelfStripInfo || v == NoteLayer || v == ClipLayer || v is Button || v is TextBox) return true;
+            if (v == MediaBar || v == VolPanel || v == ShelfStripMedia || v == ShelfStripInfo || v == NoteLayer || v == ClipLayer || v == ControlLayer || v is Button || v is TextBox) return true;
         return false;
     }
 
@@ -2428,6 +2446,8 @@ public partial class IslandView : UserControl
         ToolTip.SetTip(Timer5, L.T("Putar roda mouse di sini untuk mengubah menit", "Scroll here to change the minutes"));
         ToolTip.SetTip(SwStart, "Stopwatch");
         SwReset.Content = L.T("Selesai", "Done");
+        CcBtnText.Text = L.T("Kontrol", "Controls");
+        ToolTip.SetTip(CcBtn, L.T("Pusat Kontrol (Ctrl+Alt+C)", "Control Center (Ctrl+Alt+C)"));
         // Nama tombol untuk pembaca layar (Narrator).
         foreach (var (c, id, en) in new (Control, string, string)[]
                  {
@@ -2438,7 +2458,7 @@ public partial class IslandView : UserControl
                      (Timer5, "Timer, putar roda mouse untuk mengubah menit", "Timer, scroll to change the minutes"), (Timer15, "Timer 15 menit", "15 minute timer"),
                      (SwStart, "Mulai stopwatch", "Start stopwatch"), (SwPause, "Jeda stopwatch", "Pause stopwatch"), (SwReset, "Selesaikan stopwatch", "Stop stopwatch"),
                      (BtnShuffle, "Acak", "Shuffle"), (BtnRepeat, "Ulang", "Repeat"), (VolBar, "Volume", "Volume"),
-                     (NoteInput, "Tulis catatan", "Write a note"),
+                     (NoteInput, "Tulis catatan", "Write a note"), (CcBtn, "Buka Pusat Kontrol", "Open Control Center"),
                      (TimerFocus, "Mulai mode fokus", "Start focus mode"), (TimerPlus5, "Tambah 5 menit", "Add 5 minutes"),
                      (TimerCancel, "Batalkan timer", "Cancel timer"), (ClipClear, "Bersihkan riwayat salinan", "Clear clipboard history"),
                      (MediaBar, "Posisi lagu", "Song position"),

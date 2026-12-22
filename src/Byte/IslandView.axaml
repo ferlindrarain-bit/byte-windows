@@ -19,6 +19,8 @@
     <StreamGeometry x:Key="GRepeat">M4,11 V9.5 A3,3 0 0 1 7,6.5 H19 M16.5,4 L19,6.5 L16.5,9 M20,13 V14.5 A3,3 0 0 1 17,17.5 H5 M7.5,20 L5,17.5 L7.5,15</StreamGeometry>
     <StreamGeometry x:Key="GStopwatch">M12,8.5 V13 M9.5,2.8 H14.5 M18.2,6.8 L19.6,5.4 M12,21.5 A8.2,8.2 0 1 1 12.01,21.5 Z</StreamGeometry>
     <StreamGeometry x:Key="GSpeaker">M4,9.5 H7.5 L12,5.5 V18.5 L7.5,14.5 H4 Z M15.5,9 A4,4 0 0 1 15.5,15 M18,6.5 A7.5,7.5 0 0 1 18,17.5</StreamGeometry>
+    <StreamGeometry x:Key="GGrid">M4,3 H9.5 A1,1 0 0 1 10.5,4 V9.5 A1,1 0 0 1 9.5,10.5 H4 A1,1 0 0 1 3,9.5 V4 A1,1 0 0 1 4,3 Z M14.5,3 H20 A1,1 0 0 1 21,4 V9.5 A1,1 0 0 1 20,10.5 H14.5 A1,1 0 0 1 13.5,9.5 V4 A1,1 0 0 1 14.5,3 Z M4,13.5 H9.5 A1,1 0 0 1 10.5,14.5 V20 A1,1 0 0 1 9.5,21 H4 A1,1 0 0 1 3,20 V14.5 A1,1 0 0 1 4,13.5 Z M14.5,13.5 H20 A1,1 0 0 1 21,14.5 V20 A1,1 0 0 1 20,21 H14.5 A1,1 0 0 1 13.5,20 V14.5 A1,1 0 0 1 14.5,13.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="GDown">M12,4 V18 M6,12.5 L12,18.5 L18,12.5</StreamGeometry>
     <StreamGeometry x:Key="GNote">M6.5,3.5 H14 L18.5,8 V19 A1.5,1.5 0 0 1 17,20.5 H6.5 A1.5,1.5 0 0 1 5,19 V5 A1.5,1.5 0 0 1 6.5,3.5 Z M13.5,3.5 V8.5 H18.5 M8.5,12.5 H15 M8.5,16 H13</StreamGeometry>
   </UserControl.Resources>
 
@@ -53,6 +55,12 @@
             <!-- Tanda mikrofon (oranye) dan kamera (hijau) sedang dipakai -->
             <Ellipse x:Name="MicDot" Width="6" Height="6" Fill="#FF9F0A" IsVisible="False" VerticalAlignment="Center" />
             <local:MicLevelBars x:Name="MicBars" IsVisible="False" VerticalAlignment="Center" />
+            <StackPanel x:Name="DlChip" Orientation="Horizontal" Spacing="3" IsVisible="False" VerticalAlignment="Center">
+              <Viewbox Width="11" Height="11" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                <Path Stroke="#7DB4FF" StrokeThickness="3" StrokeLineCap="Round" StrokeJoin="Round" Data="{StaticResource GDown}" />
+              </Canvas></Viewbox>
+              <TextBlock x:Name="DlChipText" FontSize="11" FontWeight="SemiBold" Foreground="#7DB4FF" VerticalAlignment="Center" />
+            </StackPanel>
             <Ellipse x:Name="CamDot" Width="6" Height="6" Fill="#30D158" IsVisible="False" VerticalAlignment="Center" />
             <!-- Mikrofon dibisukan (merah, dicoret) -->
             <Viewbox x:Name="MicOff" Width="12" Height="12" IsVisible="False" VerticalAlignment="Center">
@@ -292,7 +300,7 @@
         </Grid>
 
         <!-- ============ Terbuka: jam dan baterai ============ -->
-        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="Auto,Auto,46,Auto">
+        <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="Auto,Auto,Auto,46,Auto">
           <Grid x:Name="InfoHeader" Height="110" ColumnDefinitions="*,Auto">
             <StackPanel Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
               <TextBlock x:Name="InfoTime" FontSize="38" FontWeight="SemiBold" LetterSpacing="-0.5" />
@@ -300,6 +308,13 @@
               <StackPanel x:Name="InfoWx" Orientation="Horizontal" Spacing="6" Margin="0,5,0,0" IsVisible="False">
                 <local:WeatherIcon x:Name="InfoWxIcon" Size="16" VerticalAlignment="Center" />
                 <TextBlock x:Name="InfoWxText" FontSize="12.5" VerticalAlignment="Center" Foreground="#D9FFFFFF"
+                           MaxWidth="190" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <StackPanel x:Name="InfoDl" Orientation="Horizontal" Spacing="6" Margin="0,4,0,0" IsVisible="False">
+                <Viewbox Width="15" Height="15" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                  <Path Stroke="#7DB4FF" StrokeThickness="2.6" StrokeLineCap="Round" StrokeJoin="Round" Data="{StaticResource GDown}" />
+                </Canvas></Viewbox>
+                <TextBlock x:Name="DlText" FontSize="12.5" VerticalAlignment="Center" Foreground="#D9FFFFFF"
                            MaxWidth="190" TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <StackPanel x:Name="InfoZone" Orientation="Horizontal" Spacing="6" Margin="0,4,0,0" IsVisible="False">
@@ -332,7 +347,11 @@
           </Grid>
 
           <!-- Pemakaian komputer dan hitung mundur -->
-          <Grid x:Name="InfoExtras" Grid.Row="1" ColumnDefinitions="Auto,*" Margin="22,0,22,10" Height="28" IsVisible="False" HorizontalAlignment="Left">
+          <!-- Cuaca per jam -->
+          <Border x:Name="InfoForecast" Grid.Row="1" Margin="22,0,22,10" Height="58" CornerRadius="14" Background="#0FFFFFFF" IsVisible="False">
+            <UniformGrid x:Name="ForecastCells" Rows="1" Columns="5" Margin="4,0" />
+          </Border>
+          <Grid x:Name="InfoExtras" Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="22,0,22,10" Height="28" IsVisible="False">
             <Border x:Name="StatsChip" CornerRadius="10" Background="#14FFFFFF" Padding="10,0" Height="28">
               <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                 <TextBlock Text="CPU" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" VerticalAlignment="Center" />
@@ -345,11 +364,19 @@
                 <TextBlock x:Name="NetText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0 KB/s" />
               </StackPanel>
             </Border>
+            <Button x:Name="CcBtn" Grid.Column="2" Classes="chip" Padding="9,0" Height="28" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Viewbox Width="13" Height="13" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                  <Path Fill="White" Data="{StaticResource GGrid}" />
+                </Canvas></Viewbox>
+                <TextBlock x:Name="CcBtnText" Text="Kontrol" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
           </Grid>
 
           <!-- Timer -->
-          <Border Grid.Row="2" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" Margin="22,0" />
-          <Grid Grid.Row="2" Margin="22,0,22,4" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+          <Border Grid.Row="3" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" Margin="22,0" />
+          <Grid Grid.Row="3" Margin="22,0,22,4" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
               <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
                 <Path x:Name="TimerGlyph" Stroke="#B3FFFFFF" StrokeThickness="2.2" StrokeLineCap="Round"
@@ -389,7 +416,7 @@
             </StackPanel>
           </Grid>
           <!-- Rak file -->
-          <Grid x:Name="ShelfStripInfo" Grid.Row="3" Height="58" Margin="20,0,20,8" ColumnDefinitions="*,Auto" IsVisible="False">
+          <Grid x:Name="ShelfStripInfo" Grid.Row="4" Height="58" Margin="20,0,20,8" ColumnDefinitions="*,Auto" IsVisible="False">
             <Border Grid.ColumnSpan="2" Height="1" Background="#14FFFFFF" VerticalAlignment="Top" />
             <ScrollViewer x:Name="ShelfScrollInfo" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
                           VerticalAlignment="Center" Margin="0,6,0,0">
@@ -416,6 +443,20 @@
             <Button x:Name="ClipClear" Grid.Column="2" Classes="chip" Content="Bersihkan" VerticalAlignment="Center" />
           </Grid>
           <StackPanel x:Name="ClipRows" Grid.Row="1" Margin="12,0,12,10" Spacing="2" />
+        </Grid>
+
+        <!-- ============ Pusat Kontrol (Ctrl+Alt+C) ============ -->
+        <Grid x:Name="ControlLayer" VerticalAlignment="Top" Width="372" Height="300" RowDefinitions="44,Auto,Auto,Auto">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,0,16,0">
+            <Viewbox Width="14" Height="14" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+              <Path Fill="#A78BFA" Data="{StaticResource GGrid}" />
+            </Canvas></Viewbox>
+            <TextBlock x:Name="CcTitle" Grid.Column="1" Margin="9,0,0,0" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Pusat Kontrol" />
+            <TextBlock x:Name="CcHint" Grid.Column="2" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" Text="Ctrl+Alt+C" />
+          </Grid>
+          <UniformGrid x:Name="CcTiles" Grid.Row="1" Rows="2" Columns="4" Margin="14,0,14,4" />
+          <StackPanel x:Name="CcSliders" Grid.Row="2" Margin="18,6,18,4" Spacing="8" />
+          <StackPanel x:Name="CcPins" Grid.Row="3" Margin="16,6,16,12" />
         </Grid>
 
         <!-- ============ Catatan cepat (Ctrl+Alt+N) ============ -->

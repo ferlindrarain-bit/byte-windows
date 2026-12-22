@@ -119,6 +119,16 @@ public sealed class Settings
     public bool AmbientArt { get; set; } = true;
     public bool KaraokeLyrics { get; set; } = true;
     public bool NotesEnabled { get; set; } = true;
+    // ---- Baru di 2.1 ----
+    public bool HourlyForecast { get; set; } = true;
+    /// <summary>Jangan Ganggu otomatis selama kamera dipakai (misalnya saat rapat video).</summary>
+    public bool CameraDnd { get; set; }
+    public bool DownloadProgress { get; set; } = true;
+    /// <summary>Aplikasi dan folder favorit di Pusat Kontrol (paling banyak 6).</summary>
+    public System.Collections.Generic.List<string> Pins { get; set; } = new();
+    /// <summary>Versi Byte terakhir yang dijalankan, untuk kabar "apa yang baru".</summary>
+    public string? LastVersion { get; set; }
+
     /// <summary>Jangan Ganggu terjadwal dimatikan sampai waktu ini (dari menu).</summary>
     public DateTime? DndOffUntil { get; set; }
 
@@ -190,6 +200,8 @@ public sealed class Settings
             if (Current.ClockFormat is not ("24" or "12")) Current.ClockFormat = "24";
             if (Current.WeatherUnit is not ("c" or "f")) Current.WeatherUnit = "c";
             if (Current.HoverDelay is not (0 or 300 or 600)) Current.HoverDelay = 0;
+            Current.Pins ??= new();
+            if (Current.Pins.Count > 6) Current.Pins = Current.Pins.GetRange(0, 6);
             Current.TimerMinutes = Math.Clamp(Current.TimerMinutes, 1, 180);
             Current.DndFrom = Math.Clamp(Current.DndFrom, 0, 23);
             Current.DndTo = Math.Clamp(Current.DndTo, 0, 23);

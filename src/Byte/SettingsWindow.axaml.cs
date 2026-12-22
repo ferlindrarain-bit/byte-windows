@@ -248,9 +248,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M6.5,3.5 H14 L18.5,8 V19 A1.5,1.5 0 0 1 17,20.5 H6.5 A1.5,1.5 0 0 1 5,19 V5 A1.5,1.5 0 0 1 6.5,3.5 Z M13.5,3.5 V8.5 H18.5 M8.5,12.5 H15 M8.5,16 H13", L.T("Catatan dan stopwatch", "Notes and stopwatch"), L.T("Ctrl + Alt + N untuk catatan cepat. Stopwatch dan timer 1 sampai 180 menit di pulau.", "Ctrl + Alt + N for quick notes. A stopwatch and 1 to 180 minute timers on the island."), stroke: true);
-        AddTip(news, 2, "M4,9.5 H7.5 L12,5.5 V18.5 L7.5,14.5 H4 Z M15.5,9 A4,4 0 0 1 15.5,15 M18,6.5 A7.5,7.5 0 0 1 18,17.5", L.T("Musik lebih lengkap", "Richer music"), L.T("Acak, ulang, geser volume, lirik karaoke, dan klik dua kali untuk membuka pemutar.", "Shuffle, repeat, a volume slider, karaoke lyrics, and double-click to open the player."), stroke: true);
-        AddTip(news, 4, "M12,3 A9,9 0 1 1 11.99,3 Z M12,7 V12 L15.5,14", L.T("Lebih pintar", "Smarter"), L.T("Jam kedua, Jangan Ganggu terjadwal, level mikrofon, mode gelap, dan cari di Pengaturan.", "A second clock, scheduled Do Not Disturb, mic level, dark mode, and settings search."), stroke: true);
+        AddTip(news, 0, "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z", L.T("Pusat Kontrol", "Control Center"), L.T("Ctrl + Alt + C. Tombol cepat, volume, kecerahan, dan aplikasi favorit di satu tempat.", "Ctrl + Alt + C. Quick toggles, volume, brightness, and favorite apps in one place."), stroke: true);
+        AddTip(news, 2, "M12,4 V15 M7.5,10.5 L12,15 L16.5,10.5 M5,19.5 H19", L.T("Unduhan langsung", "Live downloads"), L.T("Kecepatan dan ukuran unduhan tampil di pulau sampai file selesai.", "Download speed and size show on the island until the file is done."), stroke: true);
+        AddTip(news, 4, "M7,17 A4,4 0 0 1 7.5,9 A5.5,5.5 0 0 1 18,10.5 A3.3,3.3 0 0 1 17.5,17 Z", L.T("Cuaca per jam", "Hourly forecast"), L.T("Lima jam ke depan, dan pemberitahuan ditahan otomatis saat kamera menyala.", "The next five hours, and notices wait on their own while the camera is on."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -319,7 +319,9 @@ public partial class SettingsWindow : Window
         dndCol.Children.Add(dndState);
         dndBtns.Margin = new Thickness(0, 10, 0, 0);
         dndCol.Children.Add(dndBtns);
-        p.Children.Add(Card(dndCol, DndScheduleRow()));
+        p.Children.Add(Card(dndCol, DndScheduleRow(),
+            ToggleRow(L.T("Saat kamera menyala", "While the camera is on"), L.T("Pemberitahuan kecil ditahan selama rapat video, lalu kembali seperti biasa.", "Small notices wait during video calls, then come back as usual."),
+                () => Settings.Current.CameraDnd, v => Settings.Current.CameraDnd = v)));
 
         p.Children.Add(Section(L.T("Pembaruan", "Updates")));
         var check = new Button { Content = L.T("Periksa sekarang", "Check now") };
@@ -442,7 +444,9 @@ public partial class SettingsWindow : Window
             ChoiceRow(L.T("Satuan suhu", "Temperature unit"), L.T("Celsius atau Fahrenheit.", "Celsius or Fahrenheit."),
                 new[] { ("c", "°C"), ("f", "°F") }, () => Settings.Current.WeatherUnit ?? "c", v => Settings.Current.WeatherUnit = v),
             ToggleRow(L.T("Peringatan hujan", "Rain alert"), L.T("Pulau memberi tahu kalau kemungkinan hujan tinggi dalam dua jam ke depan.", "The island tells you when rain is likely in the next two hours."),
-                () => Settings.Current.RainAlert, v => Settings.Current.RainAlert = v)));
+                () => Settings.Current.RainAlert, v => Settings.Current.RainAlert = v),
+            ToggleRow(L.T("Cuaca per jam", "Hourly forecast"), L.T("Lima jam ke depan tampil saat pulau terbuka.", "The next five hours show when the island is open."),
+                () => Settings.Current.HourlyForecast, v => Settings.Current.HourlyForecast = v)));
 
         p.Children.Add(Section(L.T("Pemberitahuan", "Notices")));
         p.Children.Add(Card(
@@ -467,6 +471,8 @@ public partial class SettingsWindow : Window
         p.Children.Add(Card(
             ToggleRow(L.T("Unduhan selesai", "Finished downloads"), L.T("Nama dan ukuran file tampil. Klik pulau untuk melihatnya di folder.", "Shows the file name and size. Click the island to see it in its folder."),
                 () => Settings.Current.DownloadNotice, v => Settings.Current.DownloadNotice = v),
+            ToggleRow(L.T("Unduhan yang sedang berjalan", "Downloads in progress"), L.T("Kecepatan dan ukuran unduhan tampil di pulau selama file masih diunduh.", "Speed and size show on the island while a file is still downloading."),
+                () => Settings.Current.DownloadProgress, v => Settings.Current.DownloadProgress = v),
             ToggleRow(L.T("Tangkapan layar", "Screenshots"), L.T("Gambar kecilnya tampil di pulau. Klik untuk membukanya.", "A thumbnail shows on the island. Click to open it."),
                 () => Settings.Current.ScreenshotNotice, v => Settings.Current.ScreenshotNotice = v),
             ToggleRow(L.T("Riwayat salinan", "Clipboard history"), L.T("Ctrl + Alt + V membuka 6 teks terakhir yang kamu salin. Disimpan di memori saja dan hilang saat Byte ditutup. Isi dari pengelola kata sandi tidak ikut.", "Ctrl + Alt + V opens the last 6 texts you copied. Kept in memory only and gone when Byte closes. Password managers' content is skipped."),
@@ -531,6 +537,9 @@ public partial class SettingsWindow : Window
         t.Children.Add(new TextBlock { Text = L.T("Versi " + Version + " untuk Windows 10 dan 11", "Version " + Version + " for Windows 10 and 11"), Classes = { "muted" }, FontSize = 13 });
         top.Children.Add(t);
         p.Children.Add(top);
+        var mem = MemoryTidy.UsedMb();
+        if (mem > 0)
+            p.Children.Add(new TextBlock { Text = L.T($"Byte sedang memakai sekitar {mem} MB memori.", $"Byte is using about {mem} MB of memory."), Classes = { "muted" }, FontSize = 12.5, Margin = new Thickness(0, 0, 0, 4) });
 
         p.Children.Add(Section(L.T("Pintasan", "Shortcuts")));
         p.Children.Add(Card(
@@ -539,6 +548,7 @@ public partial class SettingsWindow : Window
             Row(L.T("Riwayat salinan", "Clipboard history"), L.T("6 teks terakhir yang disalin, kalau dinyalakan di Fitur.", "The last 6 texts you copied, when turned on in Features."), Key("Ctrl + Alt + V")),
             Row(L.T("Mulai atau hentikan fokus", "Start or stop focus"), L.T("Sesi fokus langsung jalan tanpa membuka pulau.", "A focus session starts without opening the island."), Key("Ctrl + Alt + F")),
             Row(L.T("Catatan cepat", "Quick notes"), L.T("Tulis catatan singkat langsung di pulau.", "Write a short note right on the island."), Key("Ctrl + Alt + N")),
+            Row(L.T("Pusat Kontrol", "Control Center"), L.T("Tombol cepat, volume, kecerahan, dan aplikasi favorit.", "Quick toggles, volume, brightness, and favorite apps."), Key("Ctrl + Alt + C")),
             Row(L.T("Buka aplikasi musik", "Open the music app"), L.T("Klik dua kali pulau saat lagu diputar.", "Double-click the island while music plays."), Key(L.T("Klik dua kali", "Double-click"))),
             Row(L.T("Ubah lama timer", "Change the timer length"), L.T("Putar roda mouse di atas tombol timer pertama, dari 1 sampai 180 menit.", "Scroll over the first timer button, from 1 to 180 minutes."), Key(L.T("Roda mouse", "Mouse wheel"))),
             Row(L.T("Menu cepat", "Quick menu"), L.T("Lagu, timer, Jangan Ganggu, dan pengaturan dalam satu menu.", "Music, timer, Do Not Disturb, and settings in one menu."), Key(L.T("Klik kanan", "Right-click"))),

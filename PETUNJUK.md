@@ -6,6 +6,12 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
+- **Pusat Kontrol (baru di 2.1):** tekan **Ctrl+Alt+C** dari mana saja, klik **Kontrol** di pulau yang terbuka, atau pilih dari menu klik kanan. Isinya tombol cepat (Senyap, Mode gelap, Bisukan mic, Fokus, Stopwatch, Catatan, Tangkapan, Kunci layar), penggeser volume dan kecerahan, dan aplikasi favorit. Senyap menyalakan Jangan Ganggu selama 1 jam. Penggeser kecerahan hanya muncul di laptop atau layar yang kecerahannya bisa diatur Windows. Pusat Kontrol menutup sendiri saat kursor pergi.
+- **Aplikasi favorit (baru di 2.1):** buka Pusat Kontrol, lalu seret aplikasi, pintasan, file, atau folder ke dalamnya. Paling banyak 6. Klik untuk membuka, klik kanan untuk melepas.
+- **Unduhan yang sedang berjalan (baru di 2.1):** selama file masih diunduh di Chrome, Edge, atau Firefox ke folder Unduhan, kecepatan unduhnya tampil di pulau kecil, dan kecepatan, ukuran, serta nama filenya tampil saat pulau terbuka. Byte hanya membaca nama dan ukuran file, tidak pernah isinya. Bisa dimatikan di Pengaturan, Fitur, "Unduhan yang sedang berjalan".
+- **Cuaca per jam (baru di 2.1):** saat cuaca sudah diatur, lima jam ke depan tampil saat pulau terbuka. Bisa dimatikan di Pengaturan, Fitur, "Cuaca per jam".
+- **Senyap saat kamera menyala (baru di 2.1):** nyalakan di Pengaturan, Umum, Jangan Ganggu, "Saat kamera menyala". Pemberitahuan kecil ditahan selama rapat video, lalu kembali seperti biasa.
+- **Lebih ringan (baru di 2.1):** saat Byte tidak dipakai beberapa menit, memorinya dirapikan sendiri. Pemakaian memorinya terlihat di Pengaturan, Tentang.
 - **Acak, ulang, dan volume (baru di 2.0):** saat pulau terbuka dengan lagu, tombol acak ada di kiri dan tombol ulang di kanan (kalau aplikasi musiknya mendukung, misalnya Spotify). Tekan ulang sekali untuk mengulang semua, sekali lagi untuk mengulang satu lagu (ada angka 1 kecil), dan sekali lagi untuk mematikan. Di pojok kanan bawah ada penggeser volume.
 - **Klik dua kali (baru di 2.0):** klik dua kali pulau saat lagu diputar untuk membuka aplikasi musiknya.
 - **Lirik karaoke (baru di 2.0):** baris lirik yang sedang dinyanyikan terisi warna dari kiri ke kanan. Bisa dimatikan di Pengaturan, Fitur, "Lirik karaoke".
@@ -69,6 +75,7 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Tombol pintas Ctrl+Alt+V (baru di 1.7):** membuka riwayat salinan.
 - **Tombol pintas Ctrl+Alt+F (baru di 1.8):** memulai atau menghentikan mode fokus.
 - **Tombol pintas Ctrl+Alt+N (baru di 2.0):** membuka catatan cepat.
+- **Tombol pintas Ctrl+Alt+C (baru di 2.1):** membuka Pusat Kontrol.
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
 
@@ -147,6 +154,8 @@ Isi folder:
 - `src/Byte/Services/LyricsService.cs`: mencari dan membaca lirik.
 - `src/Byte/Services/FolderWatcher.cs`: mengawasi folder Unduhan dan Tangkapan layar.
 - `src/Byte/Services/UpdateChecker.cs`: memeriksa versi baru di GitHub.
-- `src/Byte/Services/Hotkey.cs`: tombol pintas Ctrl+Alt+B.
+- `src/Byte/IslandView.Control.cs`: Pusat Kontrol, unduhan yang sedang berjalan, dan cuaca per jam.
+- `src/Byte/Services/DownloadWatch.cs`: membaca unduhan yang belum selesai di folder Unduhan.
+- `src/Byte/Services/Hotkey.cs`: tombol pintas Ctrl+Alt+B, M, V, F, N, dan C.
 - `src/Byte/Services/CrashLog.cs`: mencatat galat ke file.
 - `src/Byte.Preview`: alat untuk membuat gambar pratinjau setiap keadaan pulau.

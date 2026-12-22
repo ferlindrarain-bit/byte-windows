@@ -10,7 +10,11 @@ namespace ByteIsland.Services;
 public enum WeatherKind { Clear, PartCloud, Cloud, Fog, Drizzle, Rain, Snow, Storm }
 
 /// <summary>Cuaca saat ini di kota yang dipilih.</summary>
-public sealed record WeatherNow(double Temp, double Max, double Min, WeatherKind Kind, bool IsDay, DateTime At, int RainChance = 0);
+public sealed record WeatherNow(double Temp, double Max, double Min, WeatherKind Kind, bool IsDay, DateTime At, int RainChance = 0,
+                                IReadOnlyList<HourForecast>? Hours = null);
+
+/// <summary>Perkiraan cuaca untuk satu jam ke depan (jam setempat kota itu).</summary>
+public sealed record HourForecast(DateTime Time, double Temp, WeatherKind Kind, bool IsDay);
 
 /// <summary>Satu kota hasil pencarian.</summary>
 public sealed record WeatherPlace(string Name, double Lat, double Lon);
@@ -78,7 +82,7 @@ public static class WeatherService
             var ci = CultureInfo.InvariantCulture;
             var url = $"{ForecastApi}?latitude={lat.ToString("0.####", ci)}&longitude={lon.ToString("0.####", ci)}" +
                       "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min" +
-                      "&hourly=precipitation_probability&forecast_hours=3" +
+                      "&hourly=precipitation_probability,temperature_2m,weather_code,is_day&forecast_hours=7" +
                       $"&forecast_days=1&timezone=auto&temperature_unit={(fahrenheit ? "fahrenheit" : "celsius")}";
             using var resp = await http.GetAsync(url);
             if (!resp.IsSuccessStatusCode) return null;
@@ -112,7 +116,39 @@ public static class WeatherService
                 if (v.ValueKind == JsonValueKind.Number) rain = Math.Max(rain, (int)Math.Round(v.GetDouble()));
             }
         }
-        return new WeatherNow(temp, max, min, KindOf(code), day, DateTime.Now, Math.Clamp(rain, 0, 100));
+        // Perkiraan per jam: jam berikutnya sampai lima jam ke depan.
+        var hours = new List<HourForecast>();
+        if (doc.RootElement.TryGetProperty("hourly", out var hr)
+            && hr.TryGetProperty("time", out var times) && times.ValueKind == JsonValueKind.Array
+            && hr.TryGetProperty("temperature_2m", out var temps) && temps.ValueKind == JsonValueKind.Array)
+        {
+            hr.TryGetProperty("weather_code", out var codes);
+            hr.TryGetProperty("is_day", out var days);
+            int n = Math.Min(times.GetArrayLength(), temps.GetArrayLength());
+            for (int i = 1; i < n && hours.Count < 5; i++)
+            {
+                if (times[i].ValueKind != JsonValueKind.String || temps[i].ValueKind != JsonValueKind.Number) continue;
+                if (!DateTime.TryParse(times[i].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var tm)) continue;
+                int hc = codes.ValueKind == JsonValueKind.Array && i < codes.GetArrayLength() && codes[i].ValueKind == JsonValueKind.Number ? codes[i].GetInt32() : code;
+                bool hd = !(days.ValueKind == JsonValueKind.Array && i < days.GetArrayLength() && days[i].ValueKind == JsonValueKind.Number) || days[i].GetInt32() == 1;
+                hours.Add(new HourForecast(tm, temps[i].GetDouble(), KindOf(hc), hd));
+            }
+        }
+        return new WeatherNow(temp, max, min, KindOf(code), day, DateTime.Now, Math.Clamp(rain, 0, 100), hours.Count > 0 ? hours : null);
+    }
+
+    /// <summary>Cuaca contoh untuk pratinjau dan rekaman (tanpa internet).</summary>
+    public static WeatherNow Demo(WeatherKind kind = WeatherKind.PartCloud)
+    {
+        var h = DateTime.Today.AddHours(DateTime.Now.Hour);
+        bool D(int i) { var hh = (h.Hour + i) % 24; return hh >= 6 && hh < 18; }
+        var hours = new List<HourForecast>
+        {
+            new(h.AddHours(1), 29, WeatherKind.PartCloud, D(1)), new(h.AddHours(2), 30, WeatherKind.Cloud, D(2)),
+            new(h.AddHours(3), 27, WeatherKind.Rain, D(3)), new(h.AddHours(4), 26, WeatherKind.Drizzle, D(4)),
+            new(h.AddHours(5), 25, WeatherKind.Cloud, D(5)),
+        };
+        return new WeatherNow(28, 31, 24, kind, true, DateTime.Now, 0, hours);
     }
 
     /// <summary>Kode cuaca WMO ke jenis cuaca.</summary>

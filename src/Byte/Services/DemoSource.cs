@@ -151,6 +151,8 @@ public sealed class DemoSource : ISystemSource
     public Task SeekAsync(TimeSpan position) => Task.CompletedTask;
     private double _demoVol = 0.5;
     public double Volume => _demoVol;
+    public int Brightness { get; private set; } = 70;
+    public void SetBrightness(int value) { Brightness = Math.Clamp(value, 0, 100); }
     public void ChangeVolume(double delta)
     {
         _demoVol = Math.Clamp(_demoVol + delta, 0, 1);

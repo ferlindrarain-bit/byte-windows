@@ -87,6 +87,23 @@
     <Style Selector="Button.chip:pressed">
       <Setter Property="RenderTransform" Value="scale(0.92)" />
     </Style>
+    <!-- Tombol di Pusat Kontrol -->
+    <Style Selector="Button.cctile /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.cctile">
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.cctile:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1.04)" />
+    </Style>
+    <Style Selector="Button.cctile:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.94)" />
+    </Style>
     <!-- Kotak tulis catatan di pulau -->
     <Style Selector="TextBox.note">
       <Setter Property="Background" Value="#1AFFFFFF" />

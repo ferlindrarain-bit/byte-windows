@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.IO;
 using Avalonia;
@@ -51,6 +52,8 @@ IslandView.LyricsProvider = m => System.Threading.Tasks.Task.FromResult<Lyrics?>
 
 void Render(string name, Action<IslandView, DemoSource> setup, double h = 220, bool lyrics = false)
 {
+    var only = Environment.GetEnvironmentVariable("BYTE_PREV_ONLY");
+    if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(o => name.StartsWith(o))) return;
     Settings.Current.LyricsEnabled = lyrics;
     var src = new DemoSource();
     var view = new IslandView { Margin = new Thickness(0, 10, 0, 0) };
@@ -159,9 +162,9 @@ Render("45-cuaca-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, 
 Render("46-cuaca-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); });
 Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewSwipe(-34); });
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
-Render("49-perbarui", (v, s) => { v.ShowUpdate("2.1.0", true, () => { }); });
-Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.1.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("2.0.0", () => { }); });
+Render("49-perbarui", (v, s) => { v.ShowUpdate("2.2.0", true, () => { }); });
+Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.2.0", 0.46, false); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("2.1.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });
@@ -219,6 +222,21 @@ Render("77-level-mikrofon", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76,
 Render("78-bahasa-keyboard", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.ShowKeyboard("English (United States)"); });
 Render("79-penghemat", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.ShowSaver(true); });
 Render("80-waktu-habis", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewTimerDone(); });
+// Byte 2.1
+var pinDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "byte-prev-pins");
+System.IO.Directory.CreateDirectory(System.IO.Path.Combine(pinDir, L.T("Proyek", "Projects")));
+var pinFiles = new[] { "Spotify.exe", "Chrome.exe", "Figma.exe", "Code.exe" };
+foreach (var f in pinFiles) System.IO.File.WriteAllText(System.IO.Path.Combine(pinDir, f), "");
+Settings.Current.Pins = new System.Collections.Generic.List<string>();
+Render("81-pusat-kontrol-kosong", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewControl(); }, h: 400);
+Settings.Current.Pins = pinFiles.Select(f => System.IO.Path.Combine(pinDir, f)).Append(System.IO.Path.Combine(pinDir, L.T("Proyek", "Projects"))).ToList();
+Render("82-pusat-kontrol", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewControl(); }, h: 400);
+Settings.Current.Pins = new System.Collections.Generic.List<string>();
+var wxHours = WeatherService.Demo();
+Render("83-cuaca-per-jam", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxHours); v.ForceExpanded(true); }, h: 400);
+var dlAct = new DownloadActivity(1, 734_003_200, 8_650_000, "Ubuntu-24.04-desktop-amd64.iso");
+Render("84-unduhan-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxHours); v.PreviewDownload(dlAct); v.ForceExpanded(true); }, h: 340);
+Render("85-unduhan-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewDownload(dlAct); });
 Settings.Current.CountdownName = null; Settings.Current.CountdownDate = null;
 Settings.Current.WeatherPlace = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });

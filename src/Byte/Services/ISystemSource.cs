@@ -137,6 +137,10 @@ public interface ISystemSource : IDisposable
     double MicLevel { get; }
     /// <summary>Volume saat ini (0..1), 0 kalau dibisukan.</summary>
     double Volume { get; }
+    /// <summary>Kecerahan layar bawaan 0..100, atau -1 kalau tidak bisa diatur (misalnya monitor luar).</summary>
+    int Brightness { get; }
+    /// <summary>Atur kecerahan layar bawaan (0..100).</summary>
+    void SetBrightness(int value);
     /// <summary>Nama bahasa papan ketik berubah (misalnya "English (United States)").</summary>
     event Action<string>? KeyboardLayoutChanged;
     /// <summary>Penghemat baterai menyala (true) atau mati.</summary>

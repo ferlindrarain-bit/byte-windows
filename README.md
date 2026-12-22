@@ -3,11 +3,11 @@
 <h1 align="center">Byte</h1>
 
 <p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, timer, dan unduhan yang selesai.<br>
-Baru di 2.0: acak, ulang, dan geser volume di pulau, lirik karaoke, stopwatch, catatan cepat dengan Ctrl+Alt+N, jam kedua, Jangan Ganggu terjadwal, level suara mikrofon, dan pencarian di Pengaturan.</p>
+Baru di 2.1: Pusat Kontrol dengan Ctrl+Alt+C (tombol cepat, volume, kecerahan, dan aplikasi favorit), unduhan yang sedang berjalan langsung di pulau, cuaca per jam, Jangan Ganggu otomatis saat kamera menyala, dan memakai memori lebih sedikit.</p>
 
 <p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
 
-<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: acak dan ulang lagu, geser volume, stopwatch, catatan cepat, jam kedua, dan level mikrofon"></p>
+<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: cuaca per jam, Pusat Kontrol dengan tombol cepat dan aplikasi favorit, lalu unduhan yang sedang berjalan"></p>
 
 <p align="center"><a href="#english">English below</a></p>
 
@@ -15,6 +15,9 @@ Baru di 2.0: acak, ulang, dan geser volume di pulau, lirik karaoke, stopwatch, c
 
 | | |
 |---|---|
+| <img src="docs/img/82-pusat-kontrol.png" width="300" alt=""> | **Pusat Kontrol.** Tekan **Ctrl + Alt + C** atau klik **Kontrol** di pulau. Senyap, mode gelap, bisukan mic, fokus, stopwatch, catatan, tangkapan layar, kunci layar, plus geser volume dan kecerahan. Seret aplikasi atau folder ke sini untuk menjadikannya favorit. Baru di 2.1. |
+| <img src="docs/img/84-unduhan-terbuka.png" width="300" alt=""> | **Unduhan langsung.** Selama file masih diunduh di Chrome, Edge, atau Firefox, kecepatan dan ukurannya tampil di pulau. Saat selesai, pulau memberi tahu. Baru di 2.1. |
+| <img src="docs/img/83-cuaca-per-jam.png" width="300" alt=""> | **Cuaca per jam.** Lima jam ke depan tampil saat pulau terbuka. Pemberitahuan kecil juga bisa ditahan otomatis selama kamera menyala, misalnya saat rapat video. Baru di 2.1. |
 | <img src="docs/img/69-musik-acak-volume.png" width="300" alt=""> | **Kontrol musik lengkap.** Acak, ulang, dan geser volume langsung di pulau. Klik dua kali pulau untuk membuka aplikasi musiknya. Baru di 2.0. |
 | <img src="docs/img/70-lirik-karaoke.png" width="300" alt=""> | **Lirik karaoke.** Baris lirik yang sedang dinyanyikan terisi warna dari kiri ke kanan. Baru di 2.0. |
 | <img src="docs/img/75-catatan.png" width="300" alt=""> | **Catatan cepat.** Tekan **Ctrl + Alt + N**, tulis, lalu Enter. Catatan tersimpan di komputermu. Baru di 2.0. |
@@ -89,12 +92,14 @@ Dibuat dengan C#, .NET 8, dan Avalonia UI.
 
 <a id="english"></a>
 
-**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 2.0: shuffle, repeat and a volume slider on the island, karaoke lyrics, a stopwatch, quick notes with Ctrl+Alt+N, a second clock, scheduled Do Not Disturb, a microphone level meter, and settings search.
+**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 2.1: a Control Center with Ctrl+Alt+C (quick toggles, volume, brightness and favorite apps), downloads in progress right on the island, an hourly forecast, Do Not Disturb while your camera is on, and lower memory use.
 
 - **Download:** get `Byte-windows-x64.zip` from the [latest release](../../releases/latest), unzip it, and run `Byte.exe`. No installer is needed.
 - **SmartScreen:** Byte is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 - **Gets out of the way:** it slims down to a thin line when a window or browser tab covers the top of the screen, and hides during full-screen apps. Press **Ctrl + Alt + B** to hide or show it.
 - **English or Indonesian:** Byte follows your Windows language. To switch, right-click the Byte icon near the clock, open **Settings…** (**Pengaturan…** in Indonesian), and pick a language under General.
+- **Control Center:** press **Ctrl + Alt + C** or click **Controls** on the open island for quiet mode, dark mode, mic mute, focus, stopwatch, notes, screenshot and lock, plus volume and brightness sliders. Drag apps or folders in to pin them. New in 2.1.
+- **Live downloads and hourly forecast:** download speed and size show while a file is still downloading, and the next five hours of weather show when the island is open. New in 2.1.
 - **Music controls:** shuffle, repeat and a volume slider on the open island, karaoke lyrics, and double-click the island to open the music app. New in 2.0.
 - **Quick notes:** press **Ctrl + Alt + N**, type, press Enter. Notes are saved on your computer. New in 2.0.
 - **Stopwatch and any-length timer:** a stopwatch with pause, timers from 1 to 180 minutes by scrolling over the timer button, and a +5 min snooze when time is up. New in 2.0.

@@ -78,6 +78,7 @@ public partial class App : Application
                     case "theme": SystemActions.ToggleDarkMode(); break;
                     case "lock": SystemActions.LockScreen(); break;
                     case "snip": SystemActions.Snip(); break;
+                    case "control": if (_userHidden) SetHidden(false); _win?.View.ToggleControl(); break;
                 }
             };
 #if WINDOWS
@@ -86,6 +87,7 @@ public partial class App : Application
             src.IslandSpan = () => win.ScreenSpan;
 #endif
             src.Start();
+            if (!PreviewMode) MemoryTidy.Start();
 #if !WINDOWS
             // Untuk uji di luar Windows: pura-pura ada jendela yang menutupi bagian atas layar.
             if (Environment.GetEnvironmentVariable("BYTE_DEMO_COVERED") == "1") src.RaiseTopCovered(true);
@@ -93,8 +95,17 @@ public partial class App : Application
             StartupManager.RefreshPathIfEnabled();
             _desktop = desktop;
             Updater.CleanUp();
-            if (desktop.Args != null && Array.IndexOf(desktop.Args, Updater.UpdatedArg) >= 0)
+            // Kabar "apa yang baru": setelah pembaruan otomatis, atau saat Byte.exe versi baru
+            // dijalankan untuk pertama kali (misalnya file lama diganti dengan tangan).
+            var updatedArg = desktop.Args != null && Array.IndexOf(desktop.Args, Updater.UpdatedArg) >= 0;
+            var newVersion = Settings.Current.FirstRunDone && Settings.Current.LastVersion != UpdateChecker.Current;
+            if (updatedArg || newVersion)
                 Avalonia.Threading.DispatcherTimer.RunOnce(() => _win?.View.ShowUpdated(UpdateChecker.Current, () => OpenSettings("home")), TimeSpan.FromSeconds(1.5));
+            if (Settings.Current.LastVersion != UpdateChecker.Current)
+            {
+                Settings.Current.LastVersion = UpdateChecker.Current;
+                Settings.Save();
+            }
             SetupTray(desktop);
             if (!Settings.Current.FirstRunDone)
             {
@@ -143,7 +154,7 @@ public partial class App : Application
         // Di luar Windows (uji dan rekaman): cuaca contoh, tanpa internet.
         if (Environment.GetEnvironmentVariable("BYTE_DEMO_WEATHER") is { } demo)
         {
-            _win?.View.SetWeather(new WeatherNow(28, 31, 24, Enum.TryParse<WeatherKind>(demo, out var k) ? k : WeatherKind.PartCloud, true, DateTime.Now));
+            _win?.View.SetWeather(WeatherService.Demo(Enum.TryParse<WeatherKind>(demo, out var k) ? k : WeatherKind.PartCloud));
             return;
         }
 #endif
@@ -210,6 +221,12 @@ public partial class App : Application
         mic.Click += (_, _) => _win?.View.ToggleMic();
         if (_win != null) _win.View.MicMuteChanged += m => mic.IsChecked = m;
         menu.Add(mic);
+
+        // Pusat Kontrol.
+        var cc = new NativeMenuItem();
+        Label(cc, () => L.T("Pusat Kontrol (Ctrl+Alt+C)", "Control Center (Ctrl+Alt+C)"));
+        cc.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.ToggleControl(); };
+        menu.Add(cc);
 
         // Riwayat salinan.
         var clip = new NativeMenuItem();
@@ -307,7 +324,9 @@ public partial class App : Application
         // Ctrl+Alt+F: mode fokus (atau batalkan kalau sedang berjalan).
         () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleFocus(); }),
         // Ctrl+Alt+N: catatan cepat.
-        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.ToggleNotes(); }));
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.ToggleNotes(); }),
+        // Ctrl+Alt+C: Pusat Kontrol.
+        () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleControl(); }));
         RelabelTray();
         TrayIcon.SetIcons(this, new TrayIcons { tray });
     }

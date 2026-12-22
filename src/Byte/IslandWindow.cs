@@ -10,7 +10,7 @@ namespace ByteIsland;
 /// <summary>Jendela transparan di tengah atas layar yang berisi pulau.</summary>
 public sealed class IslandWindow : Window
 {
-    private const double WinW = 460, WinH = 300;
+    private const double WinW = 460, WinH = 420;
     private readonly IslandView _view;
     private readonly LayoutTransformControl _scaler;
     private double _scale = 1;
