@@ -192,6 +192,41 @@ public partial class SettingsWindow : Window
             default: BuildHome(p); break;
         }
         this.FindControl<ScrollViewer>("Scroller")!.Offset = default;
+        EnterPage(p);
+    }
+
+    /// <summary>Isi halaman masuk berurutan: tiap bagian muncul dan naik sedikit, satu per satu.</summary>
+    private static void EnterPage(StackPanel p)
+    {
+        if (!IslandView.AnimationsEnabled) return;
+        int i = 0;
+        var start = Avalonia.Media.Transformation.TransformOperations.Parse("translateY(14px)");
+        var items = new System.Collections.Generic.List<Control>();
+        foreach (var c in p.Children)
+        {
+            if (c is not Control ctl || ctl.RenderTransform != null) continue;
+            if (i >= 10) break;
+            var delay = TimeSpan.FromMilliseconds(i * 32);
+            // Nilai awal dipasang sebelum peralihannya, supaya tidak ikut beranimasi ke keadaan awal.
+            ctl.Transitions = null;
+            ctl.Opacity = 0;
+            ctl.RenderTransform = start;
+            ctl.Transitions = new Avalonia.Animation.Transitions
+            {
+                new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(260), Delay = delay, Easing = new Avalonia.Animation.Easings.CubicEaseOut() },
+                new Avalonia.Animation.TransformOperationsTransition { Property = RenderTransformProperty, Duration = TimeSpan.FromMilliseconds(420), Delay = delay, Easing = new Avalonia.Animation.Easings.QuinticEaseOut() },
+            };
+            items.Add(ctl);
+            i++;
+        }
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var c in items)
+            {
+                c.Opacity = 1;
+                c.RenderTransform = Avalonia.Media.Transformation.TransformOperations.Identity;
+            }
+        }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
     // ================= Halaman =================
@@ -248,9 +283,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z", L.T("Pusat Kontrol", "Control Center"), L.T("Ctrl + Alt + C. Tombol cepat, volume, kecerahan, dan aplikasi favorit di satu tempat.", "Ctrl + Alt + C. Quick toggles, volume, brightness, and favorite apps in one place."), stroke: true);
-        AddTip(news, 2, "M12,4 V15 M7.5,10.5 L12,15 L16.5,10.5 M5,19.5 H19", L.T("Unduhan langsung", "Live downloads"), L.T("Kecepatan dan ukuran unduhan tampil di pulau sampai file selesai.", "Download speed and size show on the island until the file is done."), stroke: true);
-        AddTip(news, 4, "M7,17 A4,4 0 0 1 7.5,9 A5.5,5.5 0 0 1 18,10.5 A3.3,3.3 0 0 1 17.5,17 Z", L.T("Cuaca per jam", "Hourly forecast"), L.T("Lima jam ke depan, dan pemberitahuan ditahan otomatis saat kamera menyala.", "The next five hours, and notices wait on their own while the camera is on."), stroke: true);
+        AddTip(news, 0, "M3,15 C6,9 9,9 12,15 S18,21 21,15", L.T("Gerak seperti cairan", "Fluid motion"), L.T("Pulau melebar lalu memanjang, isinya masuk baris demi baris, dan memantul lembut saat ditekan.", "The island widens then grows, its content slides in row by row, and it bounces softly when pressed."), stroke: true);
+        AddTip(news, 2, "M8,4 V20 M5,7 L8,4 L11,7 M16,20 V4 M13,17 L16,20 L19,17", L.T("Angka bergulir", "Rolling numbers"), L.T("Jam, timer, dan persen baterai bergulir halus setiap kali angkanya berubah.", "The clock, timer, and battery percentage roll smoothly whenever they change."), stroke: true);
+        AddTip(news, 4, "M12,3 L13.8,9.2 L20,11 L13.8,12.8 L12,19 L10.2,12.8 L4,11 L10.2,9.2 Z", L.T("Efek lebih hidup", "Livelier effects"), L.T("Ikon memantul, kilau tepi lebih bercahaya, tombol membal, dan halaman Pengaturan masuk berurutan.", "Icons bounce, the edge glow shines brighter, buttons spring back, and Settings pages slide in."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));

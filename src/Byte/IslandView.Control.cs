@@ -83,6 +83,8 @@ public partial class IslandView
         public TextBlock Label = null!;
         public Func<bool> Active = () => false;
         public Color Tint;
+        public bool? Shown;
+        public Viewbox Icon = null!;
     }
     private readonly List<CcTile> _ccTiles = new();
     private FillBar? _ccVol, _ccBright;
@@ -93,6 +95,7 @@ public partial class IslandView
     {
         CcTitle.Text = L.T("Pusat Kontrol", "Control Center");
         CcTiles.Children.Clear();
+        foreach (var old in _ccTiles) _bounce.Remove(old.Icon);
         _ccTiles.Clear();
         bool win = OperatingSystem.IsWindows() || App.PreviewMode;
         AddTile(L.T("Senyap", "Quiet"), CcMoon, null, Color.FromRgb(167, 139, 250), () => Quiet,
@@ -138,11 +141,17 @@ public partial class IslandView
             StrokeThickness = 2.2, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round,
         };
         var icon = new Viewbox { Width = 20, Height = 20, Child = new Canvas { Width = 24, Height = 24, Children = { t.Fill, t.Stroke } } };
+        t.Icon = icon;
         t.Label = new TextBlock { Text = label, FontSize = 10.5, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 76 };
         var stack = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         stack.Children.Add(icon);
         stack.Children.Add(t.Label);
         t.Box = new Border { Height = 64, CornerRadius = new CornerRadius(16), Child = stack, Margin = new Thickness(3, 4) };
+        // Warna tombol berganti halus saat dinyalakan atau dimatikan.
+        t.Box.Transitions = new Avalonia.Animation.Transitions
+        {
+            new Avalonia.Animation.BrushTransition { Property = Border.BackgroundProperty, Duration = TimeSpan.FromSeconds(0.24), Easing = new Avalonia.Animation.Easings.CubicEaseOut() },
+        };
         t.Button = new Button
         {
             Content = t.Box, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0),
@@ -199,6 +208,11 @@ public partial class IslandView
         foreach (var t in _ccTiles)
         {
             bool on = t.Active();
+            // Hanya ubah warna saat keadaannya berubah, supaya peralihan warnanya tidak terulang terus.
+            if (t.Shown == on) continue;
+            bool changed = t.Shown != null;
+            t.Shown = on;
+            if (changed) Bounce(t.Icon, on ? 0.7 : 0.82);
             var c = t.Tint;
             t.Box.Background = new SolidColorBrush(on ? Color.FromArgb(235, c.R, c.G, c.B) : Color.FromArgb(26, 255, 255, 255));
             var fg = on ? new SolidColorBrush(Color.FromRgb(16, 16, 20)) : new SolidColorBrush(Color.FromArgb(235, 255, 255, 255));

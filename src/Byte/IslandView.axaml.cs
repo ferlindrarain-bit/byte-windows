@@ -140,6 +140,13 @@ public partial class IslandView : UserControl
         public double LastBlur = -1;
     }
     private readonly System.Collections.Generic.Dictionary<Grid, LayerAnim> _la = new();
+    // Isi yang baru muncul masuk berurutan dari bawah, baris demi baris.
+    private readonly System.Collections.Generic.Dictionary<Control, (TranslateTransform T, Spring S)> _stag = new();
+    // Ikon yang muncul dengan sedikit memantul.
+    private readonly System.Collections.Generic.Dictionary<Control, (ScaleTransform T, Spring S)> _bounce = new();
+    // Pulau sedikit mengecil saat ditekan, lalu memantul kembali.
+    private readonly Spring _press = new(1) { Epsilon = 0.0006 };
+    private readonly ScaleTransform _pressScale = new(1, 1);
     private Grid? _active;
     // Geser pulau ke kiri atau kanan untuk ganti lagu: isi pulau ikut bergeser sedikit.
     private readonly Spring _swipe = new(0) { Epsilon = 0.05 };
@@ -280,6 +287,20 @@ public partial class IslandView : UserControl
             }
         };
         PillHost.AddHandler(PointerPressedEvent, OnSwipePressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // Tekan pulau: sedikit mengecil, lalu memantul kembali saat dilepas.
+        PillHost.RenderTransformOrigin = new RelativePoint(0.5, 0, RelativeUnit.Relative);
+        PillHost.RenderTransform = _pressScale;
+        PillHost.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (!AnimationsEnabled || Calm || InOwnGestureArea(e.Source) || !e.GetCurrentPoint(PillHost).Properties.IsLeftButtonPressed) return;
+            if (!Surface.PillRect.Contains(e.GetPosition(PillHost))) return;
+            _press.Set(0.965, 0.16, 1.0);
+            Kick();
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        void Release() { if (_press.Target < 1) { _press.Set(1, 0.46, 0.42); Kick(); } }
+        PillHost.AddHandler(PointerReleasedEvent, (_, _) => Release(), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        PillHost.AddHandler(PointerCaptureLostEvent, (_, _) => Release(), Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+        PillHost.PointerExited += (_, _) => Release();
         PillHost.PointerMoved += OnSwipeMoved;
         PillHost.PointerReleased += OnSwipeReleased;
         PillHost.PointerCaptureLost += (_, _) => EndSwipe(false);
@@ -444,6 +465,9 @@ public partial class IslandView : UserControl
             if (_glowP > 1) _glowP = -1; else m = true;
         }
         foreach (var a in _la.Values) { m |= a.Op.Step(dt); m |= a.Sc.Step(dt); }
+        foreach (var (_, (_, sp)) in _stag) m |= sp.Step(dt);
+        foreach (var (_, (_, sp)) in _bounce) m |= sp.Step(dt);
+        m |= _press.Step(dt);
         return m;
     }
 
@@ -452,6 +476,9 @@ public partial class IslandView : UserControl
         foreach (var sp in new[] { _sw, _sh, _sr, _fill, _lyr, _swipe }) sp.Snap(sp.Target);
         _glowP = -1;
         foreach (var a in _la.Values) { a.Op.Snap(a.Op.Target); a.Sc.Snap(a.Sc.Target); }
+        foreach (var (_, (_, sp)) in _stag) sp.Snap(sp.Target);
+        foreach (var (_, (_, sp)) in _bounce) sp.Snap(sp.Target);
+        _press.Snap(_press.Target);
     }
 
     /// <summary>Tulis nilai pegas saat ini ke tampilan.</summary>
@@ -503,6 +530,10 @@ public partial class IslandView : UserControl
             Canvas.SetTop(SwipeHint, small ? rect.Y + (h - d) / 2 - 1 : rect.Y + 46 - d / 2);
         }
         SwipeHint.Opacity = hintOp;
+        foreach (var (_, (t, sp)) in _stag) t.Y = Math.Round(sp.Value * 4) / 4;
+        foreach (var (_, (t, sp)) in _bounce) t.ScaleX = t.ScaleY = sp.Value;
+        _pressScale.ScaleX = _press.Value;
+        _pressScale.ScaleY = 1 - (1 - _press.Value) * 0.7;
         ActBar.Value = _fill.Value;
         Surface.SetGlow(_glowP, _glowColor);
 
@@ -636,8 +667,11 @@ public partial class IslandView : UserControl
             bool grow = w * h >= _sw.Target * _sh.Target;
             double k = MotionScale;
             double resp = (grow ? 0.52 : 0.44) * k, damp = Calm ? 1.0 : grow ? (k > 1 ? 0.82 : 0.78) : 0.92;
-            _sw.Set(w, resp, damp);
-            _sh.Set(h, resp, damp);
+            // Gerak seperti cairan: saat membesar lebar memimpin dan tinggi menyusul sedikit,
+            // saat mengecil tinggi lebih dulu turun lalu lebar menyusul.
+            double lag = Calm ? 0 : 0.018 * k;
+            if (grow) { _sw.Set(w, resp * 0.94, damp); _sh.Set(h, resp * 1.06, damp, lag); }
+            else { _sh.Set(h, resp * 0.92, damp); _sw.Set(w, resp * 1.04, damp, lag); }
             _sr.Set(r, resp * 0.85, 1.0);
             TargetChanged?.Invoke(w, h, r);
         }
@@ -661,7 +695,56 @@ public partial class IslandView : UserControl
                 a.Sc.Set(0.94, 0.3 * MotionScale, 1.0);
             }
         }
+        if (layerChanged && _active != null && AnimationsEnabled && !Calm) Enter(layer);
         _active = layer;
+        Kick();
+    }
+
+    /// <summary>Baris-baris isi baru masuk berurutan dari bawah, dan ikonnya memantul kecil.</summary>
+    private void Enter(Grid layer)
+    {
+        double k = MotionScale;
+        var kids = new System.Collections.Generic.List<Control>();
+        foreach (var c in layer.Children)
+            if (c is Control ctl && ctl.IsVisible && (ctl.RenderTransform == null || _stag.ContainsKey(ctl))) kids.Add(ctl);
+        // Urut dari atas ke bawah, supaya urutan masuknya sama dengan yang terlihat.
+        kids.Sort((a, b) => Grid.GetRow(a).CompareTo(Grid.GetRow(b)));
+        // Hanya pulau yang punya beberapa baris yang perlu masuk berurutan.
+        if (layer.Height > 56 && kids.Count > 0)
+        {
+            int i = 0, lastRow = -1;
+            foreach (var c in kids)
+            {
+                int row = Grid.GetRow(c);
+                if (row != lastRow) { i++; lastRow = row; }
+                if (!_stag.TryGetValue(c, out var st))
+                {
+                    st = (new TranslateTransform(), new Spring(0) { Epsilon = 0.02 });
+                    _stag[c] = st;
+                    c.RenderTransform = st.T;
+                }
+                st.S.Snap(9 + i * 3);
+                st.S.Set(0, 0.42 * k, 0.78, 0.02 * k + i * 0.035 * k);
+            }
+        }
+        if (layer == NoticeLayer) Bounce(NoticeTile, 0.55);
+        else if (layer == ActivityLayer) Bounce(ActIconBox, 0.6);
+    }
+
+    /// <summary>Ikon muncul dari kecil dengan sedikit pantulan.</summary>
+    private void Bounce(Control c, double from)
+    {
+        if (!AnimationsEnabled || Calm) return;
+        if (!_bounce.TryGetValue(c, out var b))
+        {
+            if (c.RenderTransform != null) return;
+            b = (new ScaleTransform(1, 1), new Spring(1) { Epsilon = 0.001 });
+            _bounce[c] = b;
+            c.RenderTransformOrigin = RelativePoint.Center;
+            c.RenderTransform = b.T;
+        }
+        b.S.Snap(from);
+        b.S.Set(1, 0.42 * MotionScale, 0.5, 0.05 * MotionScale);
         Kick();
     }
 
@@ -2061,7 +2144,7 @@ public partial class IslandView : UserControl
         {
             _lastCalmCheck = now;
             bool calm = Settings.Current.FollowWindowsMotion && WinLook.PreferCalm();
-            if (calm != Calm) { Calm = calm; EqBars.Calm = calm; }
+            if (calm != Calm) { Calm = calm; EqBars.Calm = calm; RollingText.Enabled = !calm && AnimationsEnabled; }
         }
         CheckDisk(now);
         CheckRain(now);

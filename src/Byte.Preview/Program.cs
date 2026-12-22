@@ -25,6 +25,7 @@ Directory.CreateDirectory(outDir);
 App.PreviewMode = true;
 IslandView.AnimationsEnabled = false;
 EqBars.AnimationsEnabled = false;
+RollingText.Enabled = false;
 
 AppBuilder.Configure<App>()
     .UseSkia()
@@ -162,9 +163,9 @@ Render("45-cuaca-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, 
 Render("46-cuaca-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); });
 Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewSwipe(-34); });
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
-Render("49-perbarui", (v, s) => { v.ShowUpdate("2.2.0", true, () => { }); });
-Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.2.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("2.1.0", () => { }); });
+Render("49-perbarui", (v, s) => { v.ShowUpdate("2.3.0", true, () => { }); });
+Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.3.0", 0.46, false); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("2.2.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });

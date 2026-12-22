@@ -182,6 +182,16 @@ public sealed class SpringEasing : Avalonia.Animation.Easings.Easing
     }
 }
 
+/// <summary>Pegas yang lebih tenang untuk tombol: memantul tipis sekali, lalu diam.</summary>
+public sealed class SoftSpringEasing : Avalonia.Animation.Easings.Easing
+{
+    public override double Ease(double t)
+    {
+        if (t >= 1) return 1;
+        return 1 - Math.Exp(-7.5 * t) * Math.Cos(7.2 * t);
+    }
+}
+
 /// <summary>
 /// Latar pulau yang digambar sendiri. Ukuran dan sudutnya diubah tiap bingkai tanpa menyusun
 /// ulang tata letak, jadi gerakannya ringan.
@@ -273,7 +283,14 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
             },
         };
         var inner = _rect.Deflate(1.1);
-        context.DrawRectangle(null, new Pen(brush, 2.6), new RoundedRect(inner, Math.Max(0, _radius - 1.1)));
+        // Cahaya lembut yang melebar ke dalam, lalu garis terang di atasnya.
+        // Lebar cahaya mengikuti tinggi pulau, supaya pulau kecil tidak tertutup cahaya.
+        double wide = Math.Min(10, _rect.Height * 0.14), mid = Math.Min(5, _rect.Height * 0.09);
+        using (context.PushOpacity(0.28))
+            context.DrawRectangle(null, new Pen(brush, wide), new RoundedRect(_rect.Deflate(wide / 2), Math.Max(0, _radius - wide / 2)));
+        using (context.PushOpacity(0.5))
+            context.DrawRectangle(null, new Pen(brush, mid), new RoundedRect(_rect.Deflate(mid / 2), Math.Max(0, _radius - mid / 2)));
+        context.DrawRectangle(null, new Pen(brush, 2.4), new RoundedRect(inner, Math.Max(0, _radius - 1.1)));
         // Garis tepi tipis yang ikut menyala, supaya bentuk pulau terlihat jelas.
         var soft = new Pen(new SolidColorBrush(A(0.22)), 1);
         context.DrawRectangle(null, soft, new RoundedRect(_rect.Deflate(0.5), Math.Max(0, _radius - 0.5)));
@@ -482,6 +499,132 @@ public sealed class MicLevelBars : Control
             double h = Math.Clamp(_h[i], 2.5, 12);
             var r = new Rect(i * 4, (12 - h) / 2, 2.6, h);
             context.DrawRectangle(Fill, null, new RoundedRect(r, 1.3));
+        }
+    }
+}
+
+/// <summary>
+/// Teks yang angkanya bergulir saat berubah, seperti jam di ponsel: bagian yang sama tetap diam,
+/// bagian yang berubah naik keluar dan yang baru naik masuk.
+/// </summary>
+public sealed class RollingText : Control
+{
+    public static readonly StyledProperty<string?> TextProperty =
+        AvaloniaProperty.Register<RollingText, string?>(nameof(Text));
+    public static readonly StyledProperty<double> FontSizeProperty =
+        Avalonia.Controls.Documents.TextElement.FontSizeProperty.AddOwner<RollingText>();
+    public static readonly StyledProperty<FontWeight> FontWeightProperty =
+        Avalonia.Controls.Documents.TextElement.FontWeightProperty.AddOwner<RollingText>();
+    public static readonly StyledProperty<FontFamily> FontFamilyProperty =
+        Avalonia.Controls.Documents.TextElement.FontFamilyProperty.AddOwner<RollingText>();
+    public static readonly StyledProperty<IBrush?> ForegroundProperty =
+        Avalonia.Controls.Documents.TextElement.ForegroundProperty.AddOwner<RollingText>();
+    public static readonly StyledProperty<double> LetterSpacingProperty =
+        AvaloniaProperty.Register<RollingText, double>(nameof(LetterSpacing));
+
+    /// <summary>Matikan semua guliran (misalnya saat animasi Windows dimatikan).</summary>
+    public static bool Enabled { get; set; } = true;
+
+    static RollingText()
+    {
+        AffectsMeasure<RollingText>(TextProperty, FontSizeProperty, FontWeightProperty, FontFamilyProperty, LetterSpacingProperty);
+        AffectsRender<RollingText>(ForegroundProperty);
+    }
+
+    public string? Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
+    public double FontSize { get => GetValue(FontSizeProperty); set => SetValue(FontSizeProperty, value); }
+    public FontWeight FontWeight { get => GetValue(FontWeightProperty); set => SetValue(FontWeightProperty, value); }
+    public FontFamily FontFamily { get => GetValue(FontFamilyProperty); set => SetValue(FontFamilyProperty, value); }
+    public IBrush? Foreground { get => GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
+    public double LetterSpacing { get => GetValue(LetterSpacingProperty); set => SetValue(LetterSpacingProperty, value); }
+
+    private string _old = "";
+    private int _common;
+    private double _p = 1;
+    private DateTime _changedAt = DateTime.MinValue;
+    private TimeSpan _lastT = TimeSpan.Zero;
+    private bool _running;
+    private const double Duration = 0.46;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != TextProperty) return;
+        var oldS = change.GetOldValue<string?>() ?? "";
+        var newS = change.GetNewValue<string?>() ?? "";
+        var now = DateTime.Now;
+        // Berubah terlalu cepat (misalnya stopwatch), panjangnya beda jauh, atau belum tampil: langsung ganti.
+        bool quick = (now - _changedAt).TotalSeconds < 0.7;
+        _changedAt = now;
+        if (!Enabled || quick || oldS.Length == 0 || newS.Length == 0 || Math.Abs(oldS.Length - newS.Length) > 1 || !IsEffectivelyVisible || VisualRoot == null)
+        {
+            _p = 1;
+            return;
+        }
+        int c = 0;
+        while (c < oldS.Length && c < newS.Length && oldS[c] == newS[c]) c++;
+        if (c == oldS.Length && c == newS.Length) return;
+        // Pemisah seperti ":" dan "." ikut diam kalau letaknya sama.
+        _old = oldS;
+        _common = c;
+        _p = 0;
+        _lastT = TimeSpan.Zero;
+        if (!_running)
+        {
+            _running = true;
+            TopLevel.GetTopLevel(this)?.RequestAnimationFrame(Frame);
+        }
+    }
+
+    private void Frame(TimeSpan t)
+    {
+        double dt = _lastT == TimeSpan.Zero ? 1.0 / 60 : Math.Clamp((t - _lastT).TotalSeconds, 0.001, 0.05);
+        _lastT = t;
+        _p = Math.Min(1, _p + dt / Duration);
+        InvalidateVisual();
+        if (_p < 1) TopLevel.GetTopLevel(this)?.RequestAnimationFrame(Frame);
+        else _running = false;
+    }
+
+    private Avalonia.Media.TextFormatting.TextLayout Layout(string s) =>
+        new(s, new Typeface(FontFamily, FontStyle.Normal, FontWeight), FontSize, Foreground ?? Brushes.White,
+            letterSpacing: LetterSpacing);
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var l = Layout(Text ?? "");
+        return new Size(Math.Ceiling(l.WidthIncludingTrailingWhitespace), Math.Ceiling(l.Height));
+    }
+
+    public override void Render(DrawingContext ctx)
+    {
+        var text = Text ?? "";
+        if (text.Length == 0) return;
+        if (_p >= 1)
+        {
+            Layout(text).Draw(ctx, new Point(0, 0));
+            return;
+        }
+        double h = Bounds.Height;
+        string prefix = text[.._common];
+        double px = prefix.Length > 0 ? Layout(prefix).WidthIncludingTrailingWhitespace : 0;
+        if (prefix.Length > 0) Layout(prefix).Draw(ctx, new Point(0, 0));
+        // Gerak keluar cepat, masuk dengan sedikit memantul.
+        double pOut = Math.Clamp(_p / 0.7, 0, 1);
+        double eOut = 1 - Math.Pow(1 - pOut, 3);
+        double pIn = Math.Clamp((_p - 0.08) / 0.92, 0, 1);
+        double eIn = pIn >= 1 ? 1 : 1 - Math.Exp(-7 * pIn) * Math.Cos(8.5 * pIn);
+        double dist = h * 0.62;
+        using (ctx.PushClip(new Rect(px - 2, -h * 0.15, Bounds.Width + 40, h * 1.3)))
+        {
+            string oldSuffix = _old.Length > _common ? _old[_common..] : "";
+            if (oldSuffix.Length > 0 && eOut < 1)
+                using (ctx.PushOpacity(1 - eOut))
+                    Layout(oldSuffix).Draw(ctx, new Point(px, -eOut * dist));
+            string newSuffix = text[_common..];
+            if (newSuffix.Length > 0)
+                using (ctx.PushOpacity(Math.Clamp(pIn * 1.6, 0, 1)))
+                    Layout(newSuffix).Draw(ctx, new Point(px, (1 - eIn) * dist));
         }
     }
 }

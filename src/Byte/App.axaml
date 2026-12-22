@@ -1,4 +1,4 @@
-<Application xmlns="https://github.com/avaloniaui"
+<Application xmlns:local="using:ByteIsland" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="ByteIsland.App"
              RequestedThemeVariant="Dark">
@@ -19,7 +19,7 @@
       <Setter Property="Foreground" Value="White" />
       <Setter Property="Transitions">
         <Transitions>
-          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.38"><TransformOperationsTransition.Easing><local:SoftSpringEasing /></TransformOperationsTransition.Easing></TransformOperationsTransition>
         </Transitions>
       </Setter>
     </Style>
@@ -67,7 +67,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Transitions">
         <Transitions>
-          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.38"><TransformOperationsTransition.Easing><local:SoftSpringEasing /></TransformOperationsTransition.Easing></TransformOperationsTransition>
         </Transitions>
       </Setter>
     </Style>
@@ -94,7 +94,7 @@
     <Style Selector="Button.cctile">
       <Setter Property="Transitions">
         <Transitions>
-          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.38"><TransformOperationsTransition.Easing><local:SoftSpringEasing /></TransformOperationsTransition.Easing></TransformOperationsTransition>
         </Transitions>
       </Setter>
     </Style>

@@ -3,11 +3,12 @@
 <h1 align="center">Byte</h1>
 
 <p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, timer, dan unduhan yang selesai.<br>
-Baru di 2.1: Pusat Kontrol dengan Ctrl+Alt+C (tombol cepat, volume, kecerahan, dan aplikasi favorit), unduhan yang sedang berjalan langsung di pulau, cuaca per jam, Jangan Ganggu otomatis saat kamera menyala, dan memakai memori lebih sedikit.</p>
+Baru di 2.2: semua efek lebih hidup, dengan gerak seperti cairan, angka jam yang bergulir, ikon yang memantul, dan kilau tepi yang lebih bercahaya.<br>
+Di 2.1: Pusat Kontrol dengan Ctrl+Alt+C (tombol cepat, volume, kecerahan, dan aplikasi favorit), unduhan yang sedang berjalan langsung di pulau, cuaca per jam, Jangan Ganggu otomatis saat kamera menyala, dan memakai memori lebih sedikit.</p>
 
 <p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
 
-<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: cuaca per jam, Pusat Kontrol dengan tombol cepat dan aplikasi favorit, lalu unduhan yang sedang berjalan"></p>
+<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: angka timer bergulir, pulau membuka seperti cairan, Pusat Kontrol, kilau saat mengisi daya, dan ikon yang memantul"></p>
 
 <p align="center"><a href="#english">English below</a></p>
 
@@ -92,12 +93,13 @@ Dibuat dengan C#, .NET 8, dan Avalonia UI.
 
 <a id="english"></a>
 
-**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 2.1: a Control Center with Ctrl+Alt+C (quick toggles, volume, brightness and favorite apps), downloads in progress right on the island, an hourly forecast, Do Not Disturb while your camera is on, and lower memory use.
+**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 2.2: livelier effects everywhere, with fluid motion, rolling clock digits, bouncing icons and a brighter edge glow. 2.1 added a Control Center with Ctrl+Alt+C (quick toggles, volume, brightness and favorite apps), downloads in progress right on the island, an hourly forecast, Do Not Disturb while your camera is on, and lower memory use.
 
 - **Download:** get `Byte-windows-x64.zip` from the [latest release](../../releases/latest), unzip it, and run `Byte.exe`. No installer is needed.
 - **SmartScreen:** Byte is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 - **Gets out of the way:** it slims down to a thin line when a window or browser tab covers the top of the screen, and hides during full-screen apps. Press **Ctrl + Alt + B** to hide or show it.
 - **English or Indonesian:** Byte follows your Windows language. To switch, right-click the Byte icon near the clock, open **Settings…** (**Pengaturan…** in Indonesian), and pick a language under General.
+- **Livelier effects:** the island widens then grows like liquid, content slides in row by row, the clock and timer digits roll, icons bounce in, and the island gives a little squish when you press it. New in 2.2.
 - **Control Center:** press **Ctrl + Alt + C** or click **Controls** on the open island for quiet mode, dark mode, mic mute, focus, stopwatch, notes, screenshot and lock, plus volume and brightness sliders. Drag apps or folders in to pin them. New in 2.1.
 - **Live downloads and hourly forecast:** download speed and size show while a file is still downloading, and the next five hours of weather show when the island is open. New in 2.1.
 - **Music controls:** shuffle, repeat and a volume slider on the open island, karaoke lyrics, and double-click the island to open the music app. New in 2.0.
