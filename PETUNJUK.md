@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 3.0.0)
+# Byte untuk Windows (versi 3.1.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,6 +6,8 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
+- **Hello dari HP (baru di 3.1):** saat HP-mu tersambung ke laptop lewat Bluetooth, pulau menyapa "Hello" dengan nama HP-nya. HP harus sudah dipasangkan (pair) dengan laptop dan benar-benar tersambung, misalnya lewat Phone Link, tethering Bluetooth, atau kirim file. Sekadar dipasangkan saja belum dihitung tersambung. Paling banyak sekali tiap 10 menit untuk HP yang sama. Bisa dimatikan di Pengaturan, Fitur, "Sapaan Hello dari HP".
+- **Kapan pulau menyingkir (baru di 3.1):** dengan pilihan Pintar (bawaan), pulau hanya mengecil jadi garis tipis kalau di sampingnya ada tab, tulisan, atau tombol, misalnya tab Chrome. Kalau jendela di belakangnya hanya berupa latar polos, pulau tetap tampil. Byte hanya membaca warna dua jalur kecil di kiri dan kanan pulau untuk memutuskannya, tidak menyimpan gambar apa pun. Pilih Selalu di Pengaturan, Umum, "Kapan menyingkir" untuk cara lama.
 - **Jadwal sholat (baru di 3.0):** nyalakan di Pengaturan, Fitur, "Jadwal sholat". Waktu sholat berikutnya tampil saat pulau terbuka, dengan pengingat 10 menit sebelumnya dan saat waktunya tiba. Waktu dihitung di komputermu dengan cara Kemenag (Subuh 20°, Isya 18°, ditambah 2 menit kehati-hatian) dari kota yang dipilih di bagian Cuaca, jadi tidak perlu internet. Jadwal lengkap hari ini tampil di halaman yang sama. Kalau berbeda satu dua menit dengan jadwal masjid setempat, itu wajar.
 - **Cuaca lengkap (baru di 3.0):** saat pulau terbuka, di bawah cuaca tampil suhu yang terasa, kelembapan, angin, dan jam matahari terbit atau terbenam. Saat sinar UV sangat tinggi (8 ke atas) antara pukul 9 dan 15, pulau mengingatkan sekali sehari.
 - **Riwayat pemberitahuan (baru di 3.0):** tekan **Ctrl+Alt+H**, klik Riwayat di Pusat Kontrol, atau pilih dari menu tray. Isinya 10 pemberitahuan terakhir dengan jamnya, hanya di memori.
@@ -91,7 +93,7 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
 
-**Menyingkir otomatis:** kalau jendela yang sedang dipakai (misalnya browser dengan banyak tab) menutupi bagian atas layar di bawah Byte, pulau mengecil jadi garis tipis berwarna hitam supaya tidak menghalangi tab. Arahkan kursor ke garis itu sebentar untuk membukanya. Pemberitahuan seperti volume atau lagu baru tetap muncul.
+**Menyingkir otomatis:** kalau ada tab, tulisan, atau tombol di belakang Byte (misalnya browser dengan banyak tab), pulau mengecil jadi garis tipis berwarna hitam supaya tidak menghalangi. Kalau di belakangnya hanya latar polos aplikasi, pulau tetap tampil. Arahkan kursor ke garis itu sebentar untuk membukanya. Pemberitahuan seperti volume atau lagu baru tetap muncul.
 
 Byte otomatis bersembunyi saat ada aplikasi layar penuh (game, video layar penuh), lalu muncul lagi setelahnya. Area di sekitar pulau tetap bisa diklik seperti biasa.
 

@@ -968,6 +968,7 @@ public partial class IslandView : UserControl
                            string? actionLabel, Action? action, double seconds)
     {
         NoticeTitle.Text = title;
+        NoticeTitle.FontSize = 13.5;
         NoticeSub.Text = sub;
         NoticeTile.Background = new SolidColorBrush(Color.FromArgb(56, tint.R, tint.G, tint.B));
         var b = new SolidColorBrush(tint);
@@ -1034,6 +1035,7 @@ public partial class IslandView : UserControl
     /// <summary>Earphone atau perangkat Bluetooth lain baru tersambung atau terputus.</summary>
     private void OnDevice(DeviceInfo d)
     {
+        if (d.Kind == DeviceKind.Phone) { OnPhone(d); return; }
         if (!Settings.Current.DeviceNotice || Quiet || NoticeShowing) return;
         if (_popup == Popup.Activity && DateTime.Now < _wheelUntil) return;
         var dim = Color.FromArgb(170, 255, 255, 255);

@@ -92,6 +92,7 @@ public partial class App : Application
             src.OwnWindow = _win.Handle;
             var win = _win;
             src.IslandSpan = () => win.ScreenSpan;
+            src.IslandRegion = () => win.RegionScreen;
 #endif
             src.Start();
             if (!PreviewMode) MemoryTidy.Start();

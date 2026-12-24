@@ -130,19 +130,35 @@ internal sealed class BluetoothWatcher : IDisposable
             if (p.TryGetValue(CodMajorKey, out var m) && m != null)
             {
                 uint major = Convert.ToUInt32(m);
+                if (major == 2) return DeviceKind.Phone;
                 if (major == 4) return DeviceKind.Audio;
                 if (major == 5) return DeviceKind.Input;
             }
-            // Tampilan BLE: 15 = HID (mouse, keyboard); 33, 34, 37, 39, 41 = perangkat audio dan alat bantu dengar.
+            // Tampilan BLE: 1 = telepon; 15 = HID (mouse, keyboard); 33, 34, 37, 39, 41 = perangkat audio dan alat bantu dengar.
             if (p.TryGetValue(LeCategoryKey, out var c) && c != null)
             {
                 uint cat = Convert.ToUInt32(c);
+                if (cat == 1) return DeviceKind.Phone;
                 if (cat == 15) return DeviceKind.Input;
                 if (cat is 33 or 34 or 37 or 39 or 41) return DeviceKind.Audio;
             }
         }
         catch { }
-        return LooksLikeAudio(name) ? DeviceKind.Audio : DeviceKind.Other;
+        if (LooksLikeAudio(name)) return DeviceKind.Audio;
+        return LooksLikePhone(name) ? DeviceKind.Phone : DeviceKind.Other;
+    }
+
+    /// <summary>Cadangan kalau kelas perangkat tidak terbaca: nama yang biasa dipakai HP.</summary>
+    internal static bool LooksLikePhone(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.ToLowerInvariant();
+        foreach (var no in new[] { "watch", "band", "tab", "pad", "tv", "car", "keyboard", "mouse" })
+            if (n.Contains(no)) return false;
+        foreach (var k in new[] { "iphone", "galaxy", "redmi", "poco", "xiaomi", "oppo", "vivo", "realme", "pixel", "infinix",
+                                  "tecno", "itel", "oneplus", "nokia", "motorola", "moto ", "huawei", "honor", "asus rog phone", "phone" })
+            if (n.Contains(k)) return true;
+        return false;
     }
 
     internal static bool LooksLikeAudio(string? name)

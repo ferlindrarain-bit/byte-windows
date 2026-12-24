@@ -3,7 +3,8 @@
 <h1 align="center">Byte</h1>
 
 <p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, timer, dan unduhan yang selesai.<br>
-Baru di 3.0, lebih dari 50 pembaruan: jadwal sholat dengan pengingat, cuaca lengkap dengan sinar UV, riwayat pemberitahuan, hitung cepat di catatan, pengambil warna, dan Pusat Kontrol dengan 12 tombol serta 8 aplikasi favorit.<br>
+Baru di 3.1: sapaan "Hello" saat HP tersambung lewat Bluetooth, dan pulau hanya menyingkir kalau ada tab atau tulisan di belakangnya.<br>
+Di 3.0, lebih dari 50 pembaruan: jadwal sholat dengan pengingat, cuaca lengkap dengan sinar UV, riwayat pemberitahuan, hitung cepat di catatan, pengambil warna, dan Pusat Kontrol dengan 12 tombol serta 8 aplikasi favorit.<br>
 Di 2.2: gerak seperti cairan, angka jam yang bergulir, dan ikon yang memantul. Di 2.1: Pusat Kontrol, unduhan yang sedang berjalan, dan cuaca per jam.</p>
 
 <p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
@@ -59,7 +60,7 @@ Di 2.2: gerak seperti cairan, angka jam yang bergulir, dan ikon yang memantul. D
 | <img src="docs/img/22-tersalin.png" width="300" alt=""> | **Teks dan file tersalin.** Tanda singkat saat kamu menyalin, tanpa pernah menampilkan isinya. |
 | <img src="docs/img/23-jangan-ganggu.png" width="300" alt=""> | **Jangan Ganggu.** Diamkan pemberitahuan selama 1 jam, 3 jam, atau sampai besok pagi. |
 
-Byte juga menyingkir menjadi garis hitam tipis saat jendela atau tab browser memenuhi bagian atas layar, dan bersembunyi sendiri saat ada aplikasi layar penuh. Tekan **Ctrl + Alt + B** untuk menyembunyikan atau menampilkannya dari mana saja. Punya dua layar? Pilih layar tempat pulau muncul di Pengaturan. Tampilan Byte tersedia dalam bahasa Indonesia dan Inggris.
+Byte juga menyingkir menjadi garis hitam tipis saat ada tab, tulisan, atau tombol di belakangnya (latar polos aplikasi tidak membuatnya menyingkir), dan bersembunyi sendiri saat ada aplikasi layar penuh. Tekan **Ctrl + Alt + B** untuk menyembunyikan atau menampilkannya dari mana saja. Punya dua layar? Pilih layar tempat pulau muncul di Pengaturan. Tampilan Byte tersedia dalam bahasa Indonesia dan Inggris.
 
 Judul lagu, artis, dan lirik pada gambar hanyalah contoh.
 
@@ -98,7 +99,7 @@ Dibuat dengan C#, .NET 8, dan Avalonia UI.
 
 <a id="english"></a>
 
-**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 3.0, more than 50 updates: prayer times with reminders, fuller weather with UV, notice history, quick math in notes, a color picker, and a bigger Control Center. 2.2 brought fluid motion, rolling clock digits and bouncing icons. 2.1 added a Control Center with Ctrl+Alt+C (quick toggles, volume, brightness and favorite apps), downloads in progress right on the island, an hourly forecast, Do Not Disturb while your camera is on, and lower memory use.
+**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 3.1: a "Hello" when your phone connects over Bluetooth, and the island only steps aside when tabs or text sit behind it. 3.0 brought more than 50 updates: prayer times with reminders, fuller weather with UV, notice history, quick math in notes, a color picker, and a bigger Control Center. 2.2 brought fluid motion, rolling clock digits and bouncing icons. 2.1 added a Control Center with Ctrl+Alt+C (quick toggles, volume, brightness and favorite apps), downloads in progress right on the island, an hourly forecast, Do Not Disturb while your camera is on, and lower memory use.
 
 - **Download:** get `Byte-windows-x64.zip` from the [latest release](../../releases/latest), unzip it, and run `Byte.exe`. No installer is needed.
 - **SmartScreen:** Byte is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.

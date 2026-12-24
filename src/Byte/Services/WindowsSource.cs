@@ -116,6 +116,10 @@ public sealed class WindowsSource : ISystemSource
 
     /// <summary>Kotak pulau di layar (piksel fisik), diisi jendela. Dipakai untuk cek tumpang tindih.</summary>
     public Func<(int left, int right)>? IslandSpan { get; set; }
+    /// <summary>Kotak pulau yang terlihat di layar, untuk melihat apakah ada isi di sampingnya.</summary>
+    public Func<(int left, int top, int right, int bottom, int screenTop)>? IslandRegion { get; set; }
+    private int _busyRun, _calmRun;
+    private bool _smartCovered;
 
     public void Start()
     {
@@ -753,7 +757,21 @@ public sealed class WindowsSource : ISystemSource
         bool nearTop = r.Top <= mi.rcWork.Top + 12;
         bool overlaps = r.Left < span.right && r.Right > span.left;
         bool tall = r.Bottom - r.Top > 200;
-        return (fs, !fs && nearTop && overlaps && tall);
+        bool raw = !fs && nearTop && overlaps && tall;
+        // Mode pintar: pulau hanya menyingkir kalau di bagian atas jendela itu ada tab, tulisan, atau tombol.
+        // Kalau hanya latar polos aplikasi, pulau tetap tampil.
+        if (raw && Settings.Current.CoverMode != "always" && IslandRegion != null)
+        {
+            double k = Math.Max(0.5, (span.right - span.left) / 350.0);
+            var busy = BehindCheck.Busy(IslandRegion(), k);
+            if (busy == null) return (fs, raw);
+            if (busy.Value) { _calmRun = 0; if (++_busyRun >= 2) _smartCovered = true; }
+            else { _busyRun = 0; if (++_calmRun >= 4) _smartCovered = false; }
+            return (fs, _smartCovered);
+        }
+        _busyRun = _calmRun = 0;
+        _smartCovered = false;
+        return (fs, raw);
     }
 
     // ---------------- Kecerahan (laptop) ----------------

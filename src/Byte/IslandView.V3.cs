@@ -556,6 +556,34 @@ public partial class IslandView
         Apply();
     }
 
+    // ================= Sapaan "Hello" saat HP tersambung =================
+    private readonly Dictionary<string, DateTime> _helloAt = new(StringComparer.OrdinalIgnoreCase);
+    private const string PhoneStroke = "M8.5,2.5 H15.5 A2,2 0 0 1 17.5,4.5 V19.5 A2,2 0 0 1 15.5,21.5 H8.5 A2,2 0 0 1 6.5,19.5 V4.5 A2,2 0 0 1 8.5,2.5 Z M10.5,18.5 H13.5";
+
+    /// <summary>
+    /// HP tersambung lewat Bluetooth: pulau menyapa "Hello". Sambungan HP sering putus-sambung sendiri,
+    /// jadi sapaan untuk HP yang sama paling banyak sekali tiap 10 menit, dan putusnya tidak diumumkan.
+    /// </summary>
+    private void OnPhone(DeviceInfo d)
+    {
+        if (!d.Connected || !Settings.Current.PhoneHello || Quiet) return;
+        string name = string.IsNullOrWhiteSpace(d.Name) ? L.T("HP-mu", "Your phone") : d.Name.Trim();
+        var now = DateTime.Now;
+        if (_helloAt.TryGetValue(name, out var last) && (now - last).TotalMinutes < 10) return;
+        _helloAt[name] = now;
+        ShowHello(name, 4.5);
+    }
+
+    private void ShowHello(string name, double secs)
+    {
+        ShowNotice("Hello", L.T($"{name} tersambung ke laptop ini", $"{name} is connected to this laptop"), Blue, null, PhoneStroke, null, null, null, secs);
+        // Sapaan dibuat lebih besar dari pemberitahuan biasa.
+        NoticeTitle.FontSize = 17;
+        StartGlow(Blue);
+    }
+
+    public void PreviewHello(string name, double secs = 60) => ShowHello(name, secs);
+
     /// <summary>Contoh pemberitahuan dari tombol Coba di Pengaturan.</summary>
     public void ShowTestNotice()
     {

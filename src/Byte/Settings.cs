@@ -9,6 +9,10 @@ public sealed class Settings
 {
     public bool LyricsEnabled { get; set; } = true;
     public bool AutoHide { get; set; } = true;
+    /// <summary>"smart": menyingkir hanya kalau ada isi di belakang pulau. "always": setiap jendela yang menempel di atas.</summary>
+    public string CoverMode { get; set; } = "smart";
+    /// <summary>Sapaan "Hello" saat HP tersambung lewat Bluetooth.</summary>
+    public bool PhoneHello { get; set; } = true;
     /// <summary>Gaya gerak: "Lembut", "Normal" atau "Cepat".</summary>
     public string Motion { get; set; } = "Lembut";
     public bool MeasureSmoothness { get; set; }
@@ -226,6 +230,7 @@ public sealed class Settings
             if (Current.ClockFormat is not ("24" or "12")) Current.ClockFormat = "24";
             if (Current.WeatherUnit is not ("c" or "f")) Current.WeatherUnit = "c";
             if (Current.HoverDelay is not (0 or 300 or 600 or -1)) Current.HoverDelay = 0;
+            if (Current.CoverMode is not ("smart" or "always")) Current.CoverMode = "smart";
             Current.Pins ??= new();
             if (Current.Pins.Count > 8) Current.Pins = Current.Pins.GetRange(0, 8);
             Current.HideApps ??= new();

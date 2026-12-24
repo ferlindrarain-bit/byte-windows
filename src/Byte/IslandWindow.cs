@@ -110,6 +110,7 @@ public sealed class IslandWindow : Window
         // Posisi pulau bisa digeser ke kiri atau kanan dari tengah (Pengaturan, Tampilan).
         int shift = (int)Math.Round(_offset * s);
         Position = new PixelPoint(b.X + shift + (int)Math.Round((b.Width - WinW * _scale * s) / 2), b.Y + (int)Math.Round(_gap * s));
+        _posX = Position.X; _posY = Position.Y; _monTop = b.Y;
         int mid = b.X + shift + b.Width / 2, half = (int)Math.Round(175 * s * _scale);
         _spanL = mid - half; _spanR = mid + half;
     }
@@ -160,6 +161,10 @@ public sealed class IslandWindow : Window
 
     /// <summary>Rentang X layar (piksel) tempat pulau berada, dibaca dari utas lain.</summary>
     public (int left, int right) ScreenSpan => (_spanL, _spanR);
+
+    /// <summary>Kotak pulau yang terlihat, dalam piksel layar, plus atas layar. Dipakai untuk melihat apa yang ada di sekitarnya.</summary>
+    public (int left, int top, int right, int bottom, int screenTop) RegionScreen => (_posX + _rx1, _posY + _ry1, _posX + _rx2, _posY + _ry2, _monTop);
+    private volatile int _posX, _posY, _monTop, _rx1, _ry1, _rx2, _ry2;
     private volatile int _spanL, _spanR;
 
     private bool? CursorInsidePill(double slackDip)
@@ -247,6 +252,7 @@ public sealed class IslandWindow : Window
         var key = (x1, y1, x2, y2, 0);
         if (key == _lastRegion) return;
         _lastRegion = key;
+        _rx1 = x1; _ry1 = y1; _rx2 = x2; _ry2 = y2;
         var rgn = Native.CreateRectRgn(x1, y1, x2, y2);
         if (Native.SetWindowRgn(Handle, rgn, redraw) == 0) Native.DeleteObject(rgn);
 #endif

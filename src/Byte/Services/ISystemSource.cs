@@ -72,7 +72,7 @@ public sealed record DeviceInfo(string Name, bool Connected, DeviceKind Kind);
 public sealed record DriveNotice(string Root, string Label, bool Added, long FreeBytes, long TotalBytes);
 
 /// <summary>Jenis perangkat, untuk memilih ikon.</summary>
-public enum DeviceKind { Audio, Input, Other }
+public enum DeviceKind { Audio, Input, Phone, Other }
 
 public interface ISystemSource : IDisposable
 {
