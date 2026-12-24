@@ -129,6 +129,28 @@ public sealed class Settings
     /// <summary>Versi Byte terakhir yang dijalankan, untuk kabar "apa yang baru".</summary>
     public string? LastVersion { get; set; }
 
+    // ---- Baru di 3.0 ----
+    public bool PrayerTimes { get; set; }
+    public bool PrayerReminder { get; set; } = true;
+    public bool SunTimes { get; set; } = true;
+    public bool WeatherDetails { get; set; } = true;
+    public bool UvAlert { get; set; } = true;
+    public DateTime LastUvAlert { get; set; }
+    public bool HourChime { get; set; }
+    public bool StretchReminder { get; set; }
+    public int Timer2Minutes { get; set; } = 15;
+    public string Accent { get; set; } = "auto";
+    public int OffsetX { get; set; }
+    public int LowBattery { get; set; } = 20;
+    public bool StartHidden { get; set; }
+    public System.Collections.Generic.List<string> HideApps { get; set; } = new();
+    public int ClipCount { get; set; } = 6;
+    public bool MorningGreeting { get; set; } = true;
+    public DateTime LastGreeting { get; set; }
+    public string NoticeLength { get; set; } = "normal";
+    public System.Collections.Generic.Dictionary<string, int> FocusLog { get; set; } = new();
+    public bool LongPressControl { get; set; } = true;
+
     /// <summary>Jangan Ganggu terjadwal dimatikan sampai waktu ini (dari menu).</summary>
     public DateTime? DndOffUntil { get; set; }
 
@@ -167,6 +189,10 @@ public sealed class Settings
     public bool WeatherReady => WeatherEnabled && !string.IsNullOrEmpty(WeatherPlace)
                                 && Math.Abs(WeatherLat) <= 90 && Math.Abs(WeatherLon) <= 180;
 
+    /// <summary>Pengali lama pemberitahuan tampil.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double NoticeScale => NoticeLength switch { "short" => 0.7, "long" => 1.5, _ => 1.0 };
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool DndActive => DndUntil is { } u && u > DateTime.Now;
 
@@ -199,9 +225,17 @@ public sealed class Settings
             if (Current.CountdownName is { Length: > 40 } cn) Current.CountdownName = cn[..40];
             if (Current.ClockFormat is not ("24" or "12")) Current.ClockFormat = "24";
             if (Current.WeatherUnit is not ("c" or "f")) Current.WeatherUnit = "c";
-            if (Current.HoverDelay is not (0 or 300 or 600)) Current.HoverDelay = 0;
+            if (Current.HoverDelay is not (0 or 300 or 600 or -1)) Current.HoverDelay = 0;
             Current.Pins ??= new();
-            if (Current.Pins.Count > 6) Current.Pins = Current.Pins.GetRange(0, 6);
+            if (Current.Pins.Count > 8) Current.Pins = Current.Pins.GetRange(0, 8);
+            Current.HideApps ??= new();
+            Current.FocusLog ??= new();
+            if (Current.Accent is not ("auto" or "violet" or "blue" or "green" or "orange" or "pink")) Current.Accent = "auto";
+            if (Current.LowBattery is not (10 or 15 or 20 or 30)) Current.LowBattery = 20;
+            if (Current.ClipCount is not (6 or 8 or 10)) Current.ClipCount = 6;
+            if (Current.NoticeLength is not ("short" or "normal" or "long")) Current.NoticeLength = "normal";
+            if (Current.OffsetX is not (-240 or -120 or 0 or 120 or 240)) Current.OffsetX = 0;
+            Current.Timer2Minutes = Math.Clamp(Current.Timer2Minutes, 1, 180);
             Current.TimerMinutes = Math.Clamp(Current.TimerMinutes, 1, 180);
             Current.DndFrom = Math.Clamp(Current.DndFrom, 0, 23);
             Current.DndTo = Math.Clamp(Current.DndTo, 0, 23);

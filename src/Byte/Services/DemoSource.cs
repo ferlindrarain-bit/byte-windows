@@ -55,6 +55,7 @@ public sealed class DemoSource : ISystemSource
         return new SystemStats(23 + 9 * Math.Sin(t / 3), 58 + 2 * Math.Sin(t / 11), 9.3, 16, 1.4e6 + 3e5 * Math.Sin(t / 2), 9e4);
     }
     public double IdleSeconds => 0;
+    public string? NetworkName => "WiFi Rumah";
 
     public void Start()
     {

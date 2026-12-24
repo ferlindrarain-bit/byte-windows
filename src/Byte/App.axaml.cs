@@ -34,6 +34,7 @@ public partial class App : Application
         var w = new SettingsWindow(page)
         {
             OnTryIsland = () => { if (_userHidden) SetHidden(false); _win?.View.ShowWelcome(); },
+            OnTestNotice = () => { if (_userHidden) SetHidden(false); _win?.View.ShowTestNotice(); },
             OnUpdateFound = r => UpdateFound(r),
             OnInstallUpdate = r => StartUpdate(r),
             CanInstallUpdate = r => CanInstall(r),
@@ -60,12 +61,16 @@ public partial class App : Application
 #endif
             _src = src;
             _win = new IslandWindow(src);
-            src.FullscreenChanged += fs =>
-            {
-                if (_userHidden) return;
-                if (fs) _win.Hide(); else _win.ShowIsland();
-            };
+            src.FullscreenChanged += fs => { _fullscreen = fs; UpdateVisibility(); };
             _win.ShowIsland();
+            // Sembunyikan Byte saat aplikasi tertentu sedang dipakai (diatur di Pengaturan).
+            var appWatch = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromSeconds(1), Avalonia.Threading.DispatcherPriority.Background, (_, _) =>
+            {
+                bool match = ForegroundAppHidden();
+                if (match != _appHidden) { _appHidden = match; UpdateVisibility(); }
+            });
+            appWatch.Start();
+            if (Settings.Current.StartHidden && Settings.Current.FirstRunDone) Avalonia.Threading.DispatcherTimer.RunOnce(() => { SetHidden(true); if (_hideItem != null) _hideItem.IsChecked = true; }, TimeSpan.FromSeconds(0.3));
             _win.View.MenuAction = key =>
             {
                 switch (key)
@@ -79,6 +84,8 @@ public partial class App : Application
                     case "lock": SystemActions.LockScreen(); break;
                     case "snip": SystemActions.Snip(); break;
                     case "control": if (_userHidden) SetHidden(false); _win?.View.ToggleControl(); break;
+                    case "history": if (_userHidden) SetHidden(false); _win?.View.ToggleHistory(); break;
+                    case "pick": PickColor(); break;
                 }
             };
 #if WINDOWS
@@ -228,6 +235,16 @@ public partial class App : Application
         cc.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.ToggleControl(); };
         menu.Add(cc);
 
+        // Riwayat pemberitahuan dan pengambil warna.
+        var hist = new NativeMenuItem();
+        Label(hist, () => L.T("Riwayat pemberitahuan (Ctrl+Alt+H)", "Notice history (Ctrl+Alt+H)"));
+        hist.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.ToggleHistory(); };
+        menu.Add(hist);
+        var pick = new NativeMenuItem();
+        Label(pick, () => L.T("Ambil warna di layar (Ctrl+Alt+P)", "Pick a color on screen (Ctrl+Alt+P)"));
+        pick.Click += (_, _) => PickColor();
+        menu.Add(pick);
+
         // Riwayat salinan.
         var clip = new NativeMenuItem();
         Label(clip, () => L.T("Riwayat salinan (Ctrl+Alt+V)", "Clipboard history (Ctrl+Alt+V)"));
@@ -311,6 +328,10 @@ public partial class App : Application
             };
         tray.Clicked += (_, _) => { SetHidden(!_userHidden); hide.IsChecked = _userHidden; };
 
+        // Baru di 3.0: Ctrl+Alt+Spasi, Ctrl+Alt+P, dan Ctrl+Alt+H.
+        Hotkey.OnOpen = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleOpenByKey(); });
+        Hotkey.OnPick = () => Avalonia.Threading.Dispatcher.UIThread.Post(PickColor);
+        Hotkey.OnHistory = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleHistory(); });
         // Ctrl+Alt+B: sembunyikan atau tampilkan Byte dari mana saja.
         Hotkey.Start(() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
@@ -432,7 +453,55 @@ public partial class App : Application
     private void SetHidden(bool hidden)
     {
         _userHidden = hidden;
+        UpdateVisibility();
+    }
+
+    private bool _fullscreen, _appHidden;
+
+    /// <summary>Tampilkan atau sembunyikan pulau: disembunyikan sendiri, layar penuh, atau aplikasi dalam daftar.</summary>
+    private void UpdateVisibility()
+    {
         if (_win == null) return;
-        if (hidden) _win.Hide(); else _win.ShowIsland();
+        bool hide = _userHidden || _fullscreen || _appHidden;
+        if (hide) _win.Hide(); else _win.ShowIsland();
+        // Selama tidak terlihat, pemantauan yang tidak perlu ikut berhenti supaya hemat daya.
+        _win.View.SetPaused(hide);
+    }
+
+    /// <summary>Apakah aplikasi yang sedang di depan ada di daftar "sembunyikan Byte" di Pengaturan.</summary>
+    private static bool ForegroundAppHidden()
+    {
+        var list = Settings.Current.HideApps;
+        if (list == null || list.Count == 0) return false;
+#if !WINDOWS
+        return false;
+#else
+        try
+        {
+            var h = Native.GetForegroundWindow();
+            if (h == IntPtr.Zero) return false;
+            Native.GetWindowThreadProcessId(h, out uint pid);
+            if (pid == 0 || pid == (uint)Environment.ProcessId) return false;
+            using var p = System.Diagnostics.Process.GetProcessById((int)pid);
+            var name = p.ProcessName;
+            foreach (var n in list)
+            {
+                var t = n.Trim();
+                if (t.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) t = t[..^4];
+                if (t.Length > 0 && string.Equals(t, name, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+        }
+        catch { }
+        return false;
+#endif
+    }
+
+    /// <summary>Pengambil warna: warna di bawah kursor disalin sebagai kode HEX.</summary>
+    private void PickColor()
+    {
+        var c = ColorPicker.AtCursor();
+        if (c == null || _win == null) return;
+        if (_userHidden) SetHidden(false);
+        _win.View.ShowPickedColor(Avalonia.Media.Color.FromRgb(c.Value.R, c.Value.G, c.Value.B));
     }
 }

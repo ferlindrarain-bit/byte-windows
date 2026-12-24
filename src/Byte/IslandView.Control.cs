@@ -111,10 +111,19 @@ public partial class IslandView
                 () => { CloseControl(); MenuAction?.Invoke("snip"); }, enabled: win);
         AddTile(L.T("Kunci layar", "Lock"), null, LockStroke, Color.FromRgb(203, 213, 225), () => false,
                 () => { CloseControl(); MenuAction?.Invoke("lock"); }, enabled: win);
+        AddTile(L.T("Unduhan", "Downloads"), null, DownArrowStroke, Color.FromRgb(125, 180, 255), () => false,
+                () => { CloseControl(); OpenFolder(FolderWatcher.DownloadsFolder); });
+        AddTile(L.T("Salinan", "Clipboard"), null, ClipBoardStroke, Mint, () => false,
+                () => { CloseControl(); ToggleClipHistory(); }, enabled: Settings.Current.ClipHistory);
+        AddTile(L.T("Riwayat", "Notices"), null, BellStroke, Color.FromRgb(167, 139, 250), () => false,
+                () => { CloseControl(); ToggleHistory(); });
+        AddTile(L.T("Pengaturan", "Settings"), null, GearStroke, Color.FromRgb(203, 213, 225), () => false,
+                () => { CloseControl(); MenuAction?.Invoke("settings"); });
 
         CcSliders.Children.Clear();
         _ccVol = _ccBright = null;
-        double h = 44 + 2 * 72 + 4;
+        double h = 44 + 3 * 72 + 4;
+        UpdateCcHeader();
         if (_src != null && _src.Volume >= 0)
         {
             (_ccVol, _ccVolText) = AddSlider(SpeakerStroke, _src.Volume, v => { _src.SetVolume(v); });
@@ -251,7 +260,7 @@ public partial class IslandView
             pins.Add(p);
             added++;
         }
-        while (pins.Count > 6) pins.RemoveAt(0);
+        while (pins.Count > 8) pins.RemoveAt(0);
         if (added == 0) return;
         Settings.Save();
         StartGlow(Color.FromRgb(167, 139, 250));
@@ -282,10 +291,12 @@ public partial class IslandView
             });
             return 6 + 25 + 52 + 12;
         }
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(2, 0, 0, 0) };
-        foreach (var p in pins) row.Children.Add(MakePin(p));
+        // Sampai 8 favorit: 6 per baris, sisanya turun ke baris kedua.
+        var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 0, -10) };
+        foreach (var p in pins) { var pin = MakePin(p); pin.Margin = new Thickness(0, 0, 10, 10); row.Children.Add(pin); }
         CcPins.Children.Add(row);
-        return 6 + 25 + 48 + 12;
+        int rows = (pins.Count + 5) / 6;
+        return 6 + 25 + rows * 48 + (rows - 1) * 10 + 12;
     }
 
     private Control MakePin(string path)

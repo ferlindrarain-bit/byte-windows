@@ -196,7 +196,8 @@ public partial class IslandView
                 if (a is Button || a is TextBox || a is FillBar) return;
                 if (ReferenceEquals(a, PillHost)) break;
             }
-        if (_media == null || _notesOpen || _clipOpen) return;
+        if (_notesOpen || _clipOpen || _histOpen) return;
+        if (_media == null) { if (!_ccOpen && !_longFired) ToggleControl(); return; }
         if (SystemActions.OpenPlayer(_media.AppId)) { _hover = false; Apply(); }
     }
 
@@ -309,7 +310,7 @@ public partial class IslandView
     }
 
     // ================= Catatan cepat (Ctrl+Alt+N) =================
-    private sealed record Note(string Text, DateTime At);
+    private sealed record Note(string Text, DateTime At, bool Done = false);
     private List<Note>? _notes;
     private bool _notesOpen;
     private double _noteH = 140;
@@ -373,14 +374,14 @@ public partial class IslandView
 
     private void OnNoteKey(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter) { e.Handled = true; AddNoteFromInput(); }
+        if (e.Key == Key.Enter) { e.Handled = true; if (!TryCopyCalc()) AddNoteFromInput(); }
         else if (e.Key == Key.Escape) { e.Handled = true; CloseNotes(); }
     }
 
     private void AddNoteFromInput()
     {
         var t = (NoteInput.Text ?? "").Trim();
-        if (t.Length == 0) return;
+        if (t.Length == 0 || _calcResult != null) return;
         NoteInput.Text = "";
         Notes.Insert(0, new Note(t, DateTime.Now));
         if (Notes.Count > NoteMax) Notes.RemoveRange(NoteMax, Notes.Count - NoteMax);
@@ -421,10 +422,15 @@ public partial class IslandView
         int shown = 0;
         foreach (var n in list)
         {
-            if (shown++ >= 6) break;
+            if (shown++ >= 8) break;
             string one = string.Join(" ", n.Text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            g.Children.Add(new TextBlock { Text = one, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            g.Children.Add(new TextBlock
+            {
+                Text = one, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                TextDecorations = n.Done ? TextDecorations.Strikethrough : null,
+                Foreground = n.Done ? new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)) : Brushes.White,
+            });
             var ago = new TextBlock { Text = AgoLong(n.At), FontSize = 11, Margin = new Thickness(10, 0, 0, 0), Foreground = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
             Grid.SetColumn(ago, 1);
             g.Children.Add(ago);
@@ -453,9 +459,28 @@ public partial class IslandView
             ToolTip.SetTip(del, L.T("Hapus", "Delete"));
             var note = n;
             del.Click += (_, _) => { Notes.Remove(note); SaveNotes(); RebuildNoteRows(); Apply(); };
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            // Lingkaran centang: tandai catatan selesai (dicoret), klik lagi untuk membatalkan.
+            var check = new Button { Padding = new Thickness(6), Margin = new Thickness(0, 0, 2, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            check.Classes.Add("icon");
+            check.Content = new Avalonia.Controls.Shapes.Path
+            {
+                Data = StreamGeometry.Parse(n.Done ? "M12,3 A9,9 0 1 1 11.99,3 Z M7.5,12.5 L10.5,15.5 L16.5,9" : "M12,3 A9,9 0 1 1 11.99,3 Z"),
+                Stroke = new SolidColorBrush(n.Done ? Color.FromRgb(110, 231, 168) : Color.FromArgb(150, 255, 255, 255)),
+                StrokeThickness = 2.2, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, Width = 14, Height = 14, Stretch = Stretch.Uniform,
+            };
+            Avalonia.Automation.AutomationProperties.SetName(check, n.Done ? L.T("Tandai belum selesai", "Mark as not done") : L.T("Tandai selesai", "Mark as done"));
+            ToolTip.SetTip(check, n.Done ? L.T("Belum selesai", "Not done") : L.T("Selesai", "Done"));
+            check.Click += (_, _) =>
+            {
+                int idx = Notes.IndexOf(note);
+                if (idx >= 0) Notes[idx] = note with { Done = !note.Done };
+                SaveNotes(); RebuildNoteRows(); Apply();
+            };
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+            row.Children.Add(check);
+            Grid.SetColumn(b, 1);
             row.Children.Add(b);
-            Grid.SetColumn(del, 1);
+            Grid.SetColumn(del, 2);
             row.Children.Add(del);
             NoteRows.Children.Add(row);
             h += 36;

@@ -12,7 +12,7 @@ namespace ByteIsland.Services;
 /// </summary>
 public static class UpdateChecker
 {
-    public const string Current = "2.2.0";
+    public const string Current = "3.0.0";
     public const string ReleasesPage = "https://github.com/ferlindrarain-bit/byte-windows/releases/latest";
     private const string Api = "https://api.github.com/repos/ferlindrarain-bit/byte-windows/releases/latest";
     private const string RepoPrefix = "https://github.com/ferlindrarain-bit/byte-windows/";
@@ -21,6 +21,8 @@ public static class UpdateChecker
     /// <summary>Alamat unduhan file rilis Byte. Hanya file dari rilis repositori Byte sendiri yang dipakai.</summary>
     public const string DownloadPrefix = "https://github.com/ferlindrarain-bit/byte-windows/releases/download/";
     public const string ZipName = "Byte-windows-x64.zip";
+    /// <summary>Kalau rilis tidak punya zip, Byte.exe yang dilampirkan langsung juga bisa dipakai.</summary>
+    public const string ExeName = "Byte.exe";
 
     public static async Task<Result> CheckAsync()
     {
@@ -41,14 +43,17 @@ public static class UpdateChecker
             if (!url.StartsWith(RepoPrefix, StringComparison.Ordinal)) url = ReleasesPage;
             string latest = tag.TrimStart('v', 'V').Trim();
             bool newer = Version.TryParse(Pad(latest), out var lv) && Version.TryParse(Pad(Current), out var cv) && lv > cv;
-            string? zip = null;
+            string? zip = null, exeUrl = null;
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                 foreach (var a in assets.EnumerateArray())
                 {
                     string name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                     string dl = a.TryGetProperty("browser_download_url", out var b) ? b.GetString() ?? "" : "";
-                    if (name == ZipName && dl.StartsWith(DownloadPrefix, StringComparison.Ordinal)) { zip = dl; break; }
+                    if (!dl.StartsWith(DownloadPrefix, StringComparison.Ordinal)) continue;
+                    if (name == ZipName) { zip = dl; break; }
+                    if (name == ExeName) exeUrl = dl;
                 }
+            zip ??= exeUrl;
             return new Result(true, newer, latest, url, zip);
         }
         catch { return new Result(false, false, "", ReleasesPage); }

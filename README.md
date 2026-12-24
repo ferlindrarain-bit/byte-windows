@@ -3,12 +3,12 @@
 <h1 align="center">Byte</h1>
 
 <p align="center">Pulau kecil di tengah atas layar Windows yang menampilkan lagu, lirik, volume, baterai, timer, dan unduhan yang selesai.<br>
-Baru di 2.2: semua efek lebih hidup, dengan gerak seperti cairan, angka jam yang bergulir, ikon yang memantul, dan kilau tepi yang lebih bercahaya.<br>
-Di 2.1: Pusat Kontrol dengan Ctrl+Alt+C (tombol cepat, volume, kecerahan, dan aplikasi favorit), unduhan yang sedang berjalan langsung di pulau, cuaca per jam, Jangan Ganggu otomatis saat kamera menyala, dan memakai memori lebih sedikit.</p>
+Baru di 3.0, lebih dari 50 pembaruan: jadwal sholat dengan pengingat, cuaca lengkap dengan sinar UV, riwayat pemberitahuan, hitung cepat di catatan, pengambil warna, dan Pusat Kontrol dengan 12 tombol serta 8 aplikasi favorit.<br>
+Di 2.2: gerak seperti cairan, angka jam yang bergulir, dan ikon yang memantul. Di 2.1: Pusat Kontrol, unduhan yang sedang berjalan, dan cuaca per jam.</p>
 
 <p align="center"><b><a href="../../releases/latest">Unduh Byte untuk Windows</a></b> · Gratis · Windows 10 dan 11, 64-bit · Tanpa instalasi</p>
 
-<p align="center"><img src="docs/byte-demo.gif" width="640" alt="Byte bergerak: angka timer bergulir, pulau membuka seperti cairan, Pusat Kontrol, kilau saat mengisi daya, dan ikon yang memantul"></p>
+<p align="center"><img src="docs/byte-demo.gif" width="440" alt="Byte 3.0 bergerak: sapaan pagi, jadwal sholat dan cuaca lengkap, pengingat sholat, peringatan UV, Pusat Kontrol, riwayat pemberitahuan, hitung cepat di catatan, dan pengambil warna"></p>
 
 <p align="center"><a href="#english">English below</a></p>
 
@@ -16,7 +16,12 @@ Di 2.1: Pusat Kontrol dengan Ctrl+Alt+C (tombol cepat, volume, kecerahan, dan ap
 
 | | |
 |---|---|
-| <img src="docs/img/82-pusat-kontrol.png" width="300" alt=""> | **Pusat Kontrol.** Tekan **Ctrl + Alt + C** atau klik **Kontrol** di pulau. Senyap, mode gelap, bisukan mic, fokus, stopwatch, catatan, tangkapan layar, kunci layar, plus geser volume dan kecerahan. Seret aplikasi atau folder ke sini untuk menjadikannya favorit. Baru di 2.1. |
+| <img src="docs/img/87-terbuka-sholat-cuaca.png" width="300" alt=""> | **Jadwal sholat dan cuaca lengkap.** Waktu sholat berikutnya tampil di pulau, dengan pengingat 10 menit sebelumnya dan saat waktunya tiba. Dihitung di komputermu dengan cara Kemenag, dari kota cuacamu. Cuaca kini lengkap dengan suhu yang terasa, kelembapan, angin, matahari terbit dan terbenam, serta peringatan sinar UV. Nyalakan di Pengaturan, Fitur. Baru di 3.0. |
+| <img src="docs/img/95-pusat-kontrol-30.png" width="300" alt=""> | **Pusat Kontrol.** Tekan **Ctrl + Alt + C**, klik **Kontrol** di pulau, atau tekan dan tahan pulau sebentar. 12 tombol (Senyap, mode gelap, bisukan mic, fokus, stopwatch, catatan, tangkapan layar, kunci layar, unduhan, salinan, riwayat, pengaturan), geser volume dan kecerahan, serta sampai 8 aplikasi favorit. Baru di 2.1, diperluas di 3.0. |
+| <img src="docs/img/86-riwayat.png" width="300" alt=""> | **Riwayat pemberitahuan.** Tekan **Ctrl + Alt + H** untuk melihat lagi 10 pemberitahuan terakhir, lengkap dengan jamnya. Hanya disimpan di memori. Baru di 3.0. |
+| <img src="docs/img/93-catatan-hitung.png" width="300" alt=""> | **Hitung cepat di catatan.** Di catatan cepat, ketik tanda = lalu hitungannya, misalnya =1250*12+3500. Tekan Enter untuk menyalin hasilnya. Catatan yang selesai bisa dicentang. Baru di 3.0. |
+| <img src="docs/img/92-warna.png" width="300" alt=""> | **Ambil warna di layar.** Tekan **Ctrl + Alt + P**, warna di bawah kursor langsung tersalin sebagai kode HEX. **Ctrl + Alt + Spasi** membuka pulau tanpa mouse. Baru di 3.0. |
+| <img src="docs/img/90-sapaan-pagi.png" width="300" alt=""> | **Pengingat dan pilihan baru.** Sapaan pagi dengan cuaca, tanda setiap jam, ajakan peregangan, perkiraan baterai penuh, warna aksen, letak pulau, mulai tersembunyi, dan sembunyikan Byte saat aplikasi tertentu dipakai. Baru di 3.0. |
 | <img src="docs/img/84-unduhan-terbuka.png" width="300" alt=""> | **Unduhan langsung.** Selama file masih diunduh di Chrome, Edge, atau Firefox, kecepatan dan ukurannya tampil di pulau. Saat selesai, pulau memberi tahu. Baru di 2.1. |
 | <img src="docs/img/83-cuaca-per-jam.png" width="300" alt=""> | **Cuaca per jam.** Lima jam ke depan tampil saat pulau terbuka. Pemberitahuan kecil juga bisa ditahan otomatis selama kamera menyala, misalnya saat rapat video. Baru di 2.1. |
 | <img src="docs/img/69-musik-acak-volume.png" width="300" alt=""> | **Kontrol musik lengkap.** Acak, ulang, dan geser volume langsung di pulau. Klik dua kali pulau untuk membuka aplikasi musiknya. Baru di 2.0. |
@@ -93,12 +98,15 @@ Dibuat dengan C#, .NET 8, dan Avalonia UI.
 
 <a id="english"></a>
 
-**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 2.2: livelier effects everywhere, with fluid motion, rolling clock digits, bouncing icons and a brighter edge glow. 2.1 added a Control Center with Ctrl+Alt+C (quick toggles, volume, brightness and favorite apps), downloads in progress right on the island, an hourly forecast, Do Not Disturb while your camera is on, and lower memory use.
+**Byte is a free Dynamic Island for Windows 10 and 11.** A small pill at the top centre of your screen shows what is playing, with synced lyrics, plus volume, brightness, battery, a quick timer, finished downloads, new screenshots and your earbuds connecting. It grows smoothly when there is something to see, then shrinks back. New in 3.0, more than 50 updates: prayer times with reminders, fuller weather with UV, notice history, quick math in notes, a color picker, and a bigger Control Center. 2.2 brought fluid motion, rolling clock digits and bouncing icons. 2.1 added a Control Center with Ctrl+Alt+C (quick toggles, volume, brightness and favorite apps), downloads in progress right on the island, an hourly forecast, Do Not Disturb while your camera is on, and lower memory use.
 
 - **Download:** get `Byte-windows-x64.zip` from the [latest release](../../releases/latest), unzip it, and run `Byte.exe`. No installer is needed.
 - **SmartScreen:** Byte is not code-signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 - **Gets out of the way:** it slims down to a thin line when a window or browser tab covers the top of the screen, and hides during full-screen apps. Press **Ctrl + Alt + B** to hide or show it.
 - **English or Indonesian:** Byte follows your Windows language. To switch, right-click the Byte icon near the clock, open **Settings…** (**Pengaturan…** in Indonesian), and pick a language under General.
+- **Prayer times and fuller weather:** the next prayer on the open island, with a reminder 10 minutes before and when it's time, worked out on your computer (Kemenag method) for your weather city. Weather now shows feels like, humidity, wind, sunrise and sunset, plus a very-high UV alert. New in 3.0.
+- **Notice history and quick math:** press **Ctrl + Alt + H** for the last 10 notices. In quick notes, type =12*3+4 and press Enter to copy the answer, and tick off finished notes. New in 3.0.
+- **More shortcuts and choices:** **Ctrl + Alt + Space** opens the island, **Ctrl + Alt + P** copies the color under the pointer, press and hold the island for the Control Center (now 12 buttons and 8 favorites). Pick an accent color, move the island left or right, start hidden, or hide Byte for chosen apps. New in 3.0.
 - **Livelier effects:** the island widens then grows like liquid, content slides in row by row, the clock and timer digits roll, icons bounce in, and the island gives a little squish when you press it. New in 2.2.
 - **Control Center:** press **Ctrl + Alt + C** or click **Controls** on the open island for quiet mode, dark mode, mic mute, focus, stopwatch, notes, screenshot and lock, plus volume and brightness sliders. Drag apps or folders in to pin them. New in 2.1.
 - **Live downloads and hourly forecast:** download speed and size show while a file is still downloading, and the next five hours of weather show when the island is open. New in 2.1.

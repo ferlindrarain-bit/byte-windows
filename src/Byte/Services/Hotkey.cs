@@ -21,6 +21,11 @@ public static class Hotkey
     public static bool NoteRegistered { get; private set; }
     /// <summary>True kalau Ctrl+Alt+C (Pusat Kontrol) berhasil dipasang.</summary>
     public static bool ControlRegistered { get; private set; }
+    public static bool OpenRegistered { get; private set; }
+    public static bool PickRegistered { get; private set; }
+    public static bool HistoryRegistered { get; private set; }
+    /// <summary>Tindakan tombol pintas baru, diisi sebelum Start.</summary>
+    public static Action? OnOpen, OnPick, OnHistory;
 
     public static void Start(Action onPressed, Action? onMic = null, Action? onClip = null, Action? onFocus = null, Action? onNote = null, Action? onControl = null)
     {
@@ -35,8 +40,12 @@ public static class Hotkey
             if (onFocus != null) FocusRegistered = RegisterHotKey(IntPtr.Zero, 4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_F);
             if (onNote != null) NoteRegistered = RegisterHotKey(IntPtr.Zero, 5, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_N);
             if (onControl != null) ControlRegistered = RegisterHotKey(IntPtr.Zero, 6, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_C);
+            // Baru di 3.0: Ctrl+Alt+Spasi (buka pulau), Ctrl+Alt+P (pengambil warna), Ctrl+Alt+H (riwayat pemberitahuan).
+            if (OnOpen != null) OpenRegistered = RegisterHotKey(IntPtr.Zero, 7, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x20);
+            if (OnPick != null) PickRegistered = RegisterHotKey(IntPtr.Zero, 8, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x50);
+            if (OnHistory != null) HistoryRegistered = RegisterHotKey(IntPtr.Zero, 9, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x48);
             ready.Set();
-            if (!Registered && !MicRegistered && !ClipRegistered && !FocusRegistered && !NoteRegistered && !ControlRegistered) return;
+            if (!Registered && !MicRegistered && !ClipRegistered && !FocusRegistered && !NoteRegistered && !ControlRegistered && !OpenRegistered && !PickRegistered && !HistoryRegistered) return;
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
             {
                 if (msg.message != WM_HOTKEY) continue;
@@ -45,6 +54,9 @@ public static class Hotkey
                 else if (msg.wParam == (UIntPtr)4) onFocus?.Invoke();
                 else if (msg.wParam == (UIntPtr)5) onNote?.Invoke();
                 else if (msg.wParam == (UIntPtr)6) onControl?.Invoke();
+                else if (msg.wParam == (UIntPtr)7) OnOpen?.Invoke();
+                else if (msg.wParam == (UIntPtr)8) OnPick?.Invoke();
+                else if (msg.wParam == (UIntPtr)9) OnHistory?.Invoke();
                 else onPressed();
             }
         }) { IsBackground = true, Name = "Byte.Hotkey" };

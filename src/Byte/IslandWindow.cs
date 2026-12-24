@@ -10,7 +10,7 @@ namespace ByteIsland;
 /// <summary>Jendela transparan di tengah atas layar yang berisi pulau.</summary>
 public sealed class IslandWindow : Window
 {
-    private const double WinW = 460, WinH = 420;
+    private const double WinW = 460, WinH = 520;
     private readonly IslandView _view;
     private readonly LayoutTransformControl _scaler;
     private double _scale = 1;
@@ -70,6 +70,7 @@ public sealed class IslandWindow : Window
 
     private double _gap = Settings.Current.TopGap;
     private int _monitor = Settings.Current.Monitor;
+    private int _offset = Settings.Current.OffsetX;
 
     /// <summary>Daftar layar: layar utama dulu, lalu layar lain dari kiri ke kanan.</summary>
     public static System.Collections.Generic.List<Avalonia.Platform.Screen> OrderedScreens(Avalonia.Controls.Screens screens)
@@ -88,9 +89,9 @@ public sealed class IslandWindow : Window
     private void ApplyLayoutSettings()
     {
         double sc = Settings.Current.Scale, gap = Settings.Current.TopGap;
-        int mon = Settings.Current.Monitor;
-        if (Math.Abs(sc - _scale) < 0.001 && Math.Abs(gap - _gap) < 0.01 && mon == _monitor) return;
-        _scale = sc; _gap = gap; _monitor = mon;
+        int mon = Settings.Current.Monitor, off = Settings.Current.OffsetX;
+        if (Math.Abs(sc - _scale) < 0.001 && Math.Abs(gap - _gap) < 0.01 && mon == _monitor && off == _offset) return;
+        _scale = sc; _gap = gap; _monitor = mon; _offset = off;
         _scaler.LayoutTransform = new ScaleTransform(sc, sc);
         Width = WinW * sc;
         Height = WinH * sc;
@@ -106,8 +107,10 @@ public sealed class IslandWindow : Window
         if (screen == null) return;
         var b = screen.Bounds;
         double s = screen.Scaling;
-        Position = new PixelPoint(b.X + (int)Math.Round((b.Width - WinW * _scale * s) / 2), b.Y + (int)Math.Round(_gap * s));
-        int mid = b.X + b.Width / 2, half = (int)Math.Round(175 * s * _scale);
+        // Posisi pulau bisa digeser ke kiri atau kanan dari tengah (Pengaturan, Tampilan).
+        int shift = (int)Math.Round(_offset * s);
+        Position = new PixelPoint(b.X + shift + (int)Math.Round((b.Width - WinW * _scale * s) / 2), b.Y + (int)Math.Round(_gap * s));
+        int mid = b.X + shift + b.Width / 2, half = (int)Math.Round(175 * s * _scale);
         _spanL = mid - half; _spanR = mid + half;
     }
 

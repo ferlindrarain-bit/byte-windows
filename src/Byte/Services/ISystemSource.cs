@@ -119,6 +119,8 @@ public interface ISystemSource : IDisposable
     SystemStats? ReadStats();
     /// <summary>Berapa detik sejak tetikus atau papan ketik terakhir dipakai.</summary>
     double IdleSeconds { get; }
+    /// <summary>Nama jaringan yang sedang dipakai (misalnya nama Wi-Fi), atau null.</summary>
+    string? NetworkName { get; }
 
     void Start();
     Task PlayPauseAsync();

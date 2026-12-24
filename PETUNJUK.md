@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 2.0.0)
+# Byte untuk Windows (versi 3.0.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,9 +6,17 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
+- **Jadwal sholat (baru di 3.0):** nyalakan di Pengaturan, Fitur, "Jadwal sholat". Waktu sholat berikutnya tampil saat pulau terbuka, dengan pengingat 10 menit sebelumnya dan saat waktunya tiba. Waktu dihitung di komputermu dengan cara Kemenag (Subuh 20°, Isya 18°, ditambah 2 menit kehati-hatian) dari kota yang dipilih di bagian Cuaca, jadi tidak perlu internet. Jadwal lengkap hari ini tampil di halaman yang sama. Kalau berbeda satu dua menit dengan jadwal masjid setempat, itu wajar.
+- **Cuaca lengkap (baru di 3.0):** saat pulau terbuka, di bawah cuaca tampil suhu yang terasa, kelembapan, angin, dan jam matahari terbit atau terbenam. Saat sinar UV sangat tinggi (8 ke atas) antara pukul 9 dan 15, pulau mengingatkan sekali sehari.
+- **Riwayat pemberitahuan (baru di 3.0):** tekan **Ctrl+Alt+H**, klik Riwayat di Pusat Kontrol, atau pilih dari menu tray. Isinya 10 pemberitahuan terakhir dengan jamnya, hanya di memori.
+- **Hitung cepat dan catatan dicentang (baru di 3.0):** di catatan cepat, ketik tanda = lalu hitungannya, misalnya =1250*12+3500 atau =15%*80000. Hasilnya tampil di atas, dan Enter menyalinnya. Klik lingkaran di samping catatan untuk mencentangnya.
+- **Pengambil warna (baru di 3.0):** tekan **Ctrl+Alt+P**, warna di bawah kursor tersalin sebagai kode HEX, misalnya #7C5CF6.
+- **Cara baru membuka pulau (baru di 3.0):** **Ctrl+Alt+Spasi** membuka pulau tanpa mouse dan menutup sendiri setelah 6 detik. Tekan dan tahan pulau sebentar untuk Pusat Kontrol. Kalau pulau terlalu sering terbuka saat kursor lewat, pilih "Klik" di Pengaturan, Umum, "Buka saat kursor di atas pulau".
+- **Pengingat baru (baru di 3.0):** sapaan pagi dengan cuaca hari ini, tanda setiap jam, dan ajakan peregangan setelah satu jam memakai komputer tanpa jeda. Dua yang terakhir mati dari awal.
+- **Pilihan baru (baru di 3.0):** warna aksen, letak pulau (kiri, tengah, kanan), mulai dalam keadaan tersembunyi, lama pemberitahuan, batas baterai lemah, jumlah salinan yang diingat, lama timer kedua, dan catatan fokus 7 hari. Di bagian paling bawah halaman Fitur, tulis nama aplikasi (misalnya obs64 atau POWERPNT) supaya Byte bersembunyi saat aplikasi itu dipakai.
 - **Efek yang lebih hidup (baru di 2.2):** pulau melebar dulu lalu memanjang seperti cairan, isinya masuk baris demi baris, angka jam, timer, dan persen baterai bergulir saat berubah, ikon pemberitahuan memantul kecil saat muncul, pulau sedikit mengecil saat ditekan lalu membal kembali, dan kilau tepi saat mengisi daya lebih bercahaya. Kalau animasi Windows dimatikan atau Penghemat baterai menyala (dan "Ikuti pengaturan animasi Windows" aktif), efek ini ikut tenang.
 - **Pusat Kontrol (baru di 2.1):** tekan **Ctrl+Alt+C** dari mana saja, klik **Kontrol** di pulau yang terbuka, atau pilih dari menu klik kanan. Isinya tombol cepat (Senyap, Mode gelap, Bisukan mic, Fokus, Stopwatch, Catatan, Tangkapan, Kunci layar), penggeser volume dan kecerahan, dan aplikasi favorit. Senyap menyalakan Jangan Ganggu selama 1 jam. Penggeser kecerahan hanya muncul di laptop atau layar yang kecerahannya bisa diatur Windows. Pusat Kontrol menutup sendiri saat kursor pergi.
-- **Aplikasi favorit (baru di 2.1):** buka Pusat Kontrol, lalu seret aplikasi, pintasan, file, atau folder ke dalamnya. Paling banyak 6. Klik untuk membuka, klik kanan untuk melepas.
+- **Aplikasi favorit (baru di 2.1):** buka Pusat Kontrol, lalu seret aplikasi, pintasan, file, atau folder ke dalamnya. Paling banyak 8 (sejak 3.0). Klik untuk membuka, klik kanan untuk melepas.
 - **Unduhan yang sedang berjalan (baru di 2.1):** selama file masih diunduh di Chrome, Edge, atau Firefox ke folder Unduhan, kecepatan unduhnya tampil di pulau kecil, dan kecepatan, ukuran, serta nama filenya tampil saat pulau terbuka. Byte hanya membaca nama dan ukuran file, tidak pernah isinya. Bisa dimatikan di Pengaturan, Fitur, "Unduhan yang sedang berjalan".
 - **Cuaca per jam (baru di 2.1):** saat cuaca sudah diatur, lima jam ke depan tampil saat pulau terbuka. Bisa dimatikan di Pengaturan, Fitur, "Cuaca per jam".
 - **Senyap saat kamera menyala (baru di 2.1):** nyalakan di Pengaturan, Umum, Jangan Ganggu, "Saat kamera menyala". Pemberitahuan kecil ditahan selama rapat video, lalu kembali seperti biasa.
@@ -77,6 +85,9 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Tombol pintas Ctrl+Alt+F (baru di 1.8):** memulai atau menghentikan mode fokus.
 - **Tombol pintas Ctrl+Alt+N (baru di 2.0):** membuka catatan cepat.
 - **Tombol pintas Ctrl+Alt+C (baru di 2.1):** membuka Pusat Kontrol.
+- **Tombol pintas Ctrl+Alt+Spasi (baru di 3.0):** membuka pulau tanpa mouse.
+- **Tombol pintas Ctrl+Alt+P (baru di 3.0):** mengambil warna di bawah kursor.
+- **Tombol pintas Ctrl+Alt+H (baru di 3.0):** membuka riwayat pemberitahuan.
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
 

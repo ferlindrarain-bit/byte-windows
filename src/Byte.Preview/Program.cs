@@ -163,9 +163,9 @@ Render("45-cuaca-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, 
 Render("46-cuaca-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); });
 Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewSwipe(-34); });
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
-Render("49-perbarui", (v, s) => { v.ShowUpdate("2.3.0", true, () => { }); });
+Render("49-perbarui", (v, s) => { v.ShowUpdate("3.1.0", true, () => { }); });
 Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.3.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("2.2.0", () => { }); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("3.0.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });
@@ -238,6 +238,25 @@ Render("83-cuaca-per-jam", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, 
 var dlAct = new DownloadActivity(1, 734_003_200, 8_650_000, "Ubuntu-24.04-desktop-amd64.iso");
 Render("84-unduhan-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxHours); v.PreviewDownload(dlAct); v.ForceExpanded(true); }, h: 340);
 Render("85-unduhan-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewDownload(dlAct); });
+// Byte 3.0
+Render("86-riwayat", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewHistory(); }, h: 380);
+Settings.Current.WeatherPlace = "Jakarta, Indonesia"; Settings.Current.WeatherLat = -6.2; Settings.Current.WeatherLon = 106.85;
+Settings.Current.PrayerTimes = true; Settings.Current.WeatherDetails = true; Settings.Current.SunTimes = true;
+var wx3 = WeatherService.Demo();
+Render("87-terbuka-sholat-cuaca", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wx3); v.ForceExpanded(true); }, h: 420);
+Render("88-sholat-segera", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewPrayerSoon(DateTime.Today.AddHours(18).AddMinutes(9), "maghrib"); });
+Render("89-uv", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.SetWeather(wx3); v.PreviewUv(9); });
+Render("90-sapaan-pagi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.SetWeather(wx3); v.PreviewGreeting(); });
+Render("91-peregangan", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewStretch(); });
+Render("92-warna", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.ShowPickedColor(Color.FromRgb(124, 92, 246)); });
+Render("93-catatan-hitung", (v, s) => { v.PreviewNotesDone("=1250*12+3500", 0, L.T("Beli kopi dan susu", "Buy coffee and milk"), L.T("Kirim revisi desain ke Dina sebelum Jumat", "Send the design changes to Dina before Friday"), L.T("Ide: tema pulau warna senja", "Idea: a sunset island theme")); }, h: 340);
+Render("94-mengisi-perkiraan", (v, s) => { v.SetWeather(wx3); v.PreviewCharging(64, 0.9); v.ForceExpanded(true); }, h: 420);
+var pins8 = new[] { "Spotify.exe", "Chrome.exe", "Figma.exe", "Code.exe", "Discord.exe", "Word.exe", "Notion.exe" };
+foreach (var f in pins8) System.IO.File.WriteAllText(System.IO.Path.Combine(pinDir, f), "");
+Settings.Current.Pins = pins8.Select(f => System.IO.Path.Combine(pinDir, f)).Append(System.IO.Path.Combine(pinDir, L.T("Proyek", "Projects"))).ToList();
+Render("95-pusat-kontrol-30", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewControl(); }, h: 520);
+Settings.Current.Pins = new System.Collections.Generic.List<string>();
+Settings.Current.PrayerTimes = false;
 Settings.Current.CountdownName = null; Settings.Current.CountdownDate = null;
 Settings.Current.WeatherPlace = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
@@ -246,7 +265,7 @@ Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech 
 foreach (var page in new[] { "home", "general", "look", "features", "about" })
 {
     Settings.Current.LyricsEnabled = true;
-    var sw = new SettingsWindow(page) { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") == "1" ? 1500 : 560 };
+    var sw = new SettingsWindow(page) { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") switch { "1" => 1500, "2" => 4400, _ => 560 } };
     sw.Show();
     for (int i = 0; i < 3; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
     sw.UpdateLayout();
@@ -258,7 +277,7 @@ foreach (var page in new[] { "home", "general", "look", "features", "about" })
     Console.WriteLine("ok pengaturan-" + page);
 }
 {
-    var sw = new SettingsWindow("general") { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") == "1" ? 1500 : 560 };
+    var sw = new SettingsWindow("general") { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") switch { "1" => 1500, "2" => 4400, _ => 560 } };
     sw.Show();
     sw.Search(L.T("baterai", "battery"));
     for (int i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }

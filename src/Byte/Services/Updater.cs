@@ -25,6 +25,8 @@ public static class Updater
     public enum Outcome { Restarting, NoFile, Failed }
 
     /// <summary>Unduh dan pasang. progress: 0..1 selama mengunduh. Mengembalikan Restarting kalau Byte baru sudah dijalankan.</summary>
+    private static long _lastTotal;
+
     public static async Task<Outcome> InstallAsync(string zipUrl, string version, Action<double> progress)
     {
         if (!Supported || string.IsNullOrEmpty(zipUrl) || !zipUrl.StartsWith(UpdateChecker.DownloadPrefix, StringComparison.Ordinal))
@@ -44,6 +46,7 @@ public static class Updater
                 using var resp = await http.GetAsync(zipUrl, HttpCompletionOption.ResponseHeadersRead);
                 if (!resp.IsSuccessStatusCode) return Outcome.Failed;
                 long total = resp.Content.Headers.ContentLength ?? 0;
+                _lastTotal = total;
                 if (total > MaxZip) return Outcome.Failed;
                 await using var src = await resp.Content.ReadAsStreamAsync();
                 await using var dst = File.Create(zipPath);
@@ -63,6 +66,20 @@ public static class Updater
                     }
                 }
             }
+
+            // Unduhan yang terputus di tengah jalan tidak dipakai.
+            long got = new FileInfo(zipPath).Length;
+            if (_lastTotal > 0 && got != _lastTotal) { TryDelete(zipPath); return Outcome.Failed; }
+            if (got < 1_000_000) { TryDelete(zipPath); return Outcome.Failed; }
+
+            // Rilis yang hanya berisi Byte.exe (tanpa zip) juga bisa dipakai.
+            bool plainExe = zipUrl.EndsWith("/" + UpdateChecker.ExeName, StringComparison.OrdinalIgnoreCase);
+            if (plainExe)
+            {
+                File.Copy(zipPath, newExe, overwrite: true);
+                TryDelete(zipPath);
+            }
+            else
 
             // Ambil Byte.exe dari zip, letakkan di samping Byte.exe yang lama (supaya bisa ditukar di disk yang sama).
             using (var zip = ZipFile.OpenRead(zipPath))

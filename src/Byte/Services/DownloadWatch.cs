@@ -92,5 +92,12 @@ public sealed class DownloadWatch : IDisposable
         catch { }
     }
 
-    public void Dispose() => _timer.Dispose();
+    /// <summary>Berhenti memeriksa sementara (misalnya saat pulau tersembunyi), lalu lanjut lagi.</summary>
+    public void SetPaused(bool paused)
+    {
+        try { _timer.Change(paused ? Timeout.Infinite : 1000, paused ? Timeout.Infinite : 1000); } catch { }
+        if (paused && _active) { _active = false; _lastBytes = -1; Changed?.Invoke(null); }
+    }
+
+        public void Dispose() => _timer.Dispose();
 }

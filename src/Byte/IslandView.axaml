@@ -302,12 +302,22 @@
         <!-- ============ Terbuka: jam dan baterai ============ -->
         <Grid x:Name="InfoLayer" VerticalAlignment="Top" Width="360" Height="156" RowDefinitions="Auto,Auto,Auto,46,Auto">
           <Grid x:Name="InfoHeader" Height="110" ColumnDefinitions="*,Auto">
-            <StackPanel Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
+            <StackPanel Grid.ColumnSpan="2" Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
               <local:RollingText x:Name="InfoTime" Foreground="White" FontSize="38" FontWeight="SemiBold" LetterSpacing="-0.5" />
               <TextBlock x:Name="InfoDate" Classes="dim" FontSize="13" />
               <StackPanel x:Name="InfoWx" Orientation="Horizontal" Spacing="6" Margin="0,5,0,0" IsVisible="False">
                 <local:WeatherIcon x:Name="InfoWxIcon" Size="16" VerticalAlignment="Center" />
                 <TextBlock x:Name="InfoWxText" FontSize="12.5" VerticalAlignment="Center" Foreground="#D9FFFFFF"
+                           MaxWidth="190" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock x:Name="InfoWxMore" Classes="dim" FontSize="11.5" Margin="22,2,0,0" IsVisible="False" LineHeight="16"
+                         MaxWidth="200" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
+              <StackPanel x:Name="InfoPrayer" Orientation="Horizontal" Spacing="6" Margin="0,4,0,0" IsVisible="False">
+                <Viewbox Width="15" Height="15" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                  <Path Fill="#A7F3D0" Data="M14.5,3 A9,9 0 1 0 21,15.2 A7,7 0 0 1 14.5,3 Z" />
+                  <Path Fill="#A7F3D0" Data="M18.5,4.5 L19.2,6.3 L21,7 L19.2,7.7 L18.5,9.5 L17.8,7.7 L16,7 L17.8,6.3 Z" />
+                </Canvas></Viewbox>
+                <TextBlock x:Name="PrayerText" FontSize="12.5" VerticalAlignment="Center" Foreground="#D9FFFFFF"
                            MaxWidth="190" TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <StackPanel x:Name="InfoDl" Orientation="Horizontal" Spacing="6" Margin="0,4,0,0" IsVisible="False">
@@ -445,6 +455,19 @@
           <StackPanel x:Name="ClipRows" Grid.Row="1" Margin="12,0,12,10" Spacing="2" />
         </Grid>
 
+        <!-- ============ Riwayat pemberitahuan (Ctrl+Alt+H) ============ -->
+        <Grid x:Name="HistLayer" VerticalAlignment="Top" Width="360" Height="120" RowDefinitions="44,*">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,0,14,0">
+            <Viewbox Width="15" Height="15" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+              <Path Stroke="#A78BFA" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"
+                    Data="M6,17 V11 A6,6 0 0 1 18,11 V17 L19.5,19 H4.5 Z M10,21 H14" />
+            </Canvas></Viewbox>
+            <TextBlock x:Name="HistTitle" Grid.Column="1" Margin="9,0,0,0" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Pemberitahuan" />
+            <Button x:Name="HistClear" Grid.Column="2" Classes="chip" Content="Bersihkan" VerticalAlignment="Center" />
+          </Grid>
+          <StackPanel x:Name="HistRows" Grid.Row="1" Margin="12,0,12,10" Spacing="2" />
+        </Grid>
+
         <!-- ============ Pusat Kontrol (Ctrl+Alt+C) ============ -->
         <Grid x:Name="ControlLayer" VerticalAlignment="Top" Width="372" Height="300" RowDefinitions="44,Auto,Auto,Auto">
           <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,0,16,0">
@@ -454,7 +477,7 @@
             <TextBlock x:Name="CcTitle" Grid.Column="1" Margin="9,0,0,0" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Pusat Kontrol" />
             <TextBlock x:Name="CcHint" Grid.Column="2" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" Text="Ctrl+Alt+C" />
           </Grid>
-          <UniformGrid x:Name="CcTiles" Grid.Row="1" Rows="2" Columns="4" Margin="14,0,14,4" />
+          <UniformGrid x:Name="CcTiles" Grid.Row="1" Rows="3" Columns="4" Margin="14,0,14,4" />
           <StackPanel x:Name="CcSliders" Grid.Row="2" Margin="18,6,18,4" Spacing="8" />
           <StackPanel x:Name="CcPins" Grid.Row="3" Margin="16,6,16,12" />
         </Grid>

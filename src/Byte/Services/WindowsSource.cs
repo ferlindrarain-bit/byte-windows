@@ -87,6 +87,20 @@ public sealed class WindowsSource : ISystemSource
         }
     }
 
+    public string? NetworkName
+    {
+        get
+        {
+            try
+            {
+                var p = Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile();
+                var n = p?.ProfileName;
+                return string.IsNullOrWhiteSpace(n) ? null : n.Trim();
+            }
+            catch { return null; }
+        }
+    }
+
     /// <summary>Handle jendela Byte sendiri, supaya tidak dianggap aplikasi layar penuh.</summary>
     public IntPtr OwnWindow { get; set; }
 

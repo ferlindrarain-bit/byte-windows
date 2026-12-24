@@ -587,8 +587,11 @@ public sealed class RollingText : Control
     }
 
     private Avalonia.Media.TextFormatting.TextLayout Layout(string s) =>
-        new(s, new Typeface(FontFamily, FontStyle.Normal, FontWeight), FontSize, Foreground ?? Brushes.White,
+        new(s, new Typeface(FontFamily, FontStyle.Normal, FontWeight), Tnum, FontSize, Foreground ?? Brushes.White,
             letterSpacing: LetterSpacing);
+
+    // Angka selebar sama, supaya jam dan persen tidak bergeser saat angkanya berganti.
+    private static readonly FontFeatureCollection Tnum = new() { FontFeature.Parse("tnum") };
 
     protected override Size MeasureOverride(Size availableSize)
     {
