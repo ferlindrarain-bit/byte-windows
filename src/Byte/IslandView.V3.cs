@@ -14,18 +14,18 @@ namespace ByteIsland;
 public partial class IslandView
 {
     // ================= Riwayat pemberitahuan (Ctrl+Alt+H) =================
-    private sealed record NoticeLog(string Title, string Sub, Color Tint, string? Fill, string? Stroke, DateTime At);
+    private sealed record NoticeLog(string Title, string Sub, Color Tint, string? Fill, string? Stroke, DateTime At, Action? Act = null);
     private readonly List<NoticeLog> _hist = new();
     private bool _histOpen, _histHadPointer;
     private DateTime _histOpenedAt, _histLeftAt = DateTime.MaxValue;
     private double _histH = 120;
-    private const int HistMax = 10;
+    private static int HistMax => Settings.Current.HistCount;
     public bool HistoryOpen => _histOpen;
 
-    private void LogNotice(string title, string sub, Color tint, string? fill, string? stroke)
+    private void LogNotice(string title, string sub, Color tint, string? fill, string? stroke, Action? act = null)
     {
         if (App.PreviewMode && !_histPreview) return;
-        _hist.Insert(0, new NoticeLog(title, sub, tint, fill, stroke, DateTime.Now));
+        _hist.Insert(0, new NoticeLog(title, sub, tint, fill, stroke, DateTime.Now, act));
         if (_hist.Count > HistMax) _hist.RemoveRange(HistMax, _hist.Count - HistMax);
         if (_histOpen) { RebuildHistRows(); Apply(); }
     }
@@ -119,10 +119,24 @@ public partial class IslandView
             Grid.SetColumn(ago, 2);
             g.Children.Add(ago);
             Avalonia.Automation.AutomationProperties.SetName(g, n.Title + ", " + n.Sub);
+            // Pemberitahuan yang punya tindakan (misalnya membuka file unduhan) bisa diklik lagi dari sini.
+            if (n.Act is { } act)
+            {
+                g.Cursor = new Cursor(StandardCursorType.Hand);
+                g.Background = Brushes.Transparent;
+                ToolTip.SetTip(g, L.T("Klik untuk membuka lagi", "Click to open again"));
+                g.PointerReleased += (_, e) =>
+                {
+                    if (e.InitialPressMouseButton != MouseButton.Left) return;
+                    CloseHistory();
+                    try { act(); } catch { }
+                };
+            }
             HistRows.Children.Add(g);
             h += 40;
         }
-        _histH = h;
+        // Paling tinggi 10 baris; sisanya bisa digulir.
+        _histH = Math.Min(h, 44 + 10 + 10 * 40);
     }
 
     public void PreviewHistory()
@@ -165,7 +179,11 @@ public partial class IslandView
             : L.T($"{(int)left.TotalHours} jam {left.Minutes} mnt lagi", $"in {(int)left.TotalHours} h {left.Minutes} min");
         PrayerText.Text = $"{PrayerTimes.Name(next.Key)} {ClockOf(next.At)} · {when}";
         var all = PrayerTimes.For(now, s.WeatherLat, s.WeatherLon);
-        ToolTip.SetTip(InfoPrayer, string.Join("\n", all.Select(p => $"{PrayerTimes.Name(p.Key)}  {ClockOf(p.At)}")) + "\n" +
+        // Imsak 10 menit sebelum Subuh, seperti jadwal Kemenag.
+        string imsak = all.FirstOrDefault(p => p.Key == "fajr") is { } fj ? L.T("Imsak  ", "Imsak  ") + ClockOf(fj.At.AddMinutes(-10)) + "\n" : "";
+        if (IsRamadan(now) && next.Key == "fajr" && next.At.AddMinutes(-10) > now)
+            PrayerText.Text = $"Imsak {ClockOf(next.At.AddMinutes(-10))} · {PrayerTimes.Name(next.Key)} {ClockOf(next.At)}";
+        ToolTip.SetTip(InfoPrayer, imsak + string.Join("\n", all.Select(p => $"{PrayerTimes.Name(p.Key)}  {ClockOf(p.At)}")) + "\n" +
                                    L.T("Dihitung dengan cara Kemenag untuk ", "Calculated with the Kemenag method for ") + s.WeatherPlace);
     }
 
@@ -208,7 +226,7 @@ public partial class IslandView
         ShowNotice(L.T($"{PrayerTimes.Name(key)} 10 menit lagi", $"{PrayerTimes.Name(key)} in 10 minutes"), L.T($"Pukul {ClockOf(at)}", $"At {ClockOf(at)}"),
                    PrayerGreen, MosqueFill, null, null, null, null, secs);
 
-    private static string ClockOf(DateTime t) => Settings.Current.ClockFormat == "12"
+    private static string ClockOf(DateTime t) => Settings.Current.Use12h
         ? t.ToString("h:mm tt", CultureInfo.InvariantCulture)
         : t.ToString(L.En ? "HH:mm" : "HH.mm", CultureInfo.InvariantCulture);
 
@@ -367,6 +385,7 @@ public partial class IslandView
 
     // ================= Kalkulator di kotak catatan =================
     private string? _calcResult;
+    private double _calcValue;
 
     private DateTime _calcCopiedAt = DateTime.MinValue;
 
@@ -379,7 +398,8 @@ public partial class IslandView
         if (t.StartsWith('=') && t.Length > 1 && Calc.TryEval(t[1..], out var v))
         {
             _calcResult = Calc.Format(v);
-            NoteHint.Text = "= " + _calcResult + L.T("  · Enter untuk salin", "  · Enter to copy");
+            _calcValue = v;
+            NoteHint.Text = "= " + Calc.Pretty(v) + (Calc.LastUnit is { } u ? " " + u : "") + L.T("  · Enter untuk salin", "  · Enter to copy");
         }
         else NoteHint.Text = L.T("Enter untuk simpan", "Enter to save");
     }
@@ -389,6 +409,7 @@ public partial class IslandView
     {
         if (_calcResult == null) return false;
         var r = _calcResult;
+        Calc.Ans = _calcValue;
         _ = CopyText(r);
         NoteInput.Text = "";
         NoteHint.Text = L.T($"{r} tersalin", $"{r} copied");
@@ -507,6 +528,9 @@ public partial class IslandView
         var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
         string upText = up.TotalHours >= 1 ? L.T($"Menyala {(int)up.TotalHours} jam {up.Minutes} mnt", $"On for {(int)up.TotalHours} h {up.Minutes} min")
                                            : L.T($"Menyala {up.Minutes} mnt", $"On for {up.Minutes} min");
+        // Kalau waktu layar dicatat, tampilkan waktu layar hari ini.
+        if (ScreenSecondsToday >= 60)
+            upText = L.T("Layar hari ini ", "Screen today ") + Dur(ScreenSecondsToday);
         CcHint.Text = _battery.HasBattery ? $"{_battery.Percent}% · {upText}" : upText;
         ToolTip.SetTip(CcHint, L.T("Buka dan tutup dengan Ctrl+Alt+C", "Open and close with Ctrl+Alt+C"));
     }
@@ -600,6 +624,9 @@ public partial class IslandView
         "green" => Color.FromRgb(110, 231, 168),
         "orange" => Color.FromRgb(251, 146, 60),
         "pink" => Color.FromRgb(244, 114, 182),
+        "red" => Color.FromRgb(248, 113, 113),
+        "yellow" => Color.FromRgb(250, 204, 21),
+        "teal" => Color.FromRgb(45, 212, 191),
         _ => null,
     };
 
@@ -619,21 +646,93 @@ public partial class IslandView
 /// <summary>Kalkulator kecil untuk kotak catatan: + - × ÷ ^ %, kurung, dan koma atau titik desimal.</summary>
 public static class Calc
 {
+    /// <summary>Hasil hitungan terakhir, dipakai lagi lewat kata "ans" atau "hasil".</summary>
+    public static double Ans;
+
+    /// <summary>Satuan yang bisa diubah dengan "ke" atau "to", misalnya "5 km ke mil".</summary>
+    private static readonly (string[] Names, string Group, double Factor)[] Units =
+    {
+        (new[] { "km" }, "len", 1000), (new[] { "m", "meter" }, "len", 1), (new[] { "cm" }, "len", 0.01), (new[] { "mm" }, "len", 0.001),
+        (new[] { "mil", "mi", "mile", "miles" }, "len", 1609.344), (new[] { "ft", "kaki", "feet" }, "len", 0.3048), (new[] { "inch", "in", "inci" }, "len", 0.0254),
+        (new[] { "kg" }, "mass", 1), (new[] { "g", "gram" }, "mass", 0.001), (new[] { "ons" }, "mass", 0.1), (new[] { "lb", "lbs", "pon" }, "mass", 0.45359237),
+        (new[] { "l", "liter" }, "vol", 1), (new[] { "ml" }, "vol", 0.001), (new[] { "gal", "galon" }, "vol", 3.785411784),
+        (new[] { "jam", "h", "hour", "hours" }, "time", 3600), (new[] { "menit", "min" }, "time", 60), (new[] { "detik", "s", "sec" }, "time", 1), (new[] { "hari", "day", "days" }, "time", 86400),
+        (new[] { "gb" }, "data", 1024), (new[] { "mb" }, "data", 1), (new[] { "tb" }, "data", 1024 * 1024), (new[] { "kb" }, "data", 1.0 / 1024),
+    };
+
+    /// <summary>Satuan hasil ubahan terakhir, untuk ditampilkan di samping angka.</summary>
+    public static string? LastUnit;
+
     public static bool TryEval(string expr, out double value)
     {
         value = 0;
+        LastUnit = null;
         try
         {
-            var s = expr.Replace(" ", "").Replace('×', '*').Replace('x', '*').Replace('X', '*').Replace('÷', '/').Replace(':', '/');
-            // Koma sebagai desimal (kebiasaan Indonesia), kecuali dipakai sebagai pemisah ribuan "1.000".
+            var raw = expr.Trim().ToLowerInvariant();
+            // "20% dari 150000" atau "20% of 150000" menjadi (20/100)*150000, juga di tengah hitungan.
+            raw = System.Text.RegularExpressions.Regex.Replace(raw, @"(\d[\d.,]*)\s*%\s*(dari|of)\s*", "($1/100)*");
+            // Ubah satuan: "5 km ke mil", "100 f to c".
+            var conv = System.Text.RegularExpressions.Regex.Match(raw, @"^(.+?)\s*([a-z]+)\s+(ke|to|in)\s+([a-z]+)$");
+            if (conv.Success && TryEval(conv.Groups[1].Value, out var n) && Convert(n, conv.Groups[2].Value, conv.Groups[4].Value, out var outv))
+            {
+                value = outv;
+                LastUnit = conv.Groups[4].Value switch { "c" or "celsius" => "°C", "f" or "fahrenheit" => "°F", "k" or "kelvin" => "K", var u => u };
+                return Done(ref value);
+            }
+            var s = raw.Replace(" ", "").Replace("ans", "(" + Ans.ToString("R", CultureInfo.InvariantCulture) + ")")
+                       .Replace("hasil", "(" + Ans.ToString("R", CultureInfo.InvariantCulture) + ")")
+                       .Replace("akar", "√").Replace("sqrt", "√").Replace("pi", "(3.141592653589793)")
+                       .Replace('×', '*').Replace('x', '*').Replace('÷', '/').Replace(':', '/');
+            // Titik sebagai pemisah ribuan ("1.250.000"), koma sebagai desimal (kebiasaan Indonesia).
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![\d.])[1-9]\d{0,2}(\.\d{3})+(?![\d.])", m => m.Value.Replace(".", ""));
             s = s.Replace(',', '.');
-            if (s.Length == 0 || s.Length > 120) return false;
+            if (s.Length == 0 || s.Length > 160) return false;
             int i = 0;
             value = Expr(s, ref i);
-            if (i != s.Length || double.IsNaN(value) || double.IsInfinity(value)) return false;
-            return true;
+            if (i != s.Length) return false;
+            return Done(ref value);
         }
         catch { return false; }
+    }
+
+    private static bool Done(ref double v)
+    {
+        if (double.IsNaN(v) || double.IsInfinity(v)) return false;
+        return true;
+    }
+
+    private static bool Convert(double n, string from, string to, out double result)
+    {
+        result = 0;
+        // Suhu tidak sebanding, jadi dihitung sendiri.
+        static string T(string u) => u switch { "c" or "celsius" => "c", "f" or "fahrenheit" => "f", "k" or "kelvin" => "k", _ => "" };
+        string tf = T(from), tt = T(to);
+        if (tf != "" && tt != "")
+        {
+            double c = tf == "c" ? n : tf == "f" ? (n - 32) * 5 / 9 : n - 273.15;
+            result = tt == "c" ? c : tt == "f" ? c * 9 / 5 + 32 : c + 273.15;
+            return true;
+        }
+        (string[] Names, string Group, double Factor)? a = null, b = null;
+        foreach (var u in Units) { if (Array.IndexOf(u.Names, from) >= 0) a = u; if (Array.IndexOf(u.Names, to) >= 0) b = u; }
+        if (a == null || b == null || a.Value.Group != b.Value.Group) return false;
+        result = n * a.Value.Factor / b.Value.Factor;
+        return true;
+    }
+
+    /// <summary>Angka untuk dibaca: dengan pemisah ribuan, misalnya 1.250.000.</summary>
+    public static string Pretty(double v)
+    {
+        // Hasil ubah satuan cukup dua angka di belakang koma.
+        if (LastUnit != null && Math.Abs(v - Math.Round(v)) > 1e-9 && Math.Abs(v) < 1e12)
+            return Math.Round(v, 2).ToString(Math.Abs(v) >= 10000 ? "#,0.##" : "0.##", L.Culture);
+        if (Math.Abs(v) >= 10000 && Math.Abs(v) < 1e15)
+        {
+            bool whole = Math.Abs(v - Math.Round(v)) < 1e-9;
+            return v.ToString(whole ? "#,0" : "#,0.##", L.Culture);
+        }
+        return Format(v);
     }
 
     public static string Format(double v)
@@ -694,7 +793,12 @@ public static class Calc
         }
         int start = i;
         while (i < s.Length && (char.IsDigit(s[i]) || s[i] == '.')) i++;
-        if (start == i) throw new FormatException();
+        if (start == i)
+        {
+            // Akar: "√9" atau "√(2+7)".
+            if (i < s.Length && s[i] == '√') { i++; return Math.Sqrt(Unary(s, ref i)); }
+            throw new FormatException();
+        }
         return double.Parse(s[start..i], CultureInfo.InvariantCulture);
     }
 }

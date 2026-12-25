@@ -56,6 +56,12 @@ public sealed class DemoSource : ISystemSource
     }
     public double IdleSeconds => 0;
     public string? NetworkName => "WiFi Rumah";
+    public event Action<string>? OutputDeviceChanged;
+    public event Action<string>? NetworkNameChanged;
+    public bool SpeakerMuted { get; private set; }
+    public void ToggleSpeakerMute() { SpeakerMuted = !SpeakerMuted; VolumeChanged?.Invoke(Volume, SpeakerMuted); }
+    public void RaiseOutput(string name) => OutputDeviceChanged?.Invoke(name);
+    public void RaiseNetworkName(string name) => NetworkNameChanged?.Invoke(name);
 
     public void Start()
     {

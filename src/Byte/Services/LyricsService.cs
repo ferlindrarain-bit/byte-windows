@@ -84,11 +84,74 @@ public static class LyricsService
     {
         var (t, a) = Clean(title, artist);
         var key = (t + "|" + a).ToLowerInvariant();
-        var task = Cache.GetOrAdd(key, _ => FetchAsync(t, a, album, duration));
+        var task = Cache.GetOrAdd(key, _ => FromDiskOrFetchAsync(key, t, a, album, duration));
         // Kalau gagal karena jaringan, jangan disimpan permanen.
         task.ContinueWith(x => { if (x.IsFaulted || x.Result == null) Cache.TryRemove(key, out _); },
             TaskScheduler.Default);
         return task;
+    }
+
+    // ---------------- Lirik tersimpan di komputer ----------------
+    // Lirik lagu yang pernah diputar disimpan di folder Byte, jadi tetap muncul tanpa internet.
+    // Lagu tanpa lirik diingat 7 hari supaya tidak dicari berulang-ulang.
+    private static string DiskFolder => System.IO.Path.Combine(ByteIsland.Settings.Folder, "lyrics");
+
+    private sealed class Stored
+    {
+        public List<double> T { get; set; } = new();
+        public List<string> L { get; set; } = new();
+        public string P { get; set; } = "";
+        public bool I { get; set; }
+        public bool None { get; set; }
+        public DateTime Saved { get; set; }
+    }
+
+    private static string DiskPath(string key)
+    {
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(key)))[..20];
+        return System.IO.Path.Combine(DiskFolder, hash + ".json");
+    }
+
+    private static async Task<Lyrics?> FromDiskOrFetchAsync(string key, string t, string a, string album, TimeSpan duration)
+    {
+        var path = DiskPath(key);
+        try
+        {
+            if (System.IO.File.Exists(path))
+            {
+                var st = JsonSerializer.Deserialize<Stored>(await System.IO.File.ReadAllTextAsync(path));
+                if (st != null && !(st.None && (DateTime.Now - st.Saved).TotalDays > 7))
+                {
+                    if (st.None) return Empty;
+                    var lines = new List<LyricLine>();
+                    for (int i = 0; i < Math.Min(st.T.Count, st.L.Count); i++) lines.Add(new LyricLine { Time = TimeSpan.FromSeconds(st.T[i]), Text = st.L[i] });
+                    return new Lyrics { Synced = lines, Plain = st.P, Instrumental = st.I };
+                }
+            }
+        }
+        catch { }
+        var got = await FetchAsync(t, a, album, duration);
+        if (got != null) _ = Task.Run(() => SaveToDisk(path, got));
+        return got;
+    }
+
+    private static void SaveToDisk(string path, Lyrics l)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(DiskFolder);
+            var st = new Stored
+            {
+                T = l.Synced.Select(x => x.Time.TotalSeconds).ToList(), L = l.Synced.Select(x => x.Text).ToList(),
+                P = l.Plain, I = l.Instrumental, None = l.IsEmpty, Saved = DateTime.Now,
+            };
+            System.IO.File.WriteAllText(path, JsonSerializer.Serialize(st));
+            // Paling banyak 800 lagu; yang paling lama dibuang.
+            var files = new System.IO.DirectoryInfo(DiskFolder).GetFiles("*.json");
+            if (files.Length > 800)
+                foreach (var f in files.OrderBy(f => f.LastWriteTimeUtc).Take(files.Length - 800)) f.Delete();
+        }
+        catch { }
     }
 
     /// <summary>Bersihkan judul seperti "Artis - Judul (Official Video)" dari YouTube.</summary>

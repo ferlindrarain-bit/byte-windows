@@ -215,7 +215,7 @@ public partial class IslandView : UserControl
         NoteInput.KeyDown += OnNoteKey;
         NoteInput.TextChanged += (_, _) => OnNoteTextChanged();
         HistClear.Click += (_, _) => { _hist.Clear(); RebuildHistRows(); Apply(); };
-        MediaRemaining.PointerPressed += (_, e) => { e.Handled = true; _showTotal = !_showTotal; UpdateTimeline(); };
+        MediaRemaining.PointerPressed += (_, e) => { e.Handled = true; _showTotal = !_showTotal; Settings.Current.ShowTotalTime = _showTotal; Settings.Save(); UpdateTimeline(); };
         MediaRemaining.Cursor = new Cursor(StandardCursorType.Hand);
         MediaBar.PointerWheelChanged += OnTimelineWheel;
         CcBtn.Click += (_, _) => ToggleControl();
@@ -272,6 +272,13 @@ public partial class IslandView : UserControl
             }
             var props = e.GetCurrentPoint(PillHost).Properties;
             // Klik tengah: putar atau jeda lagu.
+            if (props.IsMiddleButtonPressed && _media == null && Settings.Current.NotesEnabled)
+            {
+                // Klik tengah tanpa lagu: buka catatan cepat.
+                e.Handled = true;
+                MenuAction?.Invoke("notes");
+                return;
+            }
             if (props.IsMiddleButtonPressed && _media != null && _src != null)
             {
                 e.Handled = true;
@@ -591,11 +598,13 @@ public partial class IslandView : UserControl
             if (_dlWatch != null) _dlWatch.Changed += a => Dispatcher.UIThread.Post(() => OnDownloadActivity(a));
         }
         src.BatterySaverChanged += ShowSaver;
+        src.BatterySaverChanged += on => SaverOn = on;
         _micMuted = src.MicMuted;
         UpdateMicView();
         _battery = src.Battery;
         UpdateBatteryGlyphs();
         ApplyAccent();
+        AttachV4(src);
         if (src.CurrentMedia != null) OnMedia(src.CurrentMedia);
         Apply();
     }
@@ -652,8 +661,17 @@ public partial class IslandView : UserControl
         DndMoon.IsVisible = Quiet;
         bool badge = _shelf.Count > 0;
         ShelfBadge.IsVisible = badge;
-        bool wx = !hasMedia && _weather != null && Settings.Current.WeatherReady;
+        string left = Settings.Current.CompactLeft;
+        bool wx = !hasMedia && _weather != null && Settings.Current.WeatherReady && left is "auto" or "weather";
         WxCompact.IsVisible = wx;
+        bool leftDate = !hasMedia && !lyricLine && left == "date";
+        CompactLeftDate.IsVisible = leftDate;
+        if (leftDate) CompactLeftDate.Text = DateTime.Now.ToString(L.En ? "ddd d" : "ddd d", L.Culture);
+        bool caps = _capsOn && Settings.Current.CapsBadge;
+        CapsChip.IsVisible = caps;
+        bool pct = !hasMedia && batt && Settings.Current.CompactPercent;
+        CompactPct.IsVisible = pct;
+        if (pct) CompactPct.Text = $"{_battery.Percent}%";
         int extraChars = lyricLine || ClockBusy ? 0 : Math.Max(0, (CompactClock.Text ?? "").Length - 5);
         bool micBars = pi && _privacy.Mic && !_micMuted && Settings.Current.MicMeter;
         MicBars.IsVisible = micBars;
@@ -661,6 +679,9 @@ public partial class IslandView : UserControl
         double w = (lyricLine ? CompactLyricsW : hasMedia ? 236 : batt ? 148 : 112) + dots * 13 + extraChars * 7.4 + (wx ? (batt ? 70 : 60) : 0)
                    + (badge ? 26 + 6.5 * ShelfBadgeText.Text!.Length : 0);
         if (micBars) w += 7;
+        if (leftDate) w += 20 + 7.2 * CompactLeftDate.Text!.Length;
+        if (caps) w += 22;
+        if (pct) w += 8 + 7 * CompactPct.Text!.Length;
         bool dl = _dl != null && Settings.Current.DownloadProgress;
         DlChip.IsVisible = dl;
         if (dl) { DlChipText.Text = DlShort(_dl!); w += 20 + 6.2 * DlChipText.Text.Length; }
@@ -672,7 +693,7 @@ public partial class IslandView : UserControl
         CompactLyric.IsVisible = lyricLine;
         CompactClock.IsVisible = !lyricLine;
         CompactBattery.IsVisible = !hasMedia && batt;
-        bool clockLeft = !hasMedia && batt && !wx;
+        bool clockLeft = !hasMedia && batt && !wx && !leftDate;
         CompactClock.HorizontalAlignment = clockLeft ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Center;
         CompactClock.Margin = clockLeft ? new Thickness(18, 0, 0, 0) : new Thickness(0);
         Show(CompactLayer, w, CompactH, CompactR);
@@ -931,6 +952,7 @@ public partial class IslandView : UserControl
 
     public void ShowCaps(bool on)
     {
+        if (on != _capsOn) { _capsOn = on; if (Settings.Current.CapsBadge) Apply(); }
         if (!Settings.Current.VolumePopup || Quiet) return;
         SetActIcon(CapsFill, null, on ? BatteryGlyph.Green : Color.FromArgb(160, 255, 255, 255));
         SetActText(on ? L.T("Caps Lock aktif", "Caps Lock on") : L.T("Caps Lock mati", "Caps Lock off"), "");
@@ -967,9 +989,14 @@ public partial class IslandView : UserControl
     public void ShowNotice(string title, string sub, Color tint, string? fill, string? stroke, Bitmap? image,
                            string? actionLabel, Action? action, double seconds)
     {
+        // Pemberitahuan yang persis sama dalam 3 detik tidak ditampilkan dua kali.
+        if (title == _lastNoticeTitle && sub == _lastNoticeSub && (DateTime.Now - _lastNoticeAt).TotalSeconds < 3 && NoticeShowing) return;
+        _lastNoticeTitle = title; _lastNoticeSub = sub; _lastNoticeAt = DateTime.Now;
         NoticeTitle.Text = title;
-        NoticeTitle.FontSize = 13.5;
+        NoticeTitle.FontSize = Settings.Current.BigNoticeText ? 15.5 : 13.5;
+        NoticeSub.FontSize = Settings.Current.BigNoticeText ? 13 : 12;
         NoticeSub.Text = sub;
+        NoticeSound();
         NoticeTile.Background = new SolidColorBrush(Color.FromArgb(56, tint.R, tint.G, tint.B));
         var b = new SolidColorBrush(tint);
         NoticeGlyphFill.Data = fill == null ? null : StreamGeometry.Parse(fill);
@@ -988,7 +1015,7 @@ public partial class IslandView : UserControl
         _noticeAction = action;
         if (seconds < 30) seconds *= Settings.Current.NoticeScale;
         _noticeMax = DateTime.Now.AddSeconds(seconds + 10);
-        LogNotice(title, sub, tint, fill, stroke);
+        LogNotice(title, sub, tint, fill, stroke, action);
         Pop(Popup.Notice, seconds);
     }
 
@@ -999,6 +1026,7 @@ public partial class IslandView : UserControl
         if (!Settings.Current.ClipboardNotice || Quiet || _hover || NoticeShowing) return;
         // Jangan menimpa pemberitahuan penting yang sedang tampil (misalnya timer selesai).
         if (_popup == Popup.Activity && DateTime.Now < _wheelUntil) return;
+        if (c.Kind == ClipKind.Text && !string.IsNullOrEmpty(c.Text) && ShowSpecialClip(c.Text)) return;
         SetActIcon(ClipFill, ClipStroke, Mint);
         switch (c.Kind)
         {
@@ -1166,6 +1194,11 @@ public partial class IslandView : UserControl
             _fullShown = true;
             ShowBatteryPopup(L.T("Baterai penuh", "Battery full"), BatteryGlyph.Green);
         }
+        else if (!b.PluggedIn && old.Percent > 5 && b.Percent <= 5 && Settings.Current.BatteryNotice)
+            ShowCriticalBattery(b.Percent);
+        else if (b.Charging && Settings.Current.ChargeLimit > 0 && Settings.Current.ChargeLimit < 100 && old.Percent < Settings.Current.ChargeLimit
+                 && b.Percent >= Settings.Current.ChargeLimit && Settings.Current.BatteryNotice && !Quiet)
+            ShowChargeLimit(b.Percent);
         else if (!b.PluggedIn && (old.Percent > Settings.Current.LowBattery && b.Percent <= Settings.Current.LowBattery || old.Percent > 10 && b.Percent <= 10))
         {
             ShowBatteryPopup(L.T("Baterai lemah", "Battery low"), BatteryGlyph.Red);
@@ -1225,7 +1258,7 @@ public partial class IslandView : UserControl
             if (!m.SameTrack(prev)) RequestLyrics(m);
 
             bool quietStart = (DateTime.Now - _startedAt).TotalSeconds < 3;
-            if (!m.SameTrack(prev) && m.IsPlaying && !quietStart && !_hover && !Quiet && !NoticeShowing)
+            if (!m.SameTrack(prev) && m.IsPlaying && !quietStart && !_hover && !Quiet && !NoticeShowing && Settings.Current.TrackNotice)
                 Pop(Popup.Track, 3.2);
             else Apply();
         }
@@ -1482,7 +1515,7 @@ public partial class IslandView : UserControl
             TimerKind.Focus => L.T("Fokus", "Focus"),
             TimerKind.Break => L.T("Istirahat", "Break"),
             _ => L.T("Sisa", "Remaining"),
-        };
+        } + (on && _timerEnd is { } te ? L.T($" · selesai {ClockOf(te)}", $" · ends {ClockOf(te)}") : "");
         TimerGlyph.Stroke = on && _timerKind != TimerKind.Plain ? new SolidColorBrush(TimerColor) : new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255));
         if (on) TimerLeft.Text = FmtTimer(TimerRemaining);
     }
@@ -1903,7 +1936,7 @@ public partial class IslandView : UserControl
         if (_src == null || !Settings.Current.WheelVolume || Math.Abs(e.Delta.Y) < 0.01) return;
         e.Handled = true;
         _wheelUntil = DateTime.Now.AddSeconds(1.4);
-        _src.ChangeVolume(Math.Sign(e.Delta.Y) * 0.04);
+        _src.ChangeVolume(Math.Sign(e.Delta.Y) * Settings.Current.WheelStep / 100.0);
     }
     private DateTime _wheelUntil;
 
@@ -2208,6 +2241,7 @@ public partial class IslandView : UserControl
         TickControl(now);
         TickHistory(now);
         TickKeyOpen(now);
+        TickV4(now);
         CheckLongPress(now);
         SaveTimer2IfDue(now);
         if (now.Second != _v3Sec) { _v3Sec = now.Second; CheckRhythm(now); CheckPrayer(now); CheckUv(now); if (_active == InfoLayer && now.Second % 15 == 0) UpdatePrayerLine(now); }
@@ -2241,13 +2275,13 @@ public partial class IslandView : UserControl
         double idle = _src?.IdleSeconds ?? 0;
         if (idle > 300) { _eyeSince = now; _waterSince = now; return; }
         bool free = !Quiet && !NoticeShowing && !_hover && !_clipOpen && _popup == Popup.None;
-        if (_eyeOn && (now - _eyeSince).TotalMinutes >= 20)
+        if (_eyeOn && (now - _eyeSince).TotalMinutes >= s.EyeMinutes)
         {
-            if (free) { _eyeSince = now; ShowNotice(L.T("Istirahatkan matamu", "Rest your eyes"), L.T("Lihat benda jauh selama 20 detik", "Look far away for 20 seconds"), Teal, null, EyeStroke, null, L.T("Oke", "OK"), () => { }, 9); return; }
+            if (free) { _eyeSince = now; StartEyeBreak(); return; }
         }
         if (_waterOn && (now - _waterSince).TotalMinutes >= 60)
         {
-            if (free) { _waterSince = now; ShowNotice(L.T("Waktunya minum air", "Time for some water"), L.T("Segelas air bikin tetap segar", "A glass of water keeps you fresh"), Blue, null, DropStroke, null, L.T("Oke", "OK"), () => { }, 9); }
+            if (free) { _waterSince = now; ShowWaterReminder(9); }
         }
     }
 
@@ -2414,6 +2448,15 @@ public partial class IslandView : UserControl
         if (old.Length != CompactClock.Text.Length && _active == CompactLayer) Apply();
         InfoTime.Text = ClockText(now, false);
         var d = now.ToString(L.En ? "dddd, MMMM d" : "dddd, d MMMM", L.Culture);
+        // Dengan pasaran atau Hijriah, bulan disingkat supaya tidak menabrak tulisan baterai.
+        if (Settings.Current.Pasaran || Settings.Current.HijriDate)
+        {
+            var full = DateExtras(now, d);
+            ToolTip.SetTip(InfoDate, full.Length > 0 ? char.ToUpper(full[0]) + full[1..] : full);
+            d = now.ToString(L.En ? "ddd, MMM d" : "ddd, d MMM", L.Culture).Replace(".", "");
+        }
+        else ToolTip.SetTip(InfoDate, null);
+        d = DateExtras(now, d);
         InfoDate.Text = d.Length > 0 ? char.ToUpper(d[0]) + d[1..] : d;
         if (InfoZone.IsVisible) ZoneText.Text = SecondClockText(now);
         UpdateCompactProgress();
@@ -2423,7 +2466,7 @@ public partial class IslandView : UserControl
     /// <summary>Jam dalam format pilihan: 24 jam (14:05) atau 12 jam (2:05 PM), dengan atau tanpa detik.</summary>
     private static string ClockText(DateTime t, bool seconds)
     {
-        bool h12 = Settings.Current.ClockFormat == "12";
+        bool h12 = Settings.Current.Use12h;
         string f = h12 ? (seconds ? "h:mm:ss tt" : "h:mm tt") : (seconds ? "HH:mm:ss" : "HH:mm");
         return t.ToString(f, CultureInfo.InvariantCulture);
     }
@@ -2666,7 +2709,7 @@ public partial class IslandView : UserControl
         var l = _lyrics;
         var m = _media;
         if (l == null || !l.HasSynced || m == null) return;
-        int i = l.IndexAt(m.CurrentPosition);
+        int i = l.IndexAt(m.CurrentPosition + LyricShift);
         if (!force && i == _lyricIdx) return;
         bool animate = !force && _lyricIdx != int.MinValue && i > _lyricIdx;
         _lyricIdx = i;

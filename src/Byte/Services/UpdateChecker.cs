@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -12,12 +13,12 @@ namespace ByteIsland.Services;
 /// </summary>
 public static class UpdateChecker
 {
-    public const string Current = "3.1.0";
+    public const string Current = "4.0.0";
     public const string ReleasesPage = "https://github.com/ferlindrarain-bit/byte-windows/releases/latest";
     private const string Api = "https://api.github.com/repos/ferlindrarain-bit/byte-windows/releases/latest";
     private const string RepoPrefix = "https://github.com/ferlindrarain-bit/byte-windows/";
 
-    public sealed record Result(bool Ok, bool Newer, string Latest, string Url, string? ZipUrl = null);
+    public sealed record Result(bool Ok, bool Newer, string Latest, string Url, string? ZipUrl = null, string? Sha256 = null);
     /// <summary>Alamat unduhan file rilis Byte. Hanya file dari rilis repositori Byte sendiri yang dipakai.</summary>
     public const string DownloadPrefix = "https://github.com/ferlindrarain-bit/byte-windows/releases/download/";
     public const string ZipName = "Byte-windows-x64.zip";
@@ -43,18 +44,22 @@ public static class UpdateChecker
             if (!url.StartsWith(RepoPrefix, StringComparison.Ordinal)) url = ReleasesPage;
             string latest = tag.TrimStart('v', 'V').Trim();
             bool newer = Version.TryParse(Pad(latest), out var lv) && Version.TryParse(Pad(Current), out var cv) && lv > cv;
-            string? zip = null, exeUrl = null;
+            string? zip = null, exeUrl = null, zipSha = null, exeSha = null;
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                 foreach (var a in assets.EnumerateArray())
                 {
                     string name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                     string dl = a.TryGetProperty("browser_download_url", out var b) ? b.GetString() ?? "" : "";
                     if (!dl.StartsWith(DownloadPrefix, StringComparison.Ordinal)) continue;
-                    if (name == ZipName) { zip = dl; break; }
-                    if (name == ExeName) exeUrl = dl;
+                    // GitHub memberi sidik SHA-256 untuk tiap file rilis; dipakai untuk memeriksa unduhan.
+                    string? sha = a.TryGetProperty("digest", out var dg) && dg.GetString() is { } ds && ds.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                        ? ds[7..].ToLowerInvariant() : null;
+                    if (sha != null && (sha.Length != 64 || !sha.All(Uri.IsHexDigit))) sha = null;
+                    if (name == ZipName) { zip = dl; zipSha = sha; break; }
+                    if (name == ExeName) { exeUrl = dl; exeSha = sha; }
                 }
-            zip ??= exeUrl;
-            return new Result(true, newer, latest, url, zip);
+            if (zip == null) { zip = exeUrl; zipSha = exeSha; }
+            return new Result(true, newer, latest, url, zip, zipSha);
         }
         catch { return new Result(false, false, "", ReleasesPage); }
     }

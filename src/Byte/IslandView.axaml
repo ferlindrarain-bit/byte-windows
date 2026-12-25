@@ -44,6 +44,9 @@
             <local:WeatherIcon x:Name="WxCompactIcon" Size="15" VerticalAlignment="Center" />
             <TextBlock x:Name="WxCompactTemp" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="28°" />
           </StackPanel>
+          <!-- Tanggal di kiri pulau kecil (pilihan) -->
+          <TextBlock x:Name="CompactLeftDate" Grid.Column="0" Margin="15,0,0,0" FontSize="12.5" FontWeight="SemiBold"
+                     Foreground="#CCFFFFFF" VerticalAlignment="Center" IsVisible="False" />
           <local:RollingText x:Name="CompactClock" Grid.Column="1" Text="14:05" Foreground="White" FontSize="13" FontWeight="SemiBold"
                      VerticalAlignment="Center" HorizontalAlignment="Center" />
           <TextBlock x:Name="CompactLyric" Grid.Column="1" FontSize="13" FontWeight="SemiBold" IsVisible="False"
@@ -85,7 +88,14 @@
             <Path x:Name="DndMoon" Width="10" Height="10" Stretch="Uniform" Fill="#A78BFA" IsVisible="False"
                   VerticalAlignment="Center"
                   Data="M12.5,2 A10,10 0 1 0 22,13.2 A7.6,7.6 0 0 1 12.5,2 Z" />
+            <!-- Caps Lock menyala -->
+            <Border x:Name="CapsChip" IsVisible="False" VerticalAlignment="Center" CornerRadius="5" Padding="4,0,4,1"
+                    Background="#2E4ADE80">
+              <TextBlock Text="A" FontSize="10.5" FontWeight="Bold" Foreground="#4ADE80" />
+            </Border>
             <local:BatteryGlyph x:Name="CompactBattery" Scale="0.85" VerticalAlignment="Center" />
+            <TextBlock x:Name="CompactPct" FontSize="11.5" FontWeight="SemiBold" Foreground="#D9FFFFFF"
+                       VerticalAlignment="Center" IsVisible="False" Margin="-3,0,0,0" />
             <local:EqBars x:Name="CompactEq" BarHeight="14" VerticalAlignment="Center" />
           </StackPanel>
           <!-- Garis kemajuan lagu -->
@@ -144,7 +154,7 @@
             </Panel>
           </Border>
           <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center" Spacing="1">
-            <TextBlock x:Name="NoticeTitle" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
+            <TextBlock x:Name="NoticeTitle" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" AutomationProperties.LiveSetting="Polite" />
             <TextBlock x:Name="NoticeSub" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" MaxLines="1" />
           </StackPanel>
           <Border x:Name="NoticeAction" Grid.Column="2" Margin="0,0,14,0" Padding="12,5" CornerRadius="13"
@@ -304,7 +314,7 @@
           <Grid x:Name="InfoHeader" Height="110" ColumnDefinitions="*,Auto">
             <StackPanel Grid.ColumnSpan="2" Margin="26,0,0,0" VerticalAlignment="Center" Spacing="0">
               <local:RollingText x:Name="InfoTime" Foreground="White" FontSize="38" FontWeight="SemiBold" LetterSpacing="-0.5" />
-              <TextBlock x:Name="InfoDate" Classes="dim" FontSize="13" />
+              <TextBlock x:Name="InfoDate" Classes="dim" FontSize="13" MaxWidth="178" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
               <StackPanel x:Name="InfoWx" Orientation="Horizontal" Spacing="6" Margin="0,5,0,0" IsVisible="False">
                 <local:WeatherIcon x:Name="InfoWxIcon" Size="16" VerticalAlignment="Center" />
                 <TextBlock x:Name="InfoWxText" FontSize="12.5" VerticalAlignment="Center" Foreground="#D9FFFFFF"
@@ -465,7 +475,9 @@
             <TextBlock x:Name="HistTitle" Grid.Column="1" Margin="9,0,0,0" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Pemberitahuan" />
             <Button x:Name="HistClear" Grid.Column="2" Classes="chip" Content="Bersihkan" VerticalAlignment="Center" />
           </Grid>
-          <StackPanel x:Name="HistRows" Grid.Row="1" Margin="12,0,12,10" Spacing="2" />
+          <ScrollViewer Grid.Row="1" Margin="12,0,12,10" VerticalScrollBarVisibility="Hidden">
+            <StackPanel x:Name="HistRows" Spacing="2" />
+          </ScrollViewer>
         </Grid>
 
         <!-- ============ Pusat Kontrol (Ctrl+Alt+C) ============ -->

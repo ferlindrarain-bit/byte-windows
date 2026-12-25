@@ -10,7 +10,7 @@ namespace ByteIsland;
 /// <summary>Jendela transparan di tengah atas layar yang berisi pulau.</summary>
 public sealed class IslandWindow : Window
 {
-    private const double WinW = 460, WinH = 520;
+    private const double WinW = 460, WinH = 640;
     private readonly IslandView _view;
     private readonly LayoutTransformControl _scaler;
     private double _scale = 1;
@@ -132,6 +132,13 @@ public sealed class IslandWindow : Window
     private bool _keyboard;
 
     /// <summary>Catatan cepat: buka atau tutup, dan izinkan papan ketik selama terbuka.</summary>
+    /// <summary>Buka catatan dengan teks awal, misalnya "=" untuk kalkulator.</summary>
+    public void OpenNotesWith(string text)
+    {
+        AllowKeyboard(true);
+        _view.OpenNotesWith(text);
+    }
+
     public void ToggleNotes()
     {
         if (_view.NotesOpen) { _view.CloseNotes(); return; }

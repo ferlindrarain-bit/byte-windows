@@ -163,9 +163,9 @@ Render("45-cuaca-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, 
 Render("46-cuaca-terbuka", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wxNow); v.ForceExpanded(true); });
 Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewSwipe(-34); });
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
-Render("49-perbarui", (v, s) => { v.ShowUpdate("3.2.0", true, () => { }); });
+Render("49-perbarui", (v, s) => { v.ShowUpdate("4.1.0", true, () => { }); });
 Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.3.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("3.1.0", () => { }); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("4.0.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });
@@ -257,13 +257,44 @@ Settings.Current.Pins = pins8.Select(f => System.IO.Path.Combine(pinDir, f)).App
 Render("95-pusat-kontrol-30", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewControl(); }, h: 520);
 Settings.Current.Pins = new System.Collections.Generic.List<string>();
 Settings.Current.PrayerTimes = false;
+// Byte 4.0
+Render("A01-tidur", (v, s) => { s.Start(); v.PreviewEndPopup(); v.PreviewSleep(30); });
+Render("A02-batas-isi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 80, true, true)); v.PreviewChargeLimit(80); });
+Render("A03-baterai-kritis", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 5, false, false)); v.PreviewCritical(); });
+Render("A04-perangkat-suara", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewOutput("Galaxy Buds2 Pro"); });
+Render("A05-wifi", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewWifi("Rumah_5G"); });
+Render("A06-salin-warna", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewSpecialClip("#7C5CF6"); });
+Render("A07-salin-tautan", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewSpecialClip("https://www.tokopedia.com/promo/akhir-tahun"); });
+Render("A08-alarm", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewAlarm(); });
+Render("A09-tidur-malam", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewBedtime(); });
+Render("A10-minum-hitung", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewWater4(4); });
+Render("A11-mata-hitung", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEyeCountdown(14); });
+Render("A12-ringkasan-senin", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewWeekly(); });
+Render("A13-catatan-4", (v, s) => { v.PreviewNotes4("=5 km ke mil", L.T("Parkir di lantai B2, nomor 14", "Parked on level B2, spot 14"), L.T("Telepon Ibu", "Call Mom"), L.T("Beli kopi dan susu", "Buy coffee and milk")); }, h: 360);
+Render("A14-hitung-persen", (v, s) => { v.PreviewNotesDone(L.T("=20% dari 1.250.000", "=20% of 1,250,000"), -1, L.T("Beli kopi dan susu", "Buy coffee and milk")); }, h: 300);
+Settings.Current.CompactPercent = true; Settings.Current.CompactLeft = "date";
+Render("A15-ringkas-persen-tanggal", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); s.RaiseCaps(true); v.PreviewEndPopup(); });
+Settings.Current.CompactPercent = false; Settings.Current.CompactLeft = "auto";
+Settings.Current.HijriDate = true; Settings.Current.Pasaran = true;
+Render("A16-terbuka-hijriah", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wx3); v.ForceExpanded(true); }, h: 360);
+Settings.Current.HijriDate = false; Settings.Current.Pasaran = false;
+Settings.Current.CcTileKeys = IslandView.CcCatalog.Select(c => c.key).Where(k => k is not ("snip" or "lock" or "bin" or "history")).ToList();
+Settings.Current.Pins = pins8.Select(f => System.IO.Path.Combine(pinDir, f)).ToList();
+Render("A17-pusat-kontrol-40", (v, s) => { s.Start(); s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewOutput("Speaker (Realtek Audio)"); v.PreviewEndPopup(); v.PreviewControl(); }, h: 640);
+Settings.Current.CcTileKeys = new System.Collections.Generic.List<string>();
+Settings.Current.Pins = new System.Collections.Generic.List<string>();
+Settings.Current.IslandColor = "forest"; Settings.Current.HighContrast = true;
+Render("A18-hijau-hutan", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wx3); v.ForceExpanded(true); }, h: 360);
+Settings.Current.IslandColor = "wine";
+Render("A19-merah-anggur", (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); }, h: 260);
+Settings.Current.IslandColor = "black"; Settings.Current.HighContrast = false;
 Render("96-hello", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewHello("Galaxy S24"); });
 Settings.Current.CountdownName = null; Settings.Current.CountdownDate = null;
 Settings.Current.WeatherPlace = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
 
 // Jendela Pengaturan, tiap halaman.
-foreach (var page in new[] { "home", "general", "look", "features", "about" })
+foreach (var page in new[] { "home", "general", "look", "features", "more", "about" })
 {
     Settings.Current.LyricsEnabled = true;
     var sw = new SettingsWindow(page) { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") switch { "1" => 1500, "2" => 4400, _ => 560 } };

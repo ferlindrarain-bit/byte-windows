@@ -32,6 +32,8 @@ internal static class Native
     [DllImport("user32.dll")] public static extern short GetKeyState(int vKey);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr hwnd);
+    [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
+    [DllImport("ole32.dll")] public static extern int PropVariantClear(ref PropVariant pv);
     [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
     [DllImport("gdi32.dll")] public static extern uint GetPixel(IntPtr dc, int x, int y);
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
@@ -150,6 +152,26 @@ internal interface IMMDevice
     [PreserveSig] int OpenPropertyStore(int access, out IntPtr store);
     [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
     [PreserveSig] int GetState(out int state);
+}
+
+[ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IPropertyStore
+{
+    [PreserveSig] int GetCount(out uint count);
+    [PreserveSig] int GetAt(uint i, out PropertyKey key);
+    [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value);
+    [PreserveSig] int SetValue(ref PropertyKey key, ref PropVariant value);
+    [PreserveSig] int Commit();
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct PropertyKey { public Guid fmtid; public int pid; }
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct PropVariant
+{
+    public ushort vt; public ushort r1, r2, r3;
+    public IntPtr p; public IntPtr p2;
 }
 
 [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

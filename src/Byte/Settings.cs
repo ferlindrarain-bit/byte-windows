@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Text.Json;
@@ -155,6 +156,57 @@ public sealed class Settings
     public System.Collections.Generic.Dictionary<string, int> FocusLog { get; set; } = new();
     public bool LongPressControl { get; set; } = true;
 
+    // ---------------- Byte 4.0 ----------------
+    public int SleepMinutes { get; set; } = 30;
+    public string LyricSize { get; set; } = "normal";
+    public double LyricOffset { get; set; }
+    public bool TrackNotice { get; set; } = true;
+    public bool PauseOnLock { get; set; }
+    public int WheelStep { get; set; } = 4;
+    public bool ShowTotalTime { get; set; }
+    public Dictionary<string, int> MusicLog { get; set; } = new();
+    public bool HijriDate { get; set; }
+    public bool Pasaran { get; set; }
+    public bool AlarmOn { get; set; }
+    public int AlarmHour { get; set; } = 5;
+    public int AlarmMinute { get; set; } = 30;
+    public bool AlarmWeekdays { get; set; }
+    public DateTime LastAlarm { get; set; }
+    public Dictionary<string, int> ScreenLog { get; set; } = new();
+    public bool BedtimeOn { get; set; }
+    public int BedtimeHour { get; set; } = 23;
+    public DateTime LastBedtime { get; set; }
+    /// <summary>Ringkasan fokus minggu lalu, tiap Senin pagi.</summary>
+    public bool WeeklySummary { get; set; } = true;
+    public DateTime LastWeekly { get; set; }
+    /// <summary>Garis tepi terang supaya pulau jelas di latar putih.</summary>
+    public bool HighContrast { get; set; }
+    /// <summary>Animasi kecil saat Byte dibuka.</summary>
+    public bool StartupAnim { get; set; } = true;
+    public int ChargeLimit { get; set; }
+    public bool AudioDeviceNotice { get; set; } = true;
+    public bool WifiNotice { get; set; } = true;
+    public int HistCount { get; set; } = 10;
+    public bool NoticeSound { get; set; }
+    public bool CapsBadge { get; set; } = true;
+    public bool CameraNotice { get; set; }
+    public int EyeMinutes { get; set; } = 20;
+    public List<string> CcTileKeys { get; set; } = new();
+    public double IdleOpacity { get; set; } = 1.0;
+    public bool DimWhenAway { get; set; }
+    public string GlowLevel { get; set; } = "normal";
+    public bool CompactPercent { get; set; }
+    public string CompactLeft { get; set; } = "auto";
+    public bool ColorBattery { get; set; } = true;
+    public bool BigNoticeText { get; set; }
+    public bool HotkeysOn { get; set; } = true;
+    public string? SkipVersion { get; set; }
+    public DateTime? TimerEndsAt { get; set; }
+    public string? TimerKindSaved { get; set; }
+    public DateTime? StopwatchStartedAt { get; set; }
+    public int WaterToday { get; set; }
+    public DateTime WaterDay { get; set; }
+
     /// <summary>Jangan Ganggu terjadwal dimatikan sampai waktu ini (dari menu).</summary>
     public DateTime? DndOffUntil { get; set; }
 
@@ -197,11 +249,15 @@ public sealed class Settings
     [System.Text.Json.Serialization.JsonIgnore]
     public double NoticeScale => NoticeLength switch { "short" => 0.7, "long" => 1.5, _ => 1.0 };
 
+    /// <summary>Jam 12 jam: dipilih sendiri, atau "Otomatis" mengikuti format jam Windows.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Use12h => ClockFormat == "12" || (ClockFormat == "auto" && System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('h'));
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool DndActive => DndUntil is { } u && u > DateTime.Now;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public double Scale => Size switch { "Kecil" => 0.88, "Besar" => 1.16, _ => 1.0 };
+    public double Scale => Size switch { "Kecil" => 0.88, "Besar" => 1.16, "Sangat besar" => 1.32, _ => 1.0 };
 
     public static Settings Current { get; private set; } = new();
     public static event Action? Changed;
@@ -209,6 +265,14 @@ public sealed class Settings
     public static string Folder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Byte");
     private static string FilePath => Path.Combine(Folder, "settings.json");
+    private static string BackupPath => Path.Combine(Folder, "settings.bak.json");
+
+    /// <summary>Baca pengaturan dari satu file. Null kalau file tidak ada atau rusak.</summary>
+    private static Settings? ReadFrom(string path)
+    {
+        try { return File.Exists(path) ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(path)) : null; }
+        catch { return null; }
+    }
 
     /// <summary>Kembali ke pengaturan awal (belum disimpan).</summary>
     public static void Reset() => Current = new Settings { Language = Current.Language, FirstRunDone = Current.FirstRunDone };
@@ -217,17 +281,16 @@ public sealed class Settings
     {
         try
         {
-            if (File.Exists(FilePath))
-                Current = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+            Current = ReadFrom(FilePath) ?? ReadFrom(BackupPath) ?? new Settings();
             Current.TopGap = Math.Clamp(Current.TopGap, 0, 40);
             if (Current.Monitor < 0 || Current.Monitor > 8) Current.Monitor = 0;
             // Pengguna lama sudah terbiasa dengan bahasa Indonesia; pengguna baru mengikuti bahasa Windows.
             if (Current.Language is not ("auto" or "id" or "en"))
                 Current.Language = Current.FirstRunDone ? "id" : "auto";
-            if ((Current.FocusMinutes, Current.BreakMinutes) is not ((25, 5) or (45, 10) or (50, 10)))
+            if ((Current.FocusMinutes, Current.BreakMinutes) is not ((15, 3) or (25, 5) or (45, 10) or (50, 10) or (60, 10) or (90, 15)))
                 (Current.FocusMinutes, Current.BreakMinutes) = (25, 5);
             if (Current.CountdownName is { Length: > 40 } cn) Current.CountdownName = cn[..40];
-            if (Current.ClockFormat is not ("24" or "12")) Current.ClockFormat = "24";
+            if (Current.ClockFormat is not ("24" or "12" or "auto")) Current.ClockFormat = "24";
             if (Current.WeatherUnit is not ("c" or "f")) Current.WeatherUnit = "c";
             if (Current.HoverDelay is not (0 or 300 or 600 or -1)) Current.HoverDelay = 0;
             if (Current.CoverMode is not ("smart" or "always")) Current.CoverMode = "smart";
@@ -235,7 +298,7 @@ public sealed class Settings
             if (Current.Pins.Count > 8) Current.Pins = Current.Pins.GetRange(0, 8);
             Current.HideApps ??= new();
             Current.FocusLog ??= new();
-            if (Current.Accent is not ("auto" or "violet" or "blue" or "green" or "orange" or "pink")) Current.Accent = "auto";
+            if (Current.Accent is not ("auto" or "violet" or "blue" or "green" or "orange" or "pink" or "red" or "yellow" or "teal")) Current.Accent = "auto";
             if (Current.LowBattery is not (10 or 15 or 20 or 30)) Current.LowBattery = 20;
             if (Current.ClipCount is not (6 or 8 or 10)) Current.ClipCount = 6;
             if (Current.NoticeLength is not ("short" or "normal" or "long")) Current.NoticeLength = "normal";
@@ -244,7 +307,22 @@ public sealed class Settings
             Current.TimerMinutes = Math.Clamp(Current.TimerMinutes, 1, 180);
             Current.DndFrom = Math.Clamp(Current.DndFrom, 0, 23);
             Current.DndTo = Math.Clamp(Current.DndTo, 0, 23);
-            if (Current.IslandColor is not ("black" or "graphite" or "midnight" or "plum")) Current.IslandColor = "black";
+            if (Current.IslandColor is not ("black" or "graphite" or "midnight" or "plum" or "forest" or "wine")) Current.IslandColor = "black";
+            if (Current.Size is not ("Kecil" or "Normal" or "Besar" or "Sangat besar")) Current.Size = "Normal";
+            if (Current.SleepMinutes is not (15 or 30 or 45 or 60 or 90)) Current.SleepMinutes = 30;
+            if (Current.LyricSize is not ("small" or "normal" or "large")) Current.LyricSize = "normal";
+            Current.LyricOffset = Math.Clamp(Math.Round(Current.LyricOffset * 2) / 2, -2, 2);
+            if (Current.WheelStep is not (2 or 4 or 10)) Current.WheelStep = 4;
+            Current.MusicLog ??= new(); Current.ScreenLog ??= new(); Current.CcTileKeys ??= new();
+            Current.AlarmHour = Math.Clamp(Current.AlarmHour, 0, 23);
+            Current.AlarmMinute = Math.Clamp(Current.AlarmMinute, 0, 59);
+            Current.BedtimeHour = Math.Clamp(Current.BedtimeHour, 0, 23);
+            if (Current.ChargeLimit is not (0 or 80 or 90 or 100)) Current.ChargeLimit = 0;
+            if (Current.HistCount is not (10 or 20)) Current.HistCount = 10;
+            if (Current.EyeMinutes is not (20 or 30 or 45)) Current.EyeMinutes = 20;
+            if (Current.IdleOpacity is not (1.0 or 0.9 or 0.8)) Current.IdleOpacity = 1.0;
+            if (Current.GlowLevel is not ("soft" or "normal" or "bright")) Current.GlowLevel = "normal";
+            if (Current.CompactLeft is not ("auto" or "weather" or "date" or "none")) Current.CompactLeft = "auto";
         }
         catch { Current = new Settings(); }
     }
@@ -272,14 +350,48 @@ public sealed class Settings
     /// <summary>Isi pengaturan saat ini, untuk dicadangkan.</summary>
     public static string Export() => JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true });
 
+    private static DateTime _lastBackup = DateTime.MinValue;
+    private static System.Threading.Timer? _saveSoon;
+
+    /// <summary>Untuk penggeser: perubahan langsung terasa, tapi file baru ditulis setelah penggeser berhenti sebentar.</summary>
+    public static void SaveSoon()
+    {
+        Changed?.Invoke();
+        _saveSoon?.Dispose();
+        _saveSoon = new System.Threading.Timer(_ => { try { Avalonia.Threading.Dispatcher.UIThread.Post(Save); } catch { } }, null, 400, System.Threading.Timeout.Infinite);
+    }
+
     public static void Save()
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true }));
+            // Ditulis ke file sementara dulu lalu ditukar, supaya pengaturan tidak rusak kalau listrik padam saat menyimpan.
+            // File lama yang masih utuh disimpan sebagai cadangan.
+            string json = JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true });
+            string tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, json);
+            if (File.Exists(FilePath))
+            {
+                if ((DateTime.Now - _lastBackup).TotalMinutes > 2 && ReadFrom(FilePath) != null)
+                {
+                    File.Copy(FilePath, BackupPath, overwrite: true);
+                    _lastBackup = DateTime.Now;
+                }
+                File.Replace(tmp, FilePath, null);
+            }
+            else File.Move(tmp, FilePath);
         }
         catch { }
-        Changed?.Invoke();
+        if (!_quiet) Changed?.Invoke();
+    }
+
+    private static bool _quiet;
+
+    /// <summary>Simpan tanpa memberi tahu tampilan (untuk angka harian yang tidak mengubah tampilan).</summary>
+    public static void SaveQuiet()
+    {
+        _quiet = true;
+        try { Save(); } finally { _quiet = false; }
     }
 }

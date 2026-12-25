@@ -39,6 +39,16 @@ public partial class App : Application
             OnInstallUpdate = r => StartUpdate(r),
             CanInstallUpdate = r => CanInstall(r),
             OnDnd = u => { UpdateDndMenu(); _win?.View.ShowDnd(u); },
+            OnAction = key =>
+            {
+                if (_userHidden) SetHidden(false);
+                switch (key)
+                {
+                    case "sleep": _win?.View.StartSleepTimer(Settings.Current.SleepMinutes); break;
+                    case "sleep-off": _win?.View.CancelSleepTimer(); break;
+                    case "alarm-test": _win?.View.PreviewAlarm(8); break;
+                }
+            },
         };
         w.Closed += (_, _) => _settingsWin = null;
         _settingsWin = w;
@@ -66,10 +76,15 @@ public partial class App : Application
             // Sembunyikan Byte saat aplikasi tertentu sedang dipakai (diatur di Pengaturan).
             var appWatch = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromSeconds(1), Avalonia.Threading.DispatcherPriority.Background, (_, _) =>
             {
+                // Layar dikunci: lagu bisa dijeda (pilihan di Pengaturan).
+                bool locked = ForegroundProcess() == "LockApp";
+                if (locked && !_wasLocked && Settings.Current.PauseOnLock) _win?.View.PauseIfPlaying();
+                _wasLocked = locked;
                 bool match = ForegroundAppHidden();
                 if (match != _appHidden) { _appHidden = match; UpdateVisibility(); }
             });
             appWatch.Start();
+            desktop.ShutdownRequested += (_, _) => { try { Settings.Save(); } catch { } };
             if (Settings.Current.StartHidden && Settings.Current.FirstRunDone) Avalonia.Threading.DispatcherTimer.RunOnce(() => { SetHidden(true); if (_hideItem != null) _hideItem.IsChecked = true; }, TimeSpan.FromSeconds(0.3));
             _win.View.MenuAction = key =>
             {
@@ -86,6 +101,8 @@ public partial class App : Application
                     case "control": if (_userHidden) SetHidden(false); _win?.View.ToggleControl(); break;
                     case "history": if (_userHidden) SetHidden(false); _win?.View.ToggleHistory(); break;
                     case "pick": PickColor(); break;
+                    case "calc": if (_userHidden) SetHidden(false); _win?.OpenNotesWith("="); break;
+                    case "settings-cc": OpenSettings("more"); break;
                 }
             };
 #if WINDOWS
@@ -133,7 +150,11 @@ public partial class App : Application
 
             // Cuaca: ambil sekarang, lalu tiap 30 menit, dan saat kota atau satuan suhu diganti.
             _wxKey = WeatherKey();
+            if (Settings.Current.WeatherReady && WeatherService.Cached(Settings.Current.WeatherLat, Settings.Current.WeatherLon, Settings.Current.WeatherUnit == "f") is { } cw)
+                _win?.View.SetWeather(cw);
             _ = RefreshWeather();
+            // Saat internet tersambung lagi, cuaca langsung diperbarui.
+            src.InternetChanged += on => { if (on) _ = RefreshWeather(); };
             var wx = new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMinutes(30), Avalonia.Threading.DispatcherPriority.Background,
                 (_, _) => _ = RefreshWeather());
             wx.Start();
@@ -142,7 +163,7 @@ public partial class App : Application
                 var k = WeatherKey();
                 if (k == _wxKey) return;
                 _wxKey = k;
-                _ = RefreshWeather();
+                _ = RefreshWeather(force: true);
             });
         }
         base.OnFrameworkInitializationCompleted();
@@ -153,7 +174,7 @@ public partial class App : Application
     private static string WeatherKey() => Settings.Current.WeatherReady
         ? $"{Settings.Current.WeatherLat}|{Settings.Current.WeatherLon}|{Settings.Current.WeatherUnit}" : "off";
 
-    private async System.Threading.Tasks.Task RefreshWeather()
+    private async System.Threading.Tasks.Task RefreshWeather(bool force = false)
     {
         int gen = ++_wxGen;
         var s = Settings.Current;
@@ -166,6 +187,8 @@ public partial class App : Application
             return;
         }
 #endif
+        // Saat Penghemat baterai menyala, cuaca cukup diambil tiap satu jam.
+        if (!force && _win?.View.SaverOn == true && _win.View.WeatherAge is { } fresh && fresh < TimeSpan.FromMinutes(55)) return;
         var w = await WeatherService.CurrentAsync(s.WeatherLat, s.WeatherLon, s.WeatherUnit == "f");
         if (gen != _wxGen) return;
         // Kalau gagal (misalnya internet putus), cuaca lama tetap tampil paling lama 3 jam.
@@ -222,6 +245,28 @@ public partial class App : Application
         timerMenu.Add(cancelTimer);
         if (_win != null) _win.View.TimerChanged += () => cancelTimer.IsEnabled = _win.View.TimerRunning;
         menu.Add(new NativeMenuItem("Timer") { Menu = timerMenu });
+
+        // Lagu: pengatur waktu tidur dan salin judul.
+        var musicMenu = new NativeMenu();
+        foreach (var min in new[] { 15, 30, 45, 60, 90 })
+        {
+            var it = new NativeMenuItem();
+            Label(it, () => L.T($"Hentikan lagu setelah {min} menit", $"Stop music after {min} minutes"));
+            it.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.StartSleepTimer(min); };
+            musicMenu.Add(it);
+        }
+        var sleepOff = new NativeMenuItem();
+        Label(sleepOff, () => L.T("Batalkan pengatur waktu tidur", "Cancel sleep timer"));
+        sleepOff.Click += (_, _) => _win?.View.CancelSleepTimer();
+        musicMenu.Add(sleepOff);
+        musicMenu.Add(new NativeMenuItemSeparator());
+        var copyTrack = new NativeMenuItem();
+        Label(copyTrack, () => L.T("Salin judul lagu", "Copy song title"));
+        copyTrack.Click += (_, _) => _win?.View.CopyTrackTitle();
+        musicMenu.Add(copyTrack);
+        var musicRoot = new NativeMenuItem { Menu = musicMenu };
+        Label(musicRoot, () => L.T("Lagu", "Music"));
+        menu.Add(musicRoot);
 
         // Bisukan mikrofon untuk semua aplikasi.
         var mic = new NativeMenuItem() { ToggleType = NativeMenuItemToggleType.CheckBox, IsChecked = _src?.MicMuted == true };
@@ -313,6 +358,32 @@ public partial class App : Application
             else UpdateChecker.OpenPage(_updateUrl);
         };
         menu.Add(_updateItem);
+        _skipItem = new NativeMenuItem() { IsVisible = false };
+        Label(_skipItem, () => L.T("Lewati versi ini", "Skip this version"));
+        _skipItem.Click += (_, _) =>
+        {
+            Settings.Current.SkipVersion = _updateVersion;
+            Settings.Save();
+            if (_updateItem != null) _updateItem.IsVisible = false;
+            _skipItem.IsVisible = false;
+        };
+        menu.Add(_skipItem);
+        var checkNow = new NativeMenuItem();
+        Label(checkNow, () => L.T("Periksa pembaruan sekarang", "Check for updates now"));
+        checkNow.Click += async (_, _) =>
+        {
+            var r = await UpdateChecker.CheckAsync();
+            if (!r.Ok) { _win?.View.ShowUpdateCheck(false, null); return; }
+            Settings.Current.LastUpdateCheck = DateTime.Now;
+            Settings.Save();
+            if (r.Newer) { Settings.Current.SkipVersion = null; UpdateFound(r); }
+            else _win?.View.ShowUpdateCheck(true, null);
+        };
+        menu.Add(checkNow);
+        var notesText = new NativeMenuItem();
+        Label(notesText, () => L.T("Buka catatan sebagai teks", "Open notes as text"));
+        notesText.Click += (_, _) => _win?.View.OpenNotesAsText();
+        menu.Add(notesText);
         var exit = new NativeMenuItem();
         Label(exit, () => L.T("Keluar", "Quit"));
         exit.Click += (_, _) => desktop.Shutdown();
@@ -333,7 +404,10 @@ public partial class App : Application
         Hotkey.OnOpen = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleOpenByKey(); });
         Hotkey.OnPick = () => Avalonia.Threading.Dispatcher.UIThread.Post(PickColor);
         Hotkey.OnHistory = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleHistory(); });
+        Hotkey.OnStopwatch = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); if (_win == null) return; if (_win.View.StopwatchActive) _win.View.StopStopwatch(); else _win.View.StartStopwatch(); });
+        Hotkey.OnTimer = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.StartTimer(Settings.Current.TimerMinutes); });
         // Ctrl+Alt+B: sembunyikan atau tampilkan Byte dari mana saja.
+        if (Settings.Current.HotkeysOn)
         Hotkey.Start(() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             SetHidden(!_userHidden);
@@ -386,6 +460,8 @@ public partial class App : Application
     private void UpdateFound(UpdateChecker.Result r)
     {
         if (!r.Newer) return;
+        if (Settings.Current.SkipVersion == r.Latest) return;
+        if (_skipItem != null) _skipItem.IsVisible = true;
         _updateUrl = r.Url;
         if (_updateItem != null)
         {
@@ -398,6 +474,7 @@ public partial class App : Application
     }
 
     private UpdateChecker.Result? _update;
+    private NativeMenuItem? _skipItem;
     private NativeMenuItem? _hideItem;
     private bool _updating;
     private IClassicDesktopStyleApplicationLifetime? _desktop;
@@ -413,7 +490,7 @@ public partial class App : Application
         if (_userHidden) SetHidden(false);
         _win?.View.ShowUpdateProgress(r.Latest, 0, false);
         var outcome = await Updater.InstallAsync(r.ZipUrl!, r.Latest,
-            p => Avalonia.Threading.Dispatcher.UIThread.Post(() => _win?.View.ShowUpdateProgress(r.Latest, p, false)));
+            p => Avalonia.Threading.Dispatcher.UIThread.Post(() => _win?.View.ShowUpdateProgress(r.Latest, p, false)), r.Sha256);
         if (outcome == Updater.Outcome.Restarting)
         {
             _win?.View.ShowUpdateProgress(r.Latest, 1, true);
@@ -467,6 +544,27 @@ public partial class App : Application
         if (hide) _win.Hide(); else _win.ShowIsland();
         // Selama tidak terlihat, pemantauan yang tidak perlu ikut berhenti supaya hemat daya.
         _win.View.SetPaused(hide);
+    }
+
+    private bool _wasLocked;
+
+    /// <summary>Nama proses aplikasi yang sedang di depan, tanpa .exe.</summary>
+    private static string? ForegroundProcess()
+    {
+#if WINDOWS
+        try
+        {
+            var h = Native.GetForegroundWindow();
+            if (h == IntPtr.Zero) return null;
+            Native.GetWindowThreadProcessId(h, out uint pid);
+            if (pid == 0) return null;
+            using var p = System.Diagnostics.Process.GetProcessById((int)pid);
+            return p.ProcessName;
+        }
+        catch { return null; }
+#else
+        return null;
+#endif
     }
 
     /// <summary>Apakah aplikasi yang sedang di depan ada di daftar "sembunyikan Byte" di Pengaturan.</summary>

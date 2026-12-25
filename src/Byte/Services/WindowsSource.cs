@@ -224,11 +224,18 @@ public sealed class WindowsSource : ISystemSource
                     var (v, id) = OpenDefaultVolume();
                     if (id != deviceId || vol == null)
                     {
+                        bool changed = id != deviceId && id != null;
                         vol = v; deviceId = id; lastLevel = -1;
+                        if (changed && DefaultOutputName() is { } nm) { OutputName = nm; Post(() => OutputDeviceChanged?.Invoke(nm)); }
                     }
                 }
                 double pend, abs;
                 lock (_volLock) { pend = _pendingVolume; _pendingVolume = 0; abs = _pendingAbs; _pendingAbs = -1; }
+                if (vol != null && Interlocked.Exchange(ref _toggleMute, 0) == 1 && vol.GetMute(out bool m0) == 0)
+                {
+                    var ctx0 = Guid.Empty;
+                    vol.SetMute(!m0, ref ctx0);
+                }
                 if (vol != null && abs >= 0)
                 {
                     var ctx = Guid.Empty;
@@ -250,7 +257,7 @@ public sealed class WindowsSource : ISystemSource
                         double l = level; bool m = mute;
                         Post(() => VolumeChanged?.Invoke(l, m));
                     }
-                    lastLevel = level; lastMute = mute;
+                    lastLevel = level; lastMute = mute; SpeakerMuted = mute;
                     Volume = mute ? 0 : level;
                 }
             }
@@ -278,6 +285,7 @@ public sealed class WindowsSource : ISystemSource
                 catch { }
             }
 
+            if (tick % 100 == 30) { try { CheckNetworkName(); } catch { } }
             if (tick % 40 == 10)
             {
                 try
@@ -583,6 +591,46 @@ public sealed class WindowsSource : ISystemSource
             }
             Thread.Sleep(40);
         }
+    }
+
+    public event Action<string>? OutputDeviceChanged;
+    public event Action<string>? NetworkNameChanged;
+    public string? OutputName { get; private set; }
+    private int _toggleMute;
+    public bool SpeakerMuted { get; private set; }
+    public void ToggleSpeakerMute() => Interlocked.Exchange(ref _toggleMute, 1);
+
+    /// <summary>Nama perangkat suara utama, misalnya "Headphone (Realtek Audio)".</summary>
+    private static string? DefaultOutputName()
+    {
+        try
+        {
+            var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+            if (en.GetDefaultAudioEndpoint(0, 1, out var dev) != 0 || dev == null) return null;
+            if (dev.OpenPropertyStore(0 /*STGM_READ*/, out var ps) != 0 || ps == IntPtr.Zero) return null;
+            var store = (IPropertyStore)Marshal.GetObjectForIUnknown(ps);
+            try
+            {
+                var key = new PropertyKey { fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 14 };
+                var pv = new PropVariant();
+                if (store.GetValue(ref key, out pv) != 0) return null;
+                try { return pv.vt == 31 /*VT_LPWSTR*/ ? Marshal.PtrToStringUni(pv.p) : null; }
+                finally { Native.PropVariantClear(ref pv); }
+            }
+            finally { Marshal.ReleaseComObject(store); Marshal.Release(ps); }
+        }
+        catch { return null; }
+    }
+
+    private string? _lastNet;
+
+    /// <summary>Nama Wi-Fi diperiksa sesekali; kalau berganti ke jaringan lain, pulau memberi tahu.</summary>
+    private void CheckNetworkName()
+    {
+        var n = NetworkName;
+        if (n == null) return;
+        if (_lastNet != null && n != _lastNet) Post(() => NetworkNameChanged?.Invoke(n));
+        _lastNet = n;
     }
 
     private static (IAudioEndpointVolume?, string?) OpenDefaultVolume()

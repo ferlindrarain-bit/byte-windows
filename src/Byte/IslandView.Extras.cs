@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -214,8 +215,8 @@ public partial class IslandView
             if (_karaokeP != -1) { _karaokeP = -1; LyrCur.Foreground = Brushes.White; CompactLyric.Foreground = Brushes.White; }
             return;
         }
-        var pos = m.CurrentPosition + TimeSpan.FromMilliseconds(250);
-        int i = l.IndexAt(m.CurrentPosition);
+        var pos = m.CurrentPosition + LyricShift + TimeSpan.FromMilliseconds(250);
+        int i = l.IndexAt(m.CurrentPosition + LyricShift);
         double p;
         if (i < 0) p = 0;
         else
@@ -310,7 +311,7 @@ public partial class IslandView
     }
 
     // ================= Catatan cepat (Ctrl+Alt+N) =================
-    private sealed record Note(string Text, DateTime At, bool Done = false);
+    private sealed record Note(string Text, DateTime At, bool Done = false, bool Pinned = false, DateTime? RemindAt = null);
     private List<Note>? _notes;
     private bool _notesOpen;
     private double _noteH = 140;
@@ -383,7 +384,9 @@ public partial class IslandView
         var t = (NoteInput.Text ?? "").Trim();
         if (t.Length == 0 || _calcResult != null) return;
         NoteInput.Text = "";
-        Notes.Insert(0, new Note(t, DateTime.Now));
+        var (text, remind) = ParseReminder(t);
+        Notes.Insert(0, new Note(text, DateTime.Now, RemindAt: remind));
+        if (remind is { } r) _remindHint = L.T($"Diingatkan pukul {ClockOf(r)}", $"Reminder at {ClockOf(r)}");
         if (Notes.Count > NoteMax) Notes.RemoveRange(NoteMax, Notes.Count - NoteMax);
         SaveNotes();
         if (_notesOpen) { RebuildNoteRows(); Apply(); }
@@ -402,11 +405,16 @@ public partial class IslandView
     private void RebuildNoteRows()
     {
         NoteTitle.Text = L.T("Catatan", "Notes");
-        NoteHint.Text = L.T("Enter untuk simpan", "Enter to save");
+        NoteHint.Text = _remindHint ?? L.T("Enter untuk simpan", "Enter to save");
+        _remindHint = null;
+        NoteHint.Cursor = null;
+        ToolTip.SetTip(NoteHint, L.T("Tips: =12*3 untuk hitung, @15 teks untuk pengingat 15 menit lagi, klik kanan catatan untuk menyematkan",
+                                     "Tips: =12*3 to calculate, @15 text for a reminder in 15 minutes, right-click a note to pin it"));
         NoteInput.Watermark = L.T("Tulis catatan…", "Write a note…");
         NoteRows.Children.Clear();
         double h = 44 + 40 + 12;
-        var list = Notes;
+        // Catatan yang disematkan selalu di atas.
+        var list = Notes.Where(n => n.Pinned).Concat(Notes.Where(n => !n.Pinned)).ToList();
         if (list.Count == 0)
         {
             NoteRows.Children.Add(new TextBlock
@@ -431,7 +439,12 @@ public partial class IslandView
                 TextDecorations = n.Done ? TextDecorations.Strikethrough : null,
                 Foreground = n.Done ? new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)) : Brushes.White,
             });
-            var ago = new TextBlock { Text = AgoLong(n.At), FontSize = 11, Margin = new Thickness(10, 0, 0, 0), Foreground = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var ago = new TextBlock
+            {
+                Text = n.RemindAt is { } ra ? L.T($"ingat {ClockOf(ra)}", $"at {ClockOf(ra)}") : n.Pinned ? L.T("disematkan", "pinned") : AgoLong(n.At),
+                FontSize = 11, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Foreground = n.RemindAt != null ? new SolidColorBrush(Gold) : n.Pinned ? new SolidColorBrush(Color.FromRgb(167, 139, 250)) : new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)),
+            };
             Grid.SetColumn(ago, 1);
             g.Children.Add(ago);
             var b = new Button
@@ -458,7 +471,8 @@ public partial class IslandView
             Avalonia.Automation.AutomationProperties.SetName(del, L.T("Hapus catatan", "Delete note"));
             ToolTip.SetTip(del, L.T("Hapus", "Delete"));
             var note = n;
-            del.Click += (_, _) => { Notes.Remove(note); SaveNotes(); RebuildNoteRows(); Apply(); };
+            del.Click += (_, _) => DeleteNoteWithUndo(note);
+            b.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Right) { e.Handled = true; TogglePin(note); } };
             // Lingkaran centang: tandai catatan selesai (dicoret), klik lagi untuk membatalkan.
             var check = new Button { Padding = new Thickness(6), Margin = new Thickness(0, 0, 2, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
             check.Classes.Add("icon");

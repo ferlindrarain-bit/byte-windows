@@ -20,6 +20,8 @@ namespace ByteIsland;
 public partial class SettingsWindow : Window
 {
     public const string Version = UpdateChecker.Current;
+    /// <summary>Tanggal rilis versi ini.</summary>
+    public static string ReleaseDate => L.T("25 Desember 2026", "December 25, 2026");
 
     /// <summary>Dipanggil saat pengguna ingin melihat contoh sapaan pulau.</summary>
     public Action? OnTryIsland { get; set; }
@@ -39,6 +41,7 @@ public partial class SettingsWindow : Window
         ("general", () => L.T("Umum", "General"), "M3,5.5 H21 V7.5 H3 Z M3,11 H21 V13 H3 Z M3,16.5 H21 V18.5 H3 Z M8,3.5 A3,3 0 1 1 8,9.5 A3,3 0 1 1 8,3.5 Z M16,9 A3,3 0 1 1 16,15 A3,3 0 1 1 16,9 Z M10,14.5 A3,3 0 1 1 10,20.5 A3,3 0 1 1 10,14.5 Z"),
         ("look", () => L.T("Tampilan", "Appearance"), "F0 M4,3 H20 A2,2 0 0 1 22,5 V17 A2,2 0 0 1 20,19 H4 A2,2 0 0 1 2,17 V5 A2,2 0 0 1 4,3 Z M8.5,5.5 H15.5 A1.5,1.5 0 0 1 15.5,8.5 H8.5 A1.5,1.5 0 0 1 8.5,5.5 Z M9,20.5 H15 V22 H9 Z"),
         ("features", () => L.T("Fitur", "Features"), "M13.5,2 L4,13.5 H11 L10,22 L20,10 H13 Z"),
+        ("more", () => L.T("Lainnya", "More"), "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z"),
         ("about", () => L.T("Tentang", "About"), "F0 M12,2 A10,10 0 1 1 11.99,2 Z M11,10.5 H13 V17 H11 Z M11,6.5 H13 V8.5 H11 Z"),
     };
 
@@ -135,6 +138,7 @@ public partial class SettingsWindow : Window
                 case "general": BuildGeneral(tmp); break;
                 case "look": BuildLook(tmp); break;
                 case "features": BuildFeatures(tmp); break;
+                case "more": BuildMore(tmp); break;
                 case "about": BuildAbout(tmp); break;
             }
             var rows = new List<Control>();
@@ -188,6 +192,7 @@ public partial class SettingsWindow : Window
             case "general": BuildGeneral(p); break;
             case "look": BuildLook(p); break;
             case "features": BuildFeatures(p); break;
+            case "more": BuildMore(p); break;
             case "about": BuildAbout(p); break;
             default: BuildHome(p); break;
         }
@@ -283,9 +288,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M15,4 A8,8 0 1 0 20,17 A6.5,6.5 0 1 1 15,4 Z", L.T("Jadwal sholat", "Prayer times"), L.T("Waktu sholat berikutnya di pulau, dengan pengingat 10 menit sebelumnya. Nyalakan di Fitur.", "The next prayer time on the island, with a reminder 10 minutes before. Turn it on in Features."));
-        AddTip(news, 2, "M6,17 V11 A6,6 0 0 1 18,11 V17 L19.5,19 H4.5 Z M10,21 H14", L.T("Riwayat baru", "New history"), L.T("Lihat lagi 10 pemberitahuan terakhir. Pusat Kontrol kini punya 12 tombol dan 8 aplikasi favorit.", "See the last 10 notices again. The Control Center now has 12 buttons and 8 favorite apps."), stroke: true);
-        AddTip(news, 4, "M5,4 H19 V20 H5 Z M8,7.5 H16 M8,12 H10 M14,12 H16 M8,16 H10 M14,16 H16", L.T("Hitung dan warna", "Math and color"), L.T("Hitung cepat di catatan, ambil warna di layar, dan rincian cuaca lengkap dengan sinar UV.", "Quick math in notes, pick colors on screen, and full weather details with UV."), stroke: true);
+        AddTip(news, 0, "M12,4 A8,8 0 1 1 11.99,4 Z M12,8 V12 L14.5,14.5 M5,3 L2.5,5.5 M19,3 L21.5,5.5", L.T("Alarm dan tidur", "Alarm and sleep"), L.T("Alarm harian, pengingat tidur, dan lagu yang berhenti sendiri. Atur di halaman Lainnya.", "A daily alarm, a bedtime reminder, and music that stops by itself. Set them on the More page."), stroke: true);
+        AddTip(news, 2, "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z", L.T("Kontrol pilihanmu", "Your controls"), L.T("Pilih sampai 16 tombol dari 20, dengan kontrol lagu mini dan nama perangkat suara.", "Pick up to 16 of 20 buttons, with mini music controls and the sound device name."), stroke: true);
+        AddTip(news, 4, "M5,4 H19 V20 H5 Z M8,7.5 H16 M8,12 H10 M14,12 H16 M8,16 H10 M14,16 H16", L.T("Catatan pintar", "Smart notes"), L.T("Pengingat dengan @15, catatan disematkan, batalkan hapus, dan kalkulator yang bisa ubah satuan.", "Reminders with @15, pinned notes, undo delete, and a calculator that converts units."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -415,12 +420,12 @@ public partial class SettingsWindow : Window
             if (e.Property != RangeBase.ValueProperty) return;
             gapLabel.Text = $"{slider.Value:0} px";
             Settings.Current.TopGap = slider.Value;
-            Settings.Save();
+            Settings.SaveSoon();
         };
         var gapCtl = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { slider, gapLabel } };
         p.Children.Add(Card(
             ChoiceRow(L.T("Ukuran pulau", "Island size"), L.T("Pilih yang paling nyaman untuk layarmu.", "Pick what feels right for your screen."),
-                new[] { ("Kecil", L.T("Kecil", "Small")), ("Normal", "Normal"), ("Besar", L.T("Besar", "Large")) },
+                new[] { ("Kecil", L.T("Kecil", "Small")), ("Normal", "Normal"), ("Besar", L.T("Besar", "Large")), ("Sangat besar", L.T("Sangat besar", "Extra large")) },
                 () => Settings.Current.Size, v => Settings.Current.Size = v),
             Row(L.T("Jarak dari atas layar", "Distance from the top"), L.T("Turunkan pulau kalau tertutup bagian atas aplikasi lain.", "Move the island down if other apps cover it."), gapCtl),
             ChoiceRow(L.T("Letak pulau", "Island position"), L.T("Geser pulau dari tengah kalau tertutup tab atau tombol aplikasi lain.", "Move the island off center if tabs or buttons of other apps sit under it."),
@@ -441,8 +446,8 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Jam", "Clock")));
         p.Children.Add(Card(
-            ChoiceRow(L.T("Format jam", "Clock format"), L.T("24 jam (14.30) atau 12 jam (2.30 PM).", "24-hour (14:30) or 12-hour (2:30 PM)."),
-                new[] { ("24", L.T("24 jam", "24-hour")), ("12", L.T("12 jam", "12-hour")) },
+            ChoiceRow(L.T("Format jam", "Clock format"), L.T("24 jam (14.30) atau 12 jam (2.30 PM). Otomatis mengikuti pengaturan Windows.", "24-hour (14:30) or 12-hour (2:30 PM). Auto follows your Windows setting."),
+                new[] { ("auto", L.T("Otomatis", "Auto")), ("24", L.T("24 jam", "24-hour")), ("12", L.T("12 jam", "12-hour")) },
                 () => Settings.Current.ClockFormat ?? "24", v => Settings.Current.ClockFormat = v),
             ToggleRow(L.T("Tampilkan detik", "Show seconds"), L.T("Jam di pulau kecil ikut menampilkan detik.", "The clock on the small island shows seconds too."),
                 () => Settings.Current.ShowSeconds, v => Settings.Current.ShowSeconds = v),
@@ -519,7 +524,7 @@ public partial class SettingsWindow : Window
             ChoiceRow(L.T("Baterai lemah", "Low battery"), L.T("Pulau memberi tahu saat baterai turun sampai angka ini.", "The island lets you know when the battery drops to this level."),
                 new[] { ("10", "10%"), ("15", "15%"), ("20", "20%"), ("30", "30%") },
                 () => Settings.Current.LowBattery.ToString(), v => Settings.Current.LowBattery = int.Parse(v)),
-            Row(L.T("Riwayat pemberitahuan", "Notice history"), L.T("10 pemberitahuan terakhir bisa dilihat lagi dengan Ctrl + Alt + H. Hanya disimpan di memori sampai Byte ditutup.", "The last 10 notices can be seen again with Ctrl + Alt + H. Kept in memory only until Byte closes."), Key("Ctrl + Alt + H")),
+            Row(L.T("Riwayat pemberitahuan", "Notice history"), L.T("Pemberitahuan terakhir bisa dilihat lagi dengan Ctrl + Alt + H. Jumlahnya diatur di Lainnya. Hanya disimpan di memori sampai Byte ditutup.", "Recent notices can be seen again with Ctrl + Alt + H. Set how many on the More page. Kept in memory only until Byte closes."), Key("Ctrl + Alt + H")),
             Row(L.T("Coba pemberitahuan", "Try a notice"), L.T("Lihat seperti apa pemberitahuan tampil di pulau.", "See how a notice looks on the island."), test)).Gap());
         p.Children.Add(Card(
             ToggleRow(L.T("Volume, kecerahan, dan Caps Lock", "Volume, brightness, and Caps Lock"), L.T("Tampilkan perubahan saat kamu menekan tombolnya.", "Show the change when you press the key."),
@@ -592,9 +597,9 @@ public partial class SettingsWindow : Window
         p.Children.Add(Section(L.T("Mode fokus", "Focus mode")));
         p.Children.Add(Card(
             ChoiceRow(L.T("Lama sesi", "Session length"), L.T("Fokus, lalu istirahat. Mulai dari tombol Fokus di pulau atau menu Timer.", "Focus, then a break. Start from the Focus button on the island or the Timer menu."),
-                new[] { ("25", L.T("25 + 5 mnt", "25 + 5 min")), ("45", L.T("45 + 10 mnt", "45 + 10 min")), ("50", L.T("50 + 10 mnt", "50 + 10 min")) },
+                new[] { ("15", "15 + 3"), ("25", "25 + 5"), ("45", "45 + 10"), ("60", "60 + 10"), ("90", "90 + 15") },
                 () => Settings.Current.FocusMinutes.ToString(),
-                v => { Settings.Current.FocusMinutes = int.Parse(v); Settings.Current.BreakMinutes = v == "25" ? 5 : 10; }),
+                v => { Settings.Current.FocusMinutes = int.Parse(v); Settings.Current.BreakMinutes = v switch { "15" => 3, "25" => 5, "90" => 15, _ => 10 }; }),
             ToggleRow(L.T("Jangan Ganggu saat fokus", "Do Not Disturb while focusing"), L.T("Pemberitahuan kecil disembunyikan sampai sesi fokus selesai.", "Small notices stay hidden until the focus session ends."),
                 () => Settings.Current.FocusDnd, v => Settings.Current.FocusDnd = v)));
 
@@ -629,28 +634,44 @@ public partial class SettingsWindow : Window
         var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 3 };
         t.Children.Add(new TextBlock { Text = "Byte", FontSize = 26, FontWeight = FontWeight.Bold });
         t.Children.Add(new TextBlock { Text = L.T("Versi " + Version + " untuk Windows 10 dan 11", "Version " + Version + " for Windows 10 and 11"), Classes = { "muted" }, FontSize = 13 });
+        t.Children.Add(new TextBlock { Text = L.T("Dirilis " + ReleaseDate, "Released " + ReleaseDate), Classes = { "muted" }, FontSize = 12 });
         top.Children.Add(t);
         p.Children.Add(top);
         var mem = MemoryTidy.UsedMb();
         if (mem > 0)
             p.Children.Add(new TextBlock { Text = L.T($"Byte sedang memakai sekitar {mem} MB memori.", $"Byte is using about {mem} MB of memory."), Classes = { "muted" }, FontSize = 12.5, Margin = new Thickness(0, 0, 0, 4) });
 
+        // Salin info untuk laporan masalah: versi, Windows, dan memori. Tanpa data pribadi.
+        var copyInfo = new Button { Content = L.T("Salin info Byte", "Copy Byte info"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 6) };
+        copyInfo.Classes.Add("ghost");
+        copyInfo.Click += async (_, _) =>
+        {
+            var info = $"Byte {Version} ({ReleaseDate})\n{System.Runtime.InteropServices.RuntimeInformation.OSDescription}\n{System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}, .NET {Environment.Version}\n" +
+                       L.T($"Memori: {MemoryTidy.UsedMb()} MB, bahasa: {L.Resolve(Settings.Current.Language)}", $"Memory: {MemoryTidy.UsedMb()} MB, language: {L.Resolve(Settings.Current.Language)}");
+            try { if (Clipboard != null) await Clipboard.SetTextAsync(info); copyInfo.Content = L.T("Tersalin", "Copied"); } catch { }
+        };
+        ToolTip.SetTip(copyInfo, L.T("Versi Byte dan Windows, untuk ditempel saat melaporkan masalah.", "Byte and Windows versions, to paste when reporting a problem."));
+        p.Children.Add(copyInfo);
+
         p.Children.Add(Section(L.T("Pintasan", "Shortcuts")));
         p.Children.Add(Card(
             Row(L.T("Sembunyikan atau tampilkan", "Hide or show"), L.T("Bisa dipakai dari aplikasi apa pun.", "Works from any app."), Key("Ctrl + Alt + B")),
             Row(L.T("Bisukan mikrofon", "Mute microphone"), L.T("Berlaku untuk semua aplikasi, misalnya Zoom, Meet, dan Discord.", "Works for every app, like Zoom, Meet, and Discord."), Key("Ctrl + Alt + M")),
-            Row(L.T("Riwayat salinan", "Clipboard history"), L.T("6 teks terakhir yang disalin, kalau dinyalakan di Fitur.", "The last 6 texts you copied, when turned on in Features."), Key("Ctrl + Alt + V")),
+            Row(L.T("Riwayat salinan", "Clipboard history"), L.T("Teks terakhir yang disalin, kalau dinyalakan di Fitur.", "The last texts you copied, when turned on in Features."), Key("Ctrl + Alt + V")),
             Row(L.T("Mulai atau hentikan fokus", "Start or stop focus"), L.T("Sesi fokus langsung jalan tanpa membuka pulau.", "A focus session starts without opening the island."), Key("Ctrl + Alt + F")),
             Row(L.T("Catatan cepat", "Quick notes"), L.T("Tulis catatan singkat langsung di pulau.", "Write a short note right on the island."), Key("Ctrl + Alt + N")),
             Row(L.T("Pusat Kontrol", "Control Center"), L.T("Tombol cepat, volume, kecerahan, dan aplikasi favorit. Bisa juga dengan menahan pulau.", "Quick toggles, volume, brightness, and favorite apps. Holding the island works too."), Key("Ctrl + Alt + C")),
             Row(L.T("Buka pulau", "Open the island"), L.T("Pulau terbuka tanpa kursor, lalu menutup sendiri setelah beberapa detik.", "The island opens without the pointer, then closes by itself after a few seconds."), Key("Ctrl + Alt + Spasi")),
             Row(L.T("Ambil warna di layar", "Pick a color on screen"), L.T("Warna di bawah kursor disalin sebagai kode HEX.", "The color under the pointer is copied as a HEX code."), Key("Ctrl + Alt + P")),
-            Row(L.T("Riwayat pemberitahuan", "Notice history"), L.T("10 pemberitahuan terakhir, lengkap dengan jamnya.", "The last 10 notices, with their times."), Key("Ctrl + Alt + H")),
-            Row(L.T("Hitung cepat", "Quick math"), L.T("Di catatan cepat, ketik tanda = lalu hitungannya, misalnya =12*3+4. Tekan Enter untuk menyalin hasilnya.", "In quick notes, type = and then the sum, like =12*3+4. Press Enter to copy the answer."), Key("Ctrl + Alt + N")),
+            Row(L.T("Riwayat pemberitahuan", "Notice history"), L.T("Pemberitahuan terakhir, lengkap dengan jamnya. Yang punya tombol, misalnya unduhan, bisa diklik lagi.", "Your recent notices, with their times. Ones with a button, like downloads, can be clicked again."), Key("Ctrl + Alt + H")),
+            Row(L.T("Hitung cepat", "Quick math"), L.T("Di catatan cepat, ketik = lalu hitungannya, misalnya =12*3+4, =akar 81, =20% dari 150000, atau =5 km ke mil. Tekan Enter untuk menyalin hasilnya.", "In quick notes, type = and then the sum, like =12*3+4, =sqrt 81, =20% of 150000, or =5 km to mi. Press Enter to copy the answer."), Key("Ctrl + Alt + N")),
             Row(L.T("Buka aplikasi musik", "Open the music app"), L.T("Klik dua kali pulau saat lagu diputar.", "Double-click the island while music plays."), Key(L.T("Klik dua kali", "Double-click"))),
             Row(L.T("Ubah lama timer", "Change the timer length"), L.T("Putar roda mouse di atas tombol timer pertama, dari 1 sampai 180 menit.", "Scroll over the first timer button, from 1 to 180 minutes."), Key(L.T("Roda mouse", "Mouse wheel"))),
             Row(L.T("Menu cepat", "Quick menu"), L.T("Lagu, timer, Jangan Ganggu, dan pengaturan dalam satu menu.", "Music, timer, Do Not Disturb, and settings in one menu."), Key(L.T("Klik kanan", "Right-click"))),
-            Row(L.T("Putar atau jeda", "Play or pause"), L.T("Klik tengah di atas pulau, tanpa perlu membukanya.", "Middle-click the island, no need to open it."), Key(L.T("Klik tengah", "Middle-click"))),
+            Row(L.T("Putar atau jeda", "Play or pause"), L.T("Klik tengah di atas pulau, tanpa perlu membukanya. Tanpa lagu, klik tengah membuka catatan cepat.", "Middle-click the island, no need to open it. With no music, a middle-click opens quick notes."), Key(L.T("Klik tengah", "Middle-click"))),
+            Row("Stopwatch", L.T("Mulai atau hentikan stopwatch dari mana saja.", "Start or stop the stopwatch from anywhere."), Key("Ctrl + Alt + S")),
+            Row(L.T("Timer cepat", "Quick timer"), L.T("Mulai timer dengan lama yang terakhir kamu pakai.", "Start a timer with the length you used last."), Key("Ctrl + Alt + T")),
+            Row(L.T("Pengingat di catatan", "Reminder in notes"), L.T("Ketik @15 lalu catatannya untuk diingatkan 15 menit lagi, atau @14.30 untuk jam tertentu.", "Type @15 and the note to be reminded in 15 minutes, or @14.30 for a set time."), Key("@15")),
             Row(L.T("Simpan file di rak", "Keep a file on the shelf"), L.T("Seret file ke pulau, lalu seret keluar saat dibutuhkan.", "Drag a file onto the island, then drag it out when you need it."), Key(L.T("Seret", "Drag"))),
             Row(L.T("Ganti lagu", "Change songs"), L.T("Seret pulau ke kiri atau kanan saat lagu diputar.", "Drag the island left or right while music plays."), Key(L.T("Geser", "Swipe"))),
             Row(L.T("Ubah volume", "Change volume"), L.T("Putar roda mouse di atas pulau.", "Scroll over the island."), Key(L.T("Roda mouse", "Mouse wheel"))),
@@ -712,6 +733,7 @@ public partial class SettingsWindow : Window
     {
         ("auto", "Otomatis", "Auto", "#9AA3B2"), ("violet", "Ungu", "Violet", "#A78BFA"), ("blue", "Biru", "Blue", "#60A5FA"),
         ("green", "Hijau", "Green", "#4ADE80"), ("orange", "Jingga", "Orange", "#FB923C"), ("pink", "Merah muda", "Pink", "#F472B6"),
+        ("red", "Merah", "Red", "#F87171"), ("yellow", "Kuning", "Yellow", "#FACC15"), ("teal", "Hijau toska", "Teal", "#2DD4BF"),
     };
 
     /// <summary>Warna aksen tetap untuk garis lagu dan cahaya, atau otomatis dari sampul lagu.</summary>
@@ -1122,6 +1144,7 @@ public partial class SettingsWindow : Window
         {
             ("black", L.T("Hitam", "Black")), ("graphite", L.T("Grafit", "Graphite")),
             ("midnight", L.T("Biru malam", "Midnight")), ("plum", L.T("Ungu tua", "Plum")),
+            ("forest", L.T("Hijau hutan", "Forest")), ("wine", L.T("Merah anggur", "Wine")),
         };
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
         var name = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#B69CFB")), MinWidth = 78, VerticalAlignment = VerticalAlignment.Center };

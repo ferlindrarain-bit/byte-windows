@@ -94,7 +94,38 @@ public static class WeatherService
                       $"&forecast_days=1&timezone=auto&temperature_unit={(fahrenheit ? "fahrenheit" : "celsius")}&wind_speed_unit={(fahrenheit ? "mph" : "kmh")}";
             using var resp = await http.GetAsync(url);
             if (!resp.IsSuccessStatusCode) return null;
-            return ParseCurrent(await resp.Content.ReadAsStringAsync());
+            var text = await resp.Content.ReadAsStringAsync();
+            var w = ParseCurrent(text);
+            if (w != null) SaveCache(CacheKey(lat, lon, fahrenheit), text);
+            return w;
+        }
+        catch { return null; }
+    }
+
+    // ---------------- Cuaca terakhir disimpan, supaya langsung tampil saat Byte dibuka ----------------
+    private sealed class CacheFile { public string Key { get; set; } = ""; public DateTime At { get; set; } public string Json { get; set; } = ""; }
+    private static string CachePath => System.IO.Path.Combine(ByteIsland.Settings.Folder, "weather-cache.json");
+    private static string CacheKey(double lat, double lon, bool f) => string.Create(CultureInfo.InvariantCulture, $"{lat:0.###},{lon:0.###},{f}");
+
+    private static void SaveCache(string key, string json)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(ByteIsland.Settings.Folder);
+            System.IO.File.WriteAllText(CachePath, JsonSerializer.Serialize(new CacheFile { Key = key, At = DateTime.Now, Json = json }));
+        }
+        catch { }
+    }
+
+    /// <summary>Cuaca yang tersimpan untuk kota ini, kalau umurnya kurang dari 3 jam.</summary>
+    public static WeatherNow? Cached(double lat, double lon, bool fahrenheit)
+    {
+        try
+        {
+            if (!System.IO.File.Exists(CachePath)) return null;
+            var c = JsonSerializer.Deserialize<CacheFile>(System.IO.File.ReadAllText(CachePath));
+            if (c == null || c.Key != CacheKey(lat, lon, fahrenheit) || (DateTime.Now - c.At).TotalHours > 3) return null;
+            return ParseCurrent(c.Json) is { } w ? w with { At = c.At } : null;
         }
         catch { return null; }
     }

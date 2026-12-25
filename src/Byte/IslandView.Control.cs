@@ -26,7 +26,7 @@ public partial class IslandView
     private const string CcMicFill = "M12,3 A3,3 0 0 1 15,6 V12 A3,3 0 0 1 9,12 V6 A3,3 0 0 1 12,3 Z";
     private const string CcMicStroke = "M6,11.5 A6,6 0 0 0 18,11.5 M12,17.5 V21";
     private const string CcMicOff = "M6,11.5 A6,6 0 0 0 18,11.5 M12,17.5 V21 M4.5,3.5 L19.5,20.5";
-    private const string FocusRing = "M12,3 A9,9 0 1 1 11.99,3 Z M12,7.5 A4.5,4.5 0 1 1 11.99,7.5 Z";
+    private const string FocusRing = "M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 Z M7.5,12 A4.5,4.5 0 1 0 16.5,12 A4.5,4.5 0 1 0 7.5,12 Z";
     private const string NoteStroke = "M6.5,3.5 H14 L18.5,8 V19 A1.5,1.5 0 0 1 17,20.5 H6.5 A1.5,1.5 0 0 1 5,19 V5 A1.5,1.5 0 0 1 6.5,3.5 Z M13.5,3.5 V8.5 H18.5 M8.5,12.5 H15 M8.5,16 H13";
     private const string SnipStroke = "M6,3.5 V18 H20.5 M3.5,6 H18 V20.5 M10,10 L14,14";
     private const string LockStroke = "M6,10.5 H18 A1.5,1.5 0 0 1 19.5,12 V19 A1.5,1.5 0 0 1 18,20.5 H6 A1.5,1.5 0 0 1 4.5,19 V12 A1.5,1.5 0 0 1 6,10.5 Z M8,10.5 V7.5 A4,4 0 0 1 16,7.5 V10.5 M12,14.5 V16.5";
@@ -77,6 +77,7 @@ public partial class IslandView
 
     private sealed class CcTile
     {
+        public bool Mic;
         public Button Button = null!;
         public Border Box = null!;
         public Avalonia.Controls.Shapes.Path Fill = null!, Stroke = null!;
@@ -98,36 +99,25 @@ public partial class IslandView
         foreach (var old in _ccTiles) _bounce.Remove(old.Icon);
         _ccTiles.Clear();
         bool win = OperatingSystem.IsWindows() || App.PreviewMode;
-        AddTile(L.T("Senyap", "Quiet"), CcMoon, null, Color.FromRgb(167, 139, 250), () => Quiet,
-                () => MenuAction?.Invoke(Quiet ? "dndoff" : "dnd1h"));
-        AddTile(L.T("Mode gelap", "Dark mode"), ThemeFill, null, Color.FromRgb(129, 140, 248), () => win && SystemActions.IsDark(),
-                () => MenuAction?.Invoke("theme"), enabled: win);
-        AddTile(L.T("Bisukan mic", "Mute mic"), null, null, Red, () => _micMuted, ToggleMic, enabled: _src?.MicAvailable == true, mic: true);
-        AddTile(L.T("Fokus", "Focus"), null, FocusRing, Teal, () => FocusRunning, ToggleFocus);
-        AddTile("Stopwatch", null, StopwatchStroke, SwBlue, () => StopwatchActive, () => { if (StopwatchActive) StopStopwatch(); else StartStopwatch(); });
-        AddTile(L.T("Catatan", "Notes"), null, NoteStroke, Color.FromRgb(251, 191, 36), () => false,
-                () => { CloseControl(); MenuAction?.Invoke("notes"); }, enabled: Settings.Current.NotesEnabled);
-        AddTile(L.T("Tangkapan", "Screenshot"), null, SnipStroke, Color.FromRgb(244, 114, 182), () => false,
-                () => { CloseControl(); MenuAction?.Invoke("snip"); }, enabled: win);
-        AddTile(L.T("Kunci layar", "Lock"), null, LockStroke, Color.FromRgb(203, 213, 225), () => false,
-                () => { CloseControl(); MenuAction?.Invoke("lock"); }, enabled: win);
-        AddTile(L.T("Unduhan", "Downloads"), null, DownArrowStroke, Color.FromRgb(125, 180, 255), () => false,
-                () => { CloseControl(); OpenFolder(FolderWatcher.DownloadsFolder); });
-        AddTile(L.T("Salinan", "Clipboard"), null, ClipBoardStroke, Mint, () => false,
-                () => { CloseControl(); ToggleClipHistory(); }, enabled: Settings.Current.ClipHistory);
-        AddTile(L.T("Riwayat", "Notices"), null, BellStroke, Color.FromRgb(167, 139, 250), () => false,
-                () => { CloseControl(); ToggleHistory(); });
-        AddTile(L.T("Pengaturan", "Settings"), null, GearStroke, Color.FromRgb(203, 213, 225), () => false,
-                () => { CloseControl(); MenuAction?.Invoke("settings"); });
+        var keys = CcChosen;
+        foreach (var key in keys) AddTileFor(key, win);
+        CcTiles.Rows = Math.Max(1, (keys.Count + 3) / 4);
 
         CcSliders.Children.Clear();
         _ccVol = _ccBright = null;
-        double h = 44 + 3 * 72 + 4;
+        double h = 44 + CcTiles.Rows * 72 + 4;
+        h += AddMediaRow();
         UpdateCcHeader();
         if (_src != null && _src.Volume >= 0)
         {
             (_ccVol, _ccVolText) = AddSlider(SpeakerStroke, _src.Volume, v => { _src.SetVolume(v); });
             h += 34;
+            // Nama perangkat suara yang sedang dipakai, di bawah penggeser volume.
+            if (!string.IsNullOrWhiteSpace(_outputName))
+            {
+                CcSliders.Children.Add(new TextBlock { Text = _outputName, FontSize = 10.5, Margin = new Thickness(28, -6, 0, 0), Foreground = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 });
+                h += 14;
+            }
         }
         if (_src != null && _src.Brightness >= 0)
         {
@@ -140,9 +130,72 @@ public partial class IslandView
         RefreshControl();
     }
 
+    /// <summary>Satu tombol Pusat Kontrol menurut kuncinya (lihat CcCatalog).</summary>
+    private void AddTileFor(string key, bool win)
+    {
+        switch (key)
+        {
+            case "quiet": AddTile(L.T("Senyap", "Quiet"), CcMoon, null, Color.FromRgb(167, 139, 250), () => Quiet, () => MenuAction?.Invoke(Quiet ? "dndoff" : "dnd1h")); break;
+            case "dark": AddTile(L.T("Mode gelap", "Dark mode"), ThemeFill, null, Color.FromRgb(129, 140, 248), () => win && SystemActions.IsDark(), () => MenuAction?.Invoke("theme"), enabled: win); break;
+            case "mic": AddTile(L.T("Bisukan mic", "Mute mic"), null, null, Red, () => _micMuted, ToggleMic, enabled: _src?.MicAvailable == true, mic: true); break;
+            case "focus": AddTile(L.T("Fokus", "Focus"), null, FocusRing, Teal, () => FocusRunning, ToggleFocus); break;
+            case "stopwatch": AddTile("Stopwatch", null, StopwatchStroke, SwBlue, () => StopwatchActive, () => { if (StopwatchActive) StopStopwatch(); else StartStopwatch(); }); break;
+            case "notes": AddTile(L.T("Catatan", "Notes"), null, NoteStroke, Color.FromRgb(251, 191, 36), () => false, () => { CloseControl(); MenuAction?.Invoke("notes"); }, enabled: Settings.Current.NotesEnabled); break;
+            case "snip": AddTile(L.T("Tangkapan", "Screenshot"), null, SnipStroke, Color.FromRgb(244, 114, 182), () => false, () => { CloseControl(); MenuAction?.Invoke("snip"); }, enabled: win); break;
+            case "lock": AddTile(L.T("Kunci layar", "Lock"), null, LockStroke, Color.FromRgb(203, 213, 225), () => false, () => { CloseControl(); MenuAction?.Invoke("lock"); }, enabled: win); break;
+            case "downloads": AddTile(L.T("Unduhan", "Downloads"), null, DownArrowStroke, Color.FromRgb(125, 180, 255), () => false, () => { CloseControl(); OpenFolder(FolderWatcher.DownloadsFolder); }); break;
+            case "clips": AddTile(L.T("Salinan", "Clipboard"), null, ClipBoardStroke, Mint, () => false, () => { CloseControl(); ToggleClipHistory(); }, enabled: Settings.Current.ClipHistory); break;
+            case "history": AddTile(L.T("Riwayat", "Notices"), null, BellStroke, Color.FromRgb(167, 139, 250), () => false, () => { CloseControl(); ToggleHistory(); }); break;
+            case "settings": AddTile(L.T("Pengaturan", "Settings"), null, GearStroke, Color.FromRgb(203, 213, 225), () => false, () => { CloseControl(); MenuAction?.Invoke("settings"); }); break;
+            case "awake": AddTile(L.T("Tetap menyala", "Stay awake"), null, CoffeeStroke, Color.FromRgb(251, 146, 60), () => KeepAwake, ToggleKeepAwake, enabled: win); break;
+            case "mute": AddTile(L.T("Bisukan suara", "Mute sound"), null, SpeakerOffStroke, Red, () => _src?.SpeakerMuted == true, () => _src?.ToggleSpeakerMute(), enabled: _src != null && _src.Volume >= 0); break;
+            case "wifi": AddTile("Wi-Fi", null, WifiStroke, Color.FromRgb(96, 165, 250), () => false, () => { CloseControl(); OpenUri("ms-settings:network-wifi"); }, enabled: win); break;
+            case "bluetooth": AddTile("Bluetooth", null, BtGlyph, Color.FromRgb(96, 165, 250), () => false, () => { CloseControl(); OpenUri("ms-settings:bluetooth"); }, enabled: win); break;
+            case "night": AddTile(L.T("Lampu malam", "Night light"), null, NightStroke, Color.FromRgb(251, 191, 36), () => false, () => { CloseControl(); OpenUri("ms-settings:nightlight"); }, enabled: win); break;
+            case "calc": AddTile(L.T("Kalkulator", "Calculator"), null, CalcStroke, Color.FromRgb(110, 231, 168), () => false, () => { CloseControl(); MenuAction?.Invoke("calc"); }, enabled: Settings.Current.NotesEnabled); break;
+            case "pick": AddTile(L.T("Ambil warna", "Pick color"), null, PickStroke, Color.FromRgb(244, 114, 182), () => false, () => { CloseControl(); MenuAction?.Invoke("pick"); }, enabled: win); break;
+            case "bin": AddTile(L.T("Sampah", "Recycle Bin"), null, BinStroke, Color.FromRgb(203, 213, 225), () => false, () => { CloseControl(); OpenUri("shell:RecycleBinFolder"); }, enabled: win); break;
+        }
+    }
+
+    /// <summary>Kontrol lagu mini di atas penggeser, saat ada lagu.</summary>
+    private double AddMediaRow()
+    {
+        var m = _media;
+        if (m == null || _src == null) return 0;
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Height = 40, Margin = new Thickness(0, 0, 0, 6) };
+        var art = new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(8), ClipToBounds = true, Background = new SolidColorBrush(Color.FromRgb(34, 34, 34)) };
+        if (m.Thumbnail != null) art.Child = new Image { Source = m.Thumbnail, Stretch = Stretch.UniformToFill };
+        g.Children.Add(art);
+        var t = new StackPanel { Margin = new Thickness(10, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        t.Children.Add(new TextBlock { Text = m.Title, FontSize = 12.5, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 });
+        if (!string.IsNullOrWhiteSpace(m.Artist))
+            t.Children.Add(new TextBlock { Text = m.Artist, FontSize = 11, Foreground = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 });
+        Grid.SetColumn(t, 1);
+        g.Children.Add(t);
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        Button B(string data, bool fillIt, string name, Func<System.Threading.Tasks.Task> act)
+        {
+            var p = new Avalonia.Controls.Shapes.Path { Data = StreamGeometry.Parse(data), Width = 14, Height = 14, Stretch = Stretch.Uniform };
+            if (fillIt) p.Fill = Brushes.White; else { p.Stroke = Brushes.White; p.StrokeThickness = 2.2; p.StrokeLineCap = PenLineCap.Round; }
+            var b = new Button { Content = p, Padding = new Thickness(8) };
+            b.Classes.Add("icon");
+            Avalonia.Automation.AutomationProperties.SetName(b, name);
+            b.Click += (_, _) => { _ = act(); };
+            return b;
+        }
+        btns.Children.Add(B("M19,5 V19 L8.5,12 Z M5,5 H7.6 V19 H5 Z", true, L.T("Lagu sebelumnya", "Previous"), _src.PreviousAsync));
+        btns.Children.Add(B(m.IsPlaying ? "M7,5 H10 V19 H7 Z M14,5 H17 V19 H14 Z" : "M7,4.5 L19,12 L7,19.5 Z", true, m.IsPlaying ? L.T("Jeda", "Pause") : L.T("Putar", "Play"), _src.PlayPauseAsync));
+        btns.Children.Add(B("M5,5 V19 L15.5,12 Z M16.4,5 H19 V19 H16.4 Z", true, L.T("Lagu berikutnya", "Next"), _src.NextAsync));
+        Grid.SetColumn(btns, 2);
+        g.Children.Add(btns);
+        CcSliders.Children.Add(g);
+        return 46;
+    }
+
     private void AddTile(string label, string? fill, string? stroke, Color tint, Func<bool> active, Action act, bool enabled = true, bool mic = false)
     {
-        var t = new CcTile { Active = active, Tint = tint };
+        var t = new CcTile { Active = active, Tint = tint, Mic = mic };
         t.Fill = new Avalonia.Controls.Shapes.Path { Data = fill == null ? (mic ? StreamGeometry.Parse(CcMicFill) : null) : StreamGeometry.Parse(fill) };
         t.Stroke = new Avalonia.Controls.Shapes.Path
         {
@@ -172,6 +225,8 @@ public partial class IslandView
         Avalonia.Automation.AutomationProperties.SetName(t.Button, full);
         ToolTip.SetTip(t.Button, full);
         t.Button.Click += (_, _) => { try { act(); } catch (Exception ex) { Dbg("cc: " + ex.Message); } RefreshControl(); };
+        // Klik kanan tombol: buka Pengaturan untuk memilih tombol yang tampil.
+        t.Button.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Right) { e.Handled = true; CloseControl(); MenuAction?.Invoke("settings-cc"); } };
         CcTiles.Children.Add(t.Button);
         _ccTiles.Add(t);
     }
@@ -228,7 +283,7 @@ public partial class IslandView
             t.Fill.Fill = fg;
             t.Stroke.Stroke = fg;
             t.Label.Foreground = fg;
-            if (ReferenceEquals(t, _ccTiles.ElementAtOrDefault(2)))
+            if (t.Mic)
                 t.Stroke.Data = StreamGeometry.Parse(on ? CcMicOff : CcMicStroke);
         }
         if (_src == null || _ccDragging) return;
@@ -418,7 +473,7 @@ public partial class IslandView
             var col = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             col.Children.Add(new TextBlock
             {
-                Text = Settings.Current.ClockFormat == "12" ? h.Time.ToString("h tt", System.Globalization.CultureInfo.InvariantCulture) : L.Hm(h.Time),
+                Text = Settings.Current.Use12h ? h.Time.ToString("h tt", System.Globalization.CultureInfo.InvariantCulture) : L.Hm(h.Time),
                 FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), HorizontalAlignment = HorizontalAlignment.Center,
             });
             col.Children.Add(new WeatherIcon { Kind = h.Kind, IsDay = h.IsDay, Size = 16, HorizontalAlignment = HorizontalAlignment.Center });

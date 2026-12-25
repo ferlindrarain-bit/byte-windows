@@ -27,7 +27,7 @@ public static class Updater
     /// <summary>Unduh dan pasang. progress: 0..1 selama mengunduh. Mengembalikan Restarting kalau Byte baru sudah dijalankan.</summary>
     private static long _lastTotal;
 
-    public static async Task<Outcome> InstallAsync(string zipUrl, string version, Action<double> progress)
+    public static async Task<Outcome> InstallAsync(string zipUrl, string version, Action<double> progress, string? sha256 = null)
     {
         if (!Supported || string.IsNullOrEmpty(zipUrl) || !zipUrl.StartsWith(UpdateChecker.DownloadPrefix, StringComparison.Ordinal))
             return Outcome.NoFile;
@@ -71,6 +71,14 @@ public static class Updater
             long got = new FileInfo(zipPath).Length;
             if (_lastTotal > 0 && got != _lastTotal) { TryDelete(zipPath); return Outcome.Failed; }
             if (got < 1_000_000) { TryDelete(zipPath); return Outcome.Failed; }
+            // Sidik SHA-256 dari GitHub harus sama persis, kalau tersedia.
+            if (sha256 != null)
+            {
+                string actual;
+                await using (var fs = File.OpenRead(zipPath))
+                    actual = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(fs)).ToLowerInvariant();
+                if (actual != sha256) { TryDelete(zipPath); return Outcome.Failed; }
+            }
 
             // Rilis yang hanya berisi Byte.exe (tanpa zip) juga bisa dipakai.
             bool plainExe = zipUrl.EndsWith("/" + UpdateChecker.ExeName, StringComparison.OrdinalIgnoreCase);

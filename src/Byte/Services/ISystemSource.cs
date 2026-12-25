@@ -96,6 +96,13 @@ public interface ISystemSource : IDisposable
     event Action<bool>? InternetChanged;
     /// <summary>Sesuatu baru saja disalin (hanya jenis dan jumlahnya, bukan isinya).</summary>
     event Action<ClipInfo>? ClipboardChanged;
+    /// <summary>Perangkat suara utama berganti (nama perangkatnya). Juga dipanggil sekali di awal.</summary>
+    event Action<string>? OutputDeviceChanged;
+    /// <summary>Tersambung ke jaringan Wi-Fi lain (namanya).</summary>
+    event Action<string>? NetworkNameChanged;
+    /// <summary>Bisukan atau bunyikan lagi suara komputer.</summary>
+    void ToggleSpeakerMute();
+    bool SpeakerMuted { get; }
     /// <summary>Unduhan selesai atau tangkapan layar baru tersimpan.</summary>
     event Action<FileNotice>? FileArrived;
     /// <summary>Perangkat Bluetooth tersambung atau terputus.</summary>

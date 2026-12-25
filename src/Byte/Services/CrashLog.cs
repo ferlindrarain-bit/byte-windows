@@ -34,7 +34,7 @@ public static class CrashLog
             {
                 var p = PathName;
                 Directory.CreateDirectory(Path.GetDirectoryName(p)!);
-                if (File.Exists(p) && new FileInfo(p).Length > 256 * 1024) File.Delete(p);
+                if (File.Exists(p) && new FileInfo(p).Length > 256 * 1024) File.Copy(p, p + ".old", overwrite: true); if (File.Exists(p) && new FileInfo(p).Length > 256 * 1024) File.Delete(p);
                 File.AppendAllText(p, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {what}: {ex}{Environment.NewLine}");
             }
         }

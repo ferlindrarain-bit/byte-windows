@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 3.1.0)
+# Byte untuk Windows (versi 4.0.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,6 +6,12 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
+- **Alarm dan waktu tidur (baru di 4.0):** di Pengaturan, Lainnya, nyalakan Alarm harian lalu pilih jam dan menitnya. Alarm berbunyi dan pulau menyala, termasuk saat Jangan Ganggu. Klik **Tunda 5 mnt** untuk menunda. Ada juga pengingat tidur sekali tiap malam, dan pengatur waktu tidur yang menjeda lagu setelah 15 sampai 90 menit (mulai dari menu tray, Lagu, atau tombol Mulai di Pengaturan, Lainnya). Byte harus menyala dan komputer tidak dalam mode tidur supaya alarm berbunyi.
+- **Pengingat di catatan (baru di 4.0):** di catatan cepat, ketik **@15 Telepon Ibu** untuk diingatkan 15 menit lagi, atau **@14.30 Rapat** untuk jam tertentu. Klik kanan catatan untuk menyematkannya di atas. Kalau terhapus, klik tulisan "klik untuk urungkan" dalam 6 detik.
+- **Kalkulator lebih pintar (baru di 4.0):** =20% dari 1.250.000, =akar 81, =5 km ke mil, =10 kg ke lb, =100 f ke c, =2 jam ke menit, =3 gb ke mb, dan **ans** untuk hasil sebelumnya. Titik dipakai sebagai pemisah ribuan dan koma sebagai desimal.
+- **Pusat Kontrol pilihanmu (baru di 4.0):** di Pengaturan, Lainnya, klik nama tombol untuk menambah atau menghapusnya, sampai 16 tombol. Tombol baru: Tetap menyala (layar tidak mati sendiri), Bisukan suara, Wi-Fi, Bluetooth, Lampu malam, Kalkulator, Ambil warna, dan Tempat sampah. Saat lagu diputar, ada kontrol lagu mini. Klik kanan tombol untuk langsung membuka halaman pilihan.
+- **Tanggal dan waktu (baru di 4.0):** tanggal Hijriah dan pasaran Jawa bisa dinyalakan di Pengaturan, Lainnya. Waktu Imsak tampil saat kursor diarahkan ke jadwal sholat, dan saat Ramadan langsung di pulau. Tiap Senin pagi pulau menampilkan lama fokus dan waktu layar minggu lalu. Timer dan stopwatch tetap jalan walau Byte dibuka ulang.
+- **Pemberitahuan baru (baru di 4.0):** saat suara pindah perangkat, saat Wi-Fi berganti, saat baterai tinggal 5 persen, saat baterai sampai batas isi daya yang kamu pilih, dan saat kamu menyalin kode warna atau tautan. Semuanya bisa dimatikan di Pengaturan, Lainnya.
 - **Hello dari HP (baru di 3.1):** saat HP-mu tersambung ke laptop lewat Bluetooth, pulau menyapa "Hello" dengan nama HP-nya. HP harus sudah dipasangkan (pair) dengan laptop dan benar-benar tersambung, misalnya lewat Phone Link, tethering Bluetooth, atau kirim file. Sekadar dipasangkan saja belum dihitung tersambung. Paling banyak sekali tiap 10 menit untuk HP yang sama. Bisa dimatikan di Pengaturan, Fitur, "Sapaan Hello dari HP".
 - **Kapan pulau menyingkir (baru di 3.1):** dengan pilihan Pintar (bawaan), pulau hanya mengecil jadi garis tipis kalau di sampingnya ada tab, tulisan, atau tombol, misalnya tab Chrome. Kalau jendela di belakangnya hanya berupa latar polos, pulau tetap tampil. Byte hanya membaca warna dua jalur kecil di kiri dan kanan pulau untuk memutuskannya, tidak menyimpan gambar apa pun. Pilih Selalu di Pengaturan, Umum, "Kapan menyingkir" untuk cara lama.
 - **Jadwal sholat (baru di 3.0):** nyalakan di Pengaturan, Fitur, "Jadwal sholat". Waktu sholat berikutnya tampil saat pulau terbuka, dengan pengingat 10 menit sebelumnya dan saat waktunya tiba. Waktu dihitung di komputermu dengan cara Kemenag (Subuh 20°, Isya 18°, ditambah 2 menit kehati-hatian) dari kota yang dipilih di bagian Cuaca, jadi tidak perlu internet. Jadwal lengkap hari ini tampil di halaman yang sama. Kalau berbeda satu dua menit dengan jadwal masjid setempat, itu wajar.
@@ -90,6 +96,9 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 - **Tombol pintas Ctrl+Alt+Spasi (baru di 3.0):** membuka pulau tanpa mouse.
 - **Tombol pintas Ctrl+Alt+P (baru di 3.0):** mengambil warna di bawah kursor.
 - **Tombol pintas Ctrl+Alt+H (baru di 3.0):** membuka riwayat pemberitahuan.
+- **Tombol pintas Ctrl+Alt+S (baru di 4.0):** memulai atau menghentikan stopwatch.
+- **Tombol pintas Ctrl+Alt+T (baru di 4.0):** memulai timer dengan lama yang terakhir dipakai.
+- **Klik tengah tanpa lagu (baru di 4.0):** membuka catatan cepat.
 
 Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTube di Chrome atau Edge, Media Player, dan aplikasi lain yang muncul di panel media Windows.
 
@@ -115,7 +124,8 @@ Klik kanan ikon Byte di tray, lalu pilih **Pengaturan…**. Semua perubahan lang
 - **Umum:** Bahasa, Mulai bersama Windows, gaya gerak (Lembut, Normal, Cepat), menyingkir saat atas layar tertutup, ukur kehalusan gerak, Jangan Ganggu, dan pemeriksaan versi baru (otomatis atau tombol "Periksa sekarang").
 - **Tampilan:** ukuran pulau (Kecil, Normal, Besar), jarak pulau dari atas layar (0 sampai 40 piksel), layar tempat pulau tampil (untuk yang memakai dua monitor), dan warna yang mengikuti sampul lagu.
 - **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, geser untuk ganti lagu, cuaca (kota dan satuan suhu), riwayat salinan, hitung mundur, pemakaian komputer, pengingat mata dan minum, pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, unduhan, tangkapan layar, teks tersalin, kilau di tepi pulau, tanda mikrofon dan kamera, tombol bisukan mikrofon, rak file, mode fokus (lama sesi dan Jangan Ganggu otomatis), dan bunyi saat timer habis.
-- **Tentang:** daftar pintasan, tombol untuk membuka folder pengaturan, dan tombol untuk mengembalikan pengaturan awal.
+- **Lainnya (baru di 4.0):** pengatur waktu tidur, ukuran dan waktu lirik, alarm, pengingat tidur, tanggal Hijriah dan pasaran, batas isi daya, pemberitahuan perangkat suara dan Wi-Fi, jumlah riwayat, bunyi pemberitahuan, tombol Pusat Kontrol, transparansi dan kilau pulau, persen baterai, tepi kontras tinggi, dan pintasan papan ketik.
+- **Tentang:** tanggal rilis, tombol "Salin info Byte", daftar pintasan, tombol untuk membuka folder pengaturan, dan tombol untuk mengembalikan pengaturan awal.
 
 ## Menu di ikon tray
 
@@ -125,11 +135,14 @@ Klik kanan ikon Byte di tray:
 - **Sembunyikan Byte:** menyembunyikan atau menampilkan lagi. Klik kiri pada ikon atau tombol Ctrl+Alt+B juga melakukan hal yang sama.
 - **Tampilkan lirik lagu:** menyalakan atau mematikan lirik.
 - **Timer:** mulai mode fokus, mulai timer 1 sampai 60 menit, atau batalkan timer yang sedang berjalan.
+- **Lagu (baru di 4.0):** hentikan lagu setelah 15 sampai 90 menit, batalkan, atau salin judul lagu.
 - **Bisukan mikrofon:** centang untuk membisukan semua mikrofon, hapus centang untuk mengaktifkannya lagi.
 - **Riwayat salinan:** membuka daftar teks yang tadi kamu salin.
 - **Jangan ganggu:** selama 1 jam, 3 jam, sampai besok pagi, atau matikan.
 - **Mulai bersama Windows:** centang supaya Byte ikut menyala setiap kali kamu masuk ke Windows.
-- **Perbarui ke Byte versi baru:** hanya muncul kalau ada versi baru. Byte memasangnya sendiri lalu mulai ulang.
+- **Perbarui ke Byte versi baru:** hanya muncul kalau ada versi baru. Byte memasangnya sendiri lalu mulai ulang. Sejak 4.0, file unduhannya dicocokkan dulu dengan sidik SHA-256 dari GitHub. "Lewati versi ini" menyembunyikannya sampai versi berikutnya.
+- **Periksa pembaruan sekarang (baru di 4.0):** memeriksa versi baru saat itu juga.
+- **Buka catatan sebagai teks (baru di 4.0):** semua catatan cepat dalam satu file teks.
 - **Keluar:** menutup Byte.
 
 Pilihan "Ukur kehalusan gerak" sekarang ada di Pengaturan > Umum. Kalau dinyalakan, arahkan kursor ke ikon Byte di tray setelah pulau bergerak untuk melihat berapa gambar per detik yang berhasil digambar. Angka sekitar 60 (atau lebih) berarti lancar.

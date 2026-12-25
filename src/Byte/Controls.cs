@@ -142,6 +142,10 @@ public sealed class BatteryGlyph : Control
 
     public static readonly Color Green = Color.FromRgb(74, 222, 128);
     public static readonly Color Red = Color.FromRgb(255, 92, 92);
+    public static readonly Color Amber = Color.FromRgb(251, 191, 36);
+    /// <summary>Batas baterai lemah (dari Pengaturan) dan apakah ikonnya berwarna.</summary>
+    public static int LowAt = 20;
+    public static bool Colored = true;
 
     protected override Size MeasureOverride(Size availableSize) => new(27 * Scale, 13 * Scale);
 
@@ -155,7 +159,7 @@ public sealed class BatteryGlyph : Control
             new RoundedRect(new Rect(25 * s, 4.2 * s, 1.8 * s, 4.6 * s), 0.9 * s));
 
         int p = Math.Clamp(Percent, 0, 100);
-        var color = Charging ? Green : p <= 20 ? Red : Colors.White;
+        var color = !Colored ? Colors.White : Charging ? Green : p <= LowAt ? Red : p <= LowAt + 10 ? Amber : Colors.White;
         double fw = Math.Max(1.5 * s, (body.Width - 3.2 * s) * p / 100.0);
         ctx.DrawRectangle(new SolidColorBrush(color), null,
             new RoundedRect(new Rect(body.X + 1.6 * s, body.Y + 1.6 * s, fw, body.Height - 3.2 * s), 2 * s));
@@ -202,6 +206,9 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
     private double _radius;
     private static readonly IBrush Black = Brushes.Black;
     private static readonly IPen Edge = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x16, 255, 255, 255)), 1);
+    private static readonly IPen StrongEdge = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x70, 255, 255, 255)), 1.4);
+    /// <summary>Garis tepi lebih terang (Pengaturan, Tampilan: tepi kontras tinggi).</summary>
+    public static bool HighContrast;
     private IBrush _fill = Black;
     private IPen? _accentEdge;
 
@@ -211,6 +218,8 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
         "graphite" => Color.FromRgb(0x1D, 0x1D, 0x21),
         "midnight" => Color.FromRgb(0x0B, 0x16, 0x33),
         "plum" => Color.FromRgb(0x1F, 0x10, 0x36),
+        "forest" => Color.FromRgb(0x0B, 0x24, 0x1A),
+        "wine" => Color.FromRgb(0x2E, 0x0E, 0x16),
         _ => Colors.Black,
     };
 
@@ -242,6 +251,9 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
     /// Kilau cahaya yang berputar di tepi pulau (misalnya saat pengisi daya dicolok).
     /// 0..1 = kemajuan kilau, di bawah 0 = mati.
     /// </summary>
+    /// <summary>Kekuatan kilau dari Pengaturan: lembut, normal, atau terang.</summary>
+    public static double GlowScale = 1.0;
+
     public void SetGlow(double progress, Color color)
     {
         if (progress == _glow && color == _glowColor) return;
@@ -258,7 +270,7 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
         bool thin = _rect.Height <= 10;
         context.DrawRectangle(thin ? Black : _fill, null, rr);
         if (!thin)
-            context.DrawRectangle(null, _accentEdge ?? Edge, new RoundedRect(_rect.Deflate(_accentEdge != null ? 0.9 : 0.6), Math.Max(0, _radius - (_accentEdge != null ? 0.9 : 0.6))));
+            context.DrawRectangle(null, _accentEdge ?? (HighContrast ? StrongEdge : Edge), new RoundedRect(_rect.Deflate(_accentEdge != null ? 0.9 : 0.6), Math.Max(0, _radius - (_accentEdge != null ? 0.9 : 0.6))));
         if (_glow >= 0 && _glow <= 1 && _rect.Height > 10) DrawGlow(context);
     }
 
@@ -269,7 +281,7 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
         double fade = p < 0.15 ? p / 0.15 : 1 - Math.Pow((p - 0.15) / 0.85, 1.6);
         fade = Math.Clamp(fade, 0, 1);
         var c = _glowColor;
-        Color A(double a) => Color.FromArgb((byte)Math.Round(255 * Math.Clamp(a * fade, 0, 1)), c.R, c.G, c.B);
+        Color A(double a) => Color.FromArgb((byte)Math.Round(255 * Math.Clamp(a * fade * GlowScale, 0, 1)), c.R, c.G, c.B);
         // Dua kilau berlawanan yang berputar mengelilingi pulau.
         var brush = new ConicGradientBrush
         {

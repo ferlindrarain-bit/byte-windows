@@ -29,9 +29,30 @@ internal static class Program
         catch (Exception ex)
         {
             Services.CrashLog.Write("Byte berhenti", ex);
+            TryRestart(args);
             throw;
         }
     }
+
+    /// <summary>
+    /// Setelah berhenti karena galat, Byte dijalankan ulang sekali. Kalau galat terjadi kurang dari satu menit
+    /// setelah mulai, atau ini sudah hasil mulai ulang, Byte tidak dijalankan lagi supaya tidak berulang-ulang.
+    /// </summary>
+    private static void TryRestart(string[] args)
+    {
+        try
+        {
+            if (Array.IndexOf(args, RestartedArg) >= 0) return;
+            if ((DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds < 60) return;
+            var exe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return;
+            try { _mutex?.ReleaseMutex(); } catch { }
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, RestartedArg) { UseShellExecute = false });
+        }
+        catch { }
+    }
+
+    public const string RestartedArg = "--restarted";
 
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
