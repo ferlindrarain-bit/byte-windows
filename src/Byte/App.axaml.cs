@@ -103,6 +103,10 @@ public partial class App : Application
                     case "pick": PickColor(); break;
                     case "calc": if (_userHidden) SetHidden(false); _win?.OpenNotesWith("="); break;
                     case "settings-cc": OpenSettings("more"); break;
+                    case "settings-more": OpenSettings("more"); break;
+                    case "settings-extra": OpenSettings("extra"); break;
+                    case "taskmgr": SystemActions.Run("taskmgr.exe"); break;
+                    case "sound": SystemActions.Run("control.exe", "mmsys.cpl"); break;
                 }
             };
 #if WINDOWS
@@ -192,6 +196,13 @@ public partial class App : Application
         var w = await WeatherService.CurrentAsync(s.WeatherLat, s.WeatherLon, s.WeatherUnit == "f");
         if (gen != _wxGen) return;
         // Kalau gagal (misalnya internet putus), cuaca lama tetap tampil paling lama 3 jam.
+        // Kualitas udara, permintaan terpisah ke Open-Meteo dengan koordinat kota yang sama.
+        if (w != null && s.AirQuality)
+        {
+            int aqi = await WeatherService.AqiAsync(s.WeatherLat, s.WeatherLon);
+            if (gen != _wxGen) return;
+            if (aqi >= 0) w = w with { Aqi = aqi };
+        }
         if (w != null) _win?.View.SetWeather(w);
         else if (_win?.View.WeatherAge is { } age && age > TimeSpan.FromHours(3)) _win.View.SetWeather(null);
     }
@@ -296,6 +307,16 @@ public partial class App : Application
         Label(clip, () => L.T("Riwayat salinan (Ctrl+Alt+V)", "Clipboard history (Ctrl+Alt+V)"));
         clip.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.ToggleClipHistory(); };
         menu.Add(clip);
+
+        // Baru di 5.0: kalender dan lagu hari ini juga ada di menu tray.
+        var cal = new NativeMenuItem();
+        Label(cal, () => L.T("Kalender (Ctrl+Alt+K)", "Calendar (Ctrl+Alt+K)"));
+        cal.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Calendar); };
+        menu.Add(cal);
+        var songs = new NativeMenuItem();
+        Label(songs, () => L.T("Lagu hari ini (Ctrl+Alt+L)", "Songs today (Ctrl+Alt+L)"));
+        songs.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Songs); };
+        menu.Add(songs);
 
         // Jangan Ganggu: pemberitahuan kecil disembunyikan untuk sementara.
         var dndMenu = new NativeMenu();
@@ -405,6 +426,8 @@ public partial class App : Application
         Hotkey.OnPick = () => Avalonia.Threading.Dispatcher.UIThread.Post(PickColor);
         Hotkey.OnHistory = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.ToggleHistory(); });
         Hotkey.OnStopwatch = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); if (_win == null) return; if (_win.View.StopwatchActive) _win.View.StopStopwatch(); else _win.View.StartStopwatch(); });
+        Hotkey.OnCalendar = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Calendar); });
+        Hotkey.OnSongs = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Songs); });
         Hotkey.OnTimer = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.StartTimer(Settings.Current.TimerMinutes); });
         // Ctrl+Alt+B: sembunyikan atau tampilkan Byte dari mana saja.
         if (Settings.Current.HotkeysOn)

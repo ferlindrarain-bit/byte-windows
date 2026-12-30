@@ -40,6 +40,7 @@ public partial class IslandView
         if (TimerRunning) CancelTimer();
         _swActive = true; _swRunning = true;
         _swStartedAt = DateTime.Now; _swAccum = TimeSpan.Zero; _swLastShown = -1;
+        _laps.Clear();   // lap dari stopwatch sebelumnya tidak terbawa
         UpdateTimerView();
         UpdateClock();
         SetActIcon(null, StopwatchStroke, SwBlue);
@@ -311,7 +312,7 @@ public partial class IslandView
     }
 
     // ================= Catatan cepat (Ctrl+Alt+N) =================
-    private sealed record Note(string Text, DateTime At, bool Done = false, bool Pinned = false, DateTime? RemindAt = null);
+    private sealed record Note(string Text, DateTime At, bool Done = false, bool Pinned = false, DateTime? RemindAt = null, bool Daily = false);
     private List<Note>? _notes;
     private bool _notesOpen;
     private double _noteH = 140;
@@ -351,7 +352,11 @@ public partial class IslandView
     public void OpenNotes()
     {
         if (!Settings.Current.NotesEnabled) return;
+        // Hanya satu panel terbuka sekaligus.
         if (_clipOpen) CloseClipHistory();
+        if (_ccOpen) CloseControl();
+        if (_histOpen) CloseHistory();
+        if (_panel != PanelKind.None) ClosePanel();
         _notesOpen = true;
         _popup = Popup.None;
         NoteInput.Text = "";
@@ -383,10 +388,17 @@ public partial class IslandView
     {
         var t = (NoteInput.Text ?? "").Trim();
         if (t.Length == 0 || _calcResult != null) return;
+        if (t.StartsWith('?')) return;   // pencarian, bukan catatan baru
         NoteInput.Text = "";
-        var (text, remind) = ParseReminder(t);
-        Notes.Insert(0, new Note(text, DateTime.Now, RemindAt: remind));
-        if (remind is { } r) _remindHint = L.T($"Diingatkan pukul {ClockOf(r)}", $"Reminder at {ClockOf(r)}");
+        // "!15 Masak mie": timer 15 menit dengan nama, tidak disimpan sebagai catatan.
+        if (TryLabeledTimer(t)) return;
+        // "@tiap 08.00 Minum obat": pengingat setiap hari pada jam itu.
+        var (text, remind, daily) = ParseDaily(t) is { } pd ? (pd.text, (DateTime?)pd.at, true)
+                                  : ParseTomorrow(t) is { } pt ? (pt.text, (DateTime?)pt.at, false)
+                                  : (ParseReminder(t).text, ParseReminder(t).at, false);
+        Notes.Insert(0, new Note(text, DateTime.Now, RemindAt: remind, Daily: daily));
+        if (remind is { } rr && !daily && rr.Date > DateTime.Today) _remindHint = L.T($"Diingatkan besok pukul {ClockOf(rr)}", $"Reminder tomorrow at {ClockOf(rr)}");
+        else if (remind is { } r) _remindHint = daily ? L.T($"Diingatkan tiap hari pukul {ClockOf(r)}", $"Reminder every day at {ClockOf(r)}") : L.T($"Diingatkan pukul {ClockOf(r)}", $"Reminder at {ClockOf(r)}");
         if (Notes.Count > NoteMax) Notes.RemoveRange(NoteMax, Notes.Count - NoteMax);
         SaveNotes();
         if (_notesOpen) { RebuildNoteRows(); Apply(); }
@@ -404,23 +416,33 @@ public partial class IslandView
 
     private void RebuildNoteRows()
     {
-        NoteTitle.Text = L.T("Catatan", "Notes");
+        int open = Notes.Count(x => !x.Done), done = Notes.Count - open;
+        NoteTitle.Text = Notes.Count == 0 ? L.T("Catatan", "Notes") : L.T($"Catatan · {open}", $"Notes · {open}");
+        BuildNoteActions(done);
         NoteHint.Text = _remindHint ?? L.T("Enter untuk simpan", "Enter to save");
         _remindHint = null;
         NoteHint.Cursor = null;
-        ToolTip.SetTip(NoteHint, L.T("Tips: =12*3 untuk hitung, @15 teks untuk pengingat 15 menit lagi, klik kanan catatan untuk menyematkan",
-                                     "Tips: =12*3 to calculate, @15 text for a reminder in 15 minutes, right-click a note to pin it"));
+        ToolTip.SetTip(NoteHint, L.T("Tips: =12*3 untuk hitung, =17 agustus untuk sisa hari, @15 teks untuk pengingat 15 menit lagi, @tiap 08.00 teks untuk pengingat harian, !15 teks untuk timer bernama, klik kanan catatan untuk menyematkan",
+                                     "Tips: =12*3 to calculate, =17 august for days left, @15 text for a reminder in 15 minutes, @daily 08:00 text for a daily reminder, !15 text for a named timer, right-click a note to pin it"));
         NoteInput.Watermark = L.T("Tulis catatan…", "Write a note…");
         NoteRows.Children.Clear();
         double h = 44 + 40 + 12;
         // Catatan yang disematkan selalu di atas.
-        var list = Notes.Where(n => n.Pinned).Concat(Notes.Where(n => !n.Pinned)).ToList();
+        IEnumerable<Note> rest = Notes.Where(n => !n.Pinned);
+        rest = Settings.Current.NoteSort switch
+        {
+            "old" => rest.OrderBy(n => n.At),
+            "az" => rest.OrderBy(n => n.Text, StringComparer.Create(L.Culture, true)),
+            _ => rest,
+        };
+        var list = Notes.Where(n => n.Pinned).Concat(rest).ToList();
+        if (!string.IsNullOrEmpty(_noteFilter)) list = list.Where(n => n.Text.Contains(_noteFilter, StringComparison.CurrentCultureIgnoreCase)).ToList();
         if (list.Count == 0)
         {
             NoteRows.Children.Add(new TextBlock
             {
-                Text = L.T("Belum ada catatan. Tersimpan di komputermu, dan klik catatan untuk menyalinnya.",
-                           "No notes yet. They're saved on your computer, and clicking one copies it."),
+                Text = L.T("Belum ada catatan. Coba =17 agustus, !15 Masak mie, atau @tiap 08.00 Minum obat.",
+                           "No notes yet. Try =17 august, !15 Cook noodles, or @daily 08:00 Take meds."),
                 TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(8, 2, 8, 0),
                 Foreground = new SolidColorBrush(Color.FromArgb(170, 255, 255, 255)),
             });
@@ -441,7 +463,7 @@ public partial class IslandView
             });
             var ago = new TextBlock
             {
-                Text = n.RemindAt is { } ra ? L.T($"ingat {ClockOf(ra)}", $"at {ClockOf(ra)}") : n.Pinned ? L.T("disematkan", "pinned") : AgoLong(n.At),
+                Text = n.RemindAt is { } ra ? (n.Daily ? L.T($"tiap {ClockOf(ra)}", $"daily {ClockOf(ra)}") : L.T($"ingat {ClockOf(ra)}", $"at {ClockOf(ra)}")) : n.Pinned ? L.T("disematkan", "pinned") : AgoLong(n.At),
                 FontSize = 11, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Foreground = n.RemindAt != null ? new SolidColorBrush(Gold) : n.Pinned ? new SolidColorBrush(Color.FromRgb(167, 139, 250)) : new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)),
             };
@@ -499,6 +521,8 @@ public partial class IslandView
             NoteRows.Children.Add(row);
             h += 36;
         }
+        // Baris kecil di bawah: urutan dan hapus yang sudah selesai (5.0).
+        if (_noteActions.Children.Count > 0) { NoteRows.Children.Add(_noteActions); h += 34; }
         _noteH = h;
     }
 

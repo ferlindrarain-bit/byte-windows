@@ -38,6 +38,8 @@ public partial class IslandView
         if (_ccOpen) { CloseControl(); return; }
         if (_notesOpen) CloseNotes();
         if (_clipOpen) CloseClipHistory();
+        if (_histOpen) CloseHistory();
+        if (_panel != PanelKind.None) ClosePanel();
         _ccOpen = true;
         _ccHadPointer = _pointerInside;
         _ccLeftAt = DateTime.MaxValue;
@@ -69,8 +71,9 @@ public partial class IslandView
         bool inside = _pointerInside || ControlLayer.IsPointerOver;
         if (inside) { _ccHadPointer = true; _ccLeftAt = DateTime.MaxValue; }
         else if (_ccHadPointer && _ccLeftAt == DateTime.MaxValue) _ccLeftAt = now;
-        if ((_ccHadPointer && !inside && (now - _ccLeftAt).TotalSeconds > 0.8)
-            || (!_ccHadPointer && (now - _ccOpenedAt).TotalSeconds > 10))
+        // "Tahan terbuka": Pusat Kontrol tidak menutup sendiri sampai ditutup dengan Ctrl+Alt+C atau tombolnya dimatikan.
+        if (!Settings.Current.PinControl && ((_ccHadPointer && !inside && (now - _ccLeftAt).TotalSeconds > 0.8)
+            || (!_ccHadPointer && (now - _ccOpenedAt).TotalSeconds > 10)))
             CloseControl();
         else if (_ccHadPointer || (now - _ccOpenedAt).TotalSeconds > 0.4) RefreshControl();
     }
@@ -154,9 +157,20 @@ public partial class IslandView
             case "night": AddTile(L.T("Lampu malam", "Night light"), null, NightStroke, Color.FromRgb(251, 191, 36), () => false, () => { CloseControl(); OpenUri("ms-settings:nightlight"); }, enabled: win); break;
             case "calc": AddTile(L.T("Kalkulator", "Calculator"), null, CalcStroke, Color.FromRgb(110, 231, 168), () => false, () => { CloseControl(); MenuAction?.Invoke("calc"); }, enabled: Settings.Current.NotesEnabled); break;
             case "pick": AddTile(L.T("Ambil warna", "Pick color"), null, PickStroke, Color.FromRgb(244, 114, 182), () => false, () => { CloseControl(); MenuAction?.Invoke("pick"); }, enabled: win); break;
+            case "calendar": AddTile(L.T("Kalender", "Calendar"), null, CalStroke, Violet, () => false, () => { CloseControl(); TogglePanel(PanelKind.Calendar); }); TipLast(L.T("Kalender dan hari libur (Ctrl+Alt+K)", "Calendar and holidays (Ctrl+Alt+K)")); break;
+            case "songs": AddTile(L.T("Lagu hari ini", "Songs today"), null, SongStroke, Mint, () => false, () => { CloseControl(); TogglePanel(PanelKind.Songs); }); TipLast(L.T("Lagu yang diputar hari ini (Ctrl+Alt+L)", "Songs played today (Ctrl+Alt+L)")); break;
+            case "clocks": AddTile(L.T("Jam dunia", "World clocks"), null, GlobeStroke, Blue, () => false, () => { CloseControl(); TogglePanel(PanelKind.Clocks); }); break;
+            case "laps": AddTile("Lap", null, LapStroke, SwBlue, () => false, () => { CloseControl(); if (StopwatchActive) AddLap(); TogglePanel(PanelKind.Laps); }); TipLast(L.T("Catat lap stopwatch dan lihat daftarnya", "Record a stopwatch lap and see the list")); break;
+            case "taskmgr": AddTile(L.T("Pengelola Tugas", "Task Manager"), null, PulseStroke, Color.FromRgb(110, 231, 168), () => false, () => { CloseControl(); MenuAction?.Invoke("taskmgr"); }, enabled: win); break;
+            case "sound": AddTile(L.T("Panel suara", "Sound panel"), null, SpeakerStroke, Color.FromRgb(96, 165, 250), () => false, () => { CloseControl(); MenuAction?.Invoke("sound"); }, enabled: win); TipLast(L.T("Buka pengaturan suara Windows", "Open Windows sound settings")); break;
+            case "ip": AddTile(L.T("Alamat IP", "IP address"), null, NetStroke, Color.FromRgb(125, 211, 252), () => false, CopyLocalIp); TipLast(L.T("Salin alamat IP komputer di jaringan rumah atau kantor", "Copy this computer's address on the local network")); break;
+            case "pinpanel": AddTile(L.T("Tahan terbuka", "Keep open"), null, PinStroke, Gold, () => Settings.Current.PinControl, () => { Settings.Current.PinControl = !Settings.Current.PinControl; Settings.SaveQuiet(); }); TipLast(L.T("Pusat Kontrol tidak menutup sendiri saat kursor pergi", "The Control Center stays open when the pointer leaves")); break;
             case "bin": AddTile(L.T("Sampah", "Recycle Bin"), null, BinStroke, Color.FromRgb(203, 213, 225), () => false, () => { CloseControl(); OpenUri("shell:RecycleBinFolder"); }, enabled: win); break;
         }
     }
+
+    /// <summary>Keterangan yang lebih lengkap untuk tombol yang baru ditambahkan.</summary>
+    private void TipLast(string tip) { if (_ccTiles.Count > 0) ToolTip.SetTip(_ccTiles[^1].Button, tip); }
 
     /// <summary>Kontrol lagu mini di atas penggeser, saat ada lagu.</summary>
     private double AddMediaRow()
@@ -204,7 +218,8 @@ public partial class IslandView
         };
         var icon = new Viewbox { Width = 20, Height = 20, Child = new Canvas { Width = 24, Height = 24, Children = { t.Fill, t.Stroke } } };
         t.Icon = icon;
-        t.Label = new TextBlock { Text = label, FontSize = 10.5, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 76 };
+        // Nama panjang (misalnya "Pengelola Tugas") memakai huruf sedikit lebih kecil supaya tidak terpotong.
+        t.Label = new TextBlock { Text = label, FontSize = label.Length > 13 ? 9.5 : 10.5, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 82 };
         var stack = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         stack.Children.Add(icon);
         stack.Children.Add(t.Label);
@@ -261,6 +276,17 @@ public partial class IslandView
         bar.PointerMoved += (_, e) => { if (_ccDragging) SetFrom(e); };
         bar.PointerReleased += (_, e) => { if (_ccDragging) { _ccDragging = false; e.Pointer.Capture(null); } };
         bar.PointerCaptureLost += (_, _) => _ccDragging = false;
+        // Roda mouse di atas penggeser: naik atau turun 5 persen.
+        g.PointerWheelChanged += (_, e) =>
+        {
+            if (Math.Abs(e.Delta.Y) < 0.01) return;
+            e.Handled = true;
+            double v = Math.Clamp(Math.Round((bar.Value + Math.Sign(e.Delta.Y) * 0.05) * 20) / 20, 0, 1);
+            bar.Value = v;
+            txt.Text = $"{Math.Round(v * 100)}%";
+            _volQuietUntil = DateTime.Now.AddSeconds(1.5);
+            set(v);
+        };
         CcSliders.Children.Add(g);
         return (bar, txt);
     }
@@ -458,24 +484,63 @@ public partial class IslandView
     }
 
     // ================= Cuaca per jam =================
-    private IReadOnlyList<HourForecast>? _fcShown;
+    private object? _fcShown;
+
+    private bool _fcDays;
+    private bool _fcHooked;
 
     private void UpdateForecast()
     {
         var hours = _weather?.Hours;
-        bool on = Settings.Current.HourlyForecast && Settings.Current.WeatherReady && InfoWx.IsVisible && hours is { Count: > 0 };
+        var days = _weather?.Days;
+        bool canDays = Settings.Current.ThreeDay && days is { Count: > 0 };
+        bool on = Settings.Current.WeatherReady && InfoWx.IsVisible && ((Settings.Current.HourlyForecast && hours is { Count: > 0 }) || canDays);
         InfoForecast.IsVisible = on;
-        if (!on || ReferenceEquals(hours, _fcShown)) return;
-        _fcShown = hours;
+        if (!_fcHooked)
+        {
+            // Klik baris perkiraan: ganti antara per jam dan tiga hari.
+            _fcHooked = true;
+            InfoForecast.Cursor = new Cursor(StandardCursorType.Hand);
+            InfoForecast.PointerReleased += (_, e) =>
+            {
+                if (e.InitialPressMouseButton != MouseButton.Left) return;
+                e.Handled = true;
+                _fcDays = !_fcDays;
+                _fcShown = null;
+                UpdateForecast();
+            };
+        }
+        if (!on) return;
+        bool showDays = canDays && (_fcDays || !(Settings.Current.HourlyForecast && hours is { Count: > 0 }));
+        object key = showDays ? days! : hours!;
+        if (ReferenceEquals(key, _fcShown)) return;
+        _fcShown = key;
         ForecastCells.Children.Clear();
+        ForecastCells.Columns = showDays ? 3 : 5;
+        ToolTip.SetTip(InfoForecast, canDays && Settings.Current.HourlyForecast
+            ? (showDays ? L.T("Klik untuk perkiraan per jam", "Click for the hourly forecast") : L.T("Klik untuk perkiraan tiga hari", "Click for the three-day forecast"))
+            : null);
+        TextBlock Top(string t) => new() { Text = t, FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), HorizontalAlignment = HorizontalAlignment.Center };
+        if (showDays)
+        {
+            foreach (var d in days!.Take(3))
+            {
+                var col = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                string name = d.Date == DateTime.Today.AddDays(1) ? L.T("Besok", "Tomorrow") : d.Date.ToString("dddd", L.Culture);
+                col.Children.Add(Top(name.Length > 0 ? char.ToUpper(name[0]) + name[1..] : name));
+                var mid = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Center };
+                mid.Children.Add(new WeatherIcon { Kind = d.Kind, IsDay = true, Size = 16, VerticalAlignment = VerticalAlignment.Center });
+                if (d.Rain >= 40) mid.Children.Add(new TextBlock { Text = $"{d.Rain}%", FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromRgb(125, 180, 255)), VerticalAlignment = VerticalAlignment.Center });
+                col.Children.Add(mid);
+                col.Children.Add(new TextBlock { Text = $"{Math.Round(d.Max):0}° / {Math.Round(d.Min):0}°", FontSize = 12, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+                ForecastCells.Children.Add(col);
+            }
+            return;
+        }
         foreach (var h in hours!.Take(5))
         {
             var col = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-            col.Children.Add(new TextBlock
-            {
-                Text = Settings.Current.Use12h ? h.Time.ToString("h tt", System.Globalization.CultureInfo.InvariantCulture) : L.Hm(h.Time),
-                FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), HorizontalAlignment = HorizontalAlignment.Center,
-            });
+            col.Children.Add(Top(Settings.Current.Use12h ? h.Time.ToString("h tt", System.Globalization.CultureInfo.InvariantCulture) : L.Hm(h.Time)));
             col.Children.Add(new WeatherIcon { Kind = h.Kind, IsDay = h.IsDay, Size = 16, HorizontalAlignment = HorizontalAlignment.Center });
             col.Children.Add(new TextBlock { Text = $"{Math.Round(h.Temp):0}°", FontSize = 12, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
             ForecastCells.Children.Add(col);

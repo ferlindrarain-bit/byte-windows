@@ -35,6 +35,7 @@ public partial class IslandView
         TimerChanged += SaveTimerState;
         NoteHint.PointerPressed += (_, _) => UndoDeleteNote();
         RestoreTimerState();
+        RestoreSavedClips();
         ApplyLookV4();
         Settings.Changed += () => Dispatcher.UIThread.Post(ApplyLookV4);
     }
@@ -49,7 +50,10 @@ public partial class IslandView
         CheckAlarm(now);
         CheckBedtime(now);
         CheckNoteReminders(now);
+        // Waktu urungkan habis: petunjuk "klik untuk urungkan" kembali seperti biasa.
+        if ((_undoNote != null || _undoDone != null) && now > _undoUntil) { _undoNote = null; _undoDone = null; if (_notesOpen) { NoteHint.Text = L.T("Enter untuk simpan", "Enter to save"); NoteHint.Cursor = null; } }
         if (now.Second == 5) CheckWeekly(now);
+        TickV5(now);
         TickEyeBreak(now);
         CountUsage(now);
         if (_swActive) SaveStopwatchState();
@@ -73,18 +77,33 @@ public partial class IslandView
     {
         if (_sleepAt == null) return;
         _sleepAt = null;
+        if (_sleepVol >= 0 && _src != null) { _src.SetVolume(_sleepVol); _sleepVol = -1; }
         SetActIcon(MoonFill, null, Color.FromArgb(170, 255, 255, 255));
         SetActText(L.T("Pengatur waktu tidur dibatalkan", "Sleep timer off"), "", Violet);
         Pop(Popup.Activity, 1.8);
     }
 
+    private double _sleepVol = -1;
+
     private void CheckSleepTimer(DateTime now)
     {
-        if (_sleepAt is not { } at || now < at) return;
+        if (_sleepAt is not { } at) return;
+        // 20 detik terakhir: volume turun pelan-pelan, supaya lagu tidak berhenti mendadak.
+        double left = (at - now).TotalSeconds;
+        if (left > 0 && left <= 20 && _media is { IsPlaying: true } && _src != null && _src.Volume > 0.02)
+        {
+            if (_sleepVol < 0) _sleepVol = _src.Volume;
+            _src.SetVolume(_sleepVol * Math.Max(0.15, left / 20));
+            return;
+        }
+        if (now < at) return;
         _sleepAt = null;
         if (_media is { IsPlaying: true } && _src != null)
         {
             _ = _src.PlayPauseAsync();
+            // Volume dikembalikan setelah lagu dijeda, supaya besok tidak terlalu pelan.
+            if (_sleepVol >= 0) { var v = _sleepVol; var s2 = _src; DispatcherTimer.RunOnce(() => s2.SetVolume(v), TimeSpan.FromSeconds(1.2)); }
+            _sleepVol = -1;
             ShowNotice(L.T("Lagu dijeda", "Music paused"), L.T("Pengatur waktu tidur selesai. Selamat istirahat", "Sleep timer finished. Rest well"),
                        Violet, MoonFill, null, null, null, null, 5);
         }
@@ -208,6 +227,8 @@ public partial class IslandView
         if (!s.AlarmOn || now.Hour != s.AlarmHour || now.Minute != s.AlarmMinute) return;
         if (s.LastAlarm.Date == now.Date) return;
         if (s.AlarmWeekdays && now.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) return;
+        // Alarm hari kerja juga diam di hari libur nasional.
+        if (s.AlarmWeekdays && Holidays.On(now.Date) != null) return;
         s.LastAlarm = now;
         Settings.Save();
         RingAlarm(now);
@@ -275,7 +296,8 @@ public partial class IslandView
         var s = Settings.Current;
         if (s.WaterDay.Date != DateTime.Today) { s.WaterDay = DateTime.Today; s.WaterToday = 0; }
         string sub = s.WaterToday == 0 ? L.T("Segelas air bikin tetap segar", "A glass of water keeps you fresh")
-                                       : L.T($"Hari ini sudah {s.WaterToday} gelas", $"{s.WaterToday} glasses so far today");
+                   : s.WaterToday >= 8 ? L.T($"Sudah {s.WaterToday} gelas, target harian tercapai", $"{s.WaterToday} glasses, daily goal reached")
+                                       : L.T($"Hari ini sudah {s.WaterToday} gelas dari 8", $"{s.WaterToday} of 8 glasses so far today");
         ShowNotice(L.T("Waktunya minum air", "Time for some water"), sub, Blue, null, DropStroke, null, L.T("Sudah minum", "Done"), () =>
         {
             var st = Settings.Current;
@@ -327,7 +349,10 @@ public partial class IslandView
     private void OnOutputDevice(string name)
     {
         bool first = _outputName == null;
+        if (name == _outputName) return;   // nama yang sama dilaporkan lagi: tidak perlu diberitahukan
+        var before = _outputName;
         _outputName = name;
+        if (!first) CheckUnplug(before, name);
         if (first || !Settings.Current.AudioDeviceNotice || Quiet || NoticeShowing) return;
         // Nama perangkat sering panjang, jadi tampil di baris kedua.
         ShowNotice(L.T("Suara pindah ke", "Sound moved to"), name, Blue, null, SpeakerStroke, null, null, null, 3);
@@ -351,6 +376,8 @@ public partial class IslandView
     {
         var t = text.Trim();
         var m = HexRx.Match(t);
+        // Angka biasa seperti "123" atau "202412" bukan warna: tanpa tanda #, harus ada huruf a sampai f.
+        if (m.Success && !t.StartsWith('#') && (m.Groups[1].Value.Length == 3 || !m.Groups[1].Value.Any(char.IsLetter))) m = Match.Empty;
         if (m.Success)
         {
             var hex = m.Groups[1].Value;
@@ -404,9 +431,14 @@ public partial class IslandView
         var due = Notes.FirstOrDefault(n => n.RemindAt is { } r && r <= now && !n.Done);
         if (due == null) return;
         int i = Notes.IndexOf(due);
-        Notes[i] = due with { RemindAt = null };
+        // Pengingat harian dijadwalkan lagi besok pada jam yang sama.
+        Notes[i] = due with { RemindAt = due.Daily ? NextDaily(due.RemindAt!.Value, now) : null };
         SaveNotes();
         if (_notesOpen) RebuildNoteRows();
+        // Pengingat harian tidak ditandai selesai, supaya besok tetap muncul.
+        if (due.Daily)
+            ShowNotice(L.T("Pengingat harian", "Daily reminder"), due.Text, Gold, null, NoteStroke, null, L.T("Oke", "OK"), () => { }, 15);
+        else
         ShowNotice(L.T("Pengingat", "Reminder"), due.Text, Gold, null, NoteStroke, null, L.T("Selesai", "Done"), () =>
         {
             int k = Notes.FindIndex(n => n.Text == due.Text && n.At == due.At);
@@ -433,8 +465,21 @@ public partial class IslandView
         Apply();
     }
 
+    private List<(Note n, int i)>? _undoDone;
+
     private void UndoDeleteNote()
     {
+        // Urungkan "Hapus yang selesai": semua catatan kembali ke tempatnya.
+        if (_undoDone is { Count: > 0 } many && DateTime.Now <= _undoUntil)
+        {
+            foreach (var (n, i) in many.OrderBy(x => x.i)) Notes.Insert(Math.Clamp(i, 0, Notes.Count), n);
+            _undoDone = null;
+            SaveNotes();
+            RebuildNoteRows();
+            NoteHint.Text = L.T("Catatan kembali", "Notes restored");
+            Apply();
+            return;
+        }
         if (_undoNote == null || DateTime.Now > _undoUntil) return;
         Notes.Insert(Math.Clamp(_undoIndex, 0, Notes.Count), _undoNote);
         _undoNote = null;
@@ -461,7 +506,8 @@ public partial class IslandView
         try
         {
             var path = System.IO.Path.Combine(Settings.Folder, L.T("catatan.txt", "notes.txt"));
-            var lines = Notes.Select(n => (n.Done ? "[x] " : n.Pinned ? "[*] " : "[ ] ") + n.Text + $"   ({n.At:yyyy-MM-dd HH:mm})");
+            var lines = Notes.Select(n => (n.Done ? "[x] " : n.Pinned ? "[*] " : "[ ] ") + n.Text + $"   ({n.At:yyyy-MM-dd HH:mm})"
+                + (n.RemindAt is { } r ? (n.Daily ? L.T($"   [tiap {ClockOf(r)}]", $"   [daily {ClockOf(r)}]") : L.T($"   [ingat {r:yyyy-MM-dd} {ClockOf(r)}]", $"   [remind {r:yyyy-MM-dd} {ClockOf(r)}]")) : ""));
             System.IO.Directory.CreateDirectory(Settings.Folder);
             System.IO.File.WriteAllLines(path, lines);
             if (OperatingSystem.IsWindows())
@@ -483,6 +529,7 @@ public partial class IslandView
         var s = Settings.Current;
         s.TimerEndsAt = _timerEnd;
         s.TimerKindSaved = _timerEnd == null ? null : _timerKind.ToString();
+        s.TimerLabelSaved = _timerEnd == null ? null : _timerLabel;   // nama timer ikut tersimpan
         Settings.SaveQuiet();
     }
 
@@ -494,6 +541,7 @@ public partial class IslandView
             _timerKind = Enum.TryParse<TimerKind>(s.TimerKindSaved, out var k) ? k : TimerKind.Plain;
             _timerEnd = end;
             _timerMinutes = Math.Max(1, (int)Math.Ceiling((end - DateTime.Now).TotalMinutes));
+            _timerLabel = s.TimerLabelSaved;
             _timerLastShown = -1;
             UpdateTimerView();
             UpdateClock();
@@ -628,6 +676,8 @@ public partial class IslandView
         ("downloads", "Unduhan", "Downloads"), ("clips", "Salinan", "Clipboard"), ("history", "Riwayat", "Notices"), ("settings", "Pengaturan", "Settings"),
         ("awake", "Tetap menyala", "Stay awake"), ("mute", "Bisukan suara", "Mute sound"), ("wifi", "Wi-Fi", "Wi-Fi"), ("bluetooth", "Bluetooth", "Bluetooth"),
         ("night", "Lampu malam", "Night light"), ("calc", "Kalkulator", "Calculator"), ("pick", "Ambil warna", "Pick color"), ("bin", "Sampah", "Recycle Bin"),
+        ("calendar", "Kalender", "Calendar"), ("songs", "Lagu hari ini", "Songs today"), ("clocks", "Jam dunia", "World clocks"), ("laps", "Lap", "Laps"),
+        ("taskmgr", "Pengelola Tugas", "Task Manager"), ("sound", "Panel suara", "Sound panel"), ("ip", "Alamat IP", "IP address"), ("pinpanel", "Tahan terbuka", "Keep open"),
     };
 
     /// <summary>Tombol yang dipilih di Pengaturan, atau 12 tombol bawaan.</summary>

@@ -26,6 +26,8 @@ public sealed class DemoSource : ISystemSource
     public event Action<bool>? NumLockChanged;
     public void RaiseDrive(DriveNotice d) => DriveChanged?.Invoke(d);
     public void RaiseNumLock(bool on) => NumLockChanged?.Invoke(on);
+    public event Action<bool>? ScrollLockChanged;
+    public void RaiseScrollLock(bool on) => ScrollLockChanged?.Invoke(on);
     public event Action<string>? KeyboardLayoutChanged;
     public event Action<bool>? BatterySaverChanged;
     public void RaiseKeyboard(string name) => KeyboardLayoutChanged?.Invoke(name);

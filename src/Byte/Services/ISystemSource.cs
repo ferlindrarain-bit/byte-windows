@@ -111,6 +111,8 @@ public interface ISystemSource : IDisposable
     event Action<DriveNotice>? DriveChanged;
     /// <summary>Num Lock dinyalakan atau dimatikan.</summary>
     event Action<bool>? NumLockChanged;
+    /// <summary>Scroll Lock dinyalakan atau dimatikan (baru di 5.0).</summary>
+    event Action<bool>? ScrollLockChanged;
     /// <summary>Mikrofon dibisukan (true) atau aktif lagi (false), dari Byte atau dari aplikasi lain.</summary>
     event Action<bool>? MicMuteChanged;
 

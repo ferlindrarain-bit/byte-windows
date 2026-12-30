@@ -21,7 +21,7 @@ public partial class SettingsWindow : Window
 {
     public const string Version = UpdateChecker.Current;
     /// <summary>Tanggal rilis versi ini.</summary>
-    public static string ReleaseDate => L.T("25 Desember 2026", "December 25, 2026");
+    public static string ReleaseDate => L.T("30 Desember 2026", "December 30, 2026");
 
     /// <summary>Dipanggil saat pengguna ingin melihat contoh sapaan pulau.</summary>
     public Action? OnTryIsland { get; set; }
@@ -42,6 +42,7 @@ public partial class SettingsWindow : Window
         ("look", () => L.T("Tampilan", "Appearance"), "F0 M4,3 H20 A2,2 0 0 1 22,5 V17 A2,2 0 0 1 20,19 H4 A2,2 0 0 1 2,17 V5 A2,2 0 0 1 4,3 Z M8.5,5.5 H15.5 A1.5,1.5 0 0 1 15.5,8.5 H8.5 A1.5,1.5 0 0 1 8.5,5.5 Z M9,20.5 H15 V22 H9 Z"),
         ("features", () => L.T("Fitur", "Features"), "M13.5,2 L4,13.5 H11 L10,22 L20,10 H13 Z"),
         ("more", () => L.T("Lainnya", "More"), "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z"),
+        ("extra", () => L.T("Ekstra", "Extras"), "M12,2 L13.8,8.2 L20,10 L13.8,11.8 L12,18 L10.2,11.8 L4,10 L10.2,8.2 Z M18.5,15 L19.4,17.6 L22,18.5 L19.4,19.4 L18.5,22 L17.6,19.4 L15,18.5 L17.6,17.6 Z"),
         ("about", () => L.T("Tentang", "About"), "F0 M12,2 A10,10 0 1 1 11.99,2 Z M11,10.5 H13 V17 H11 Z M11,6.5 H13 V8.5 H11 Z"),
     };
 
@@ -139,6 +140,7 @@ public partial class SettingsWindow : Window
                 case "look": BuildLook(tmp); break;
                 case "features": BuildFeatures(tmp); break;
                 case "more": BuildMore(tmp); break;
+                case "extra": BuildExtra(tmp); break;
                 case "about": BuildAbout(tmp); break;
             }
             var rows = new List<Control>();
@@ -193,6 +195,7 @@ public partial class SettingsWindow : Window
             case "look": BuildLook(p); break;
             case "features": BuildFeatures(p); break;
             case "more": BuildMore(p); break;
+            case "extra": BuildExtra(p); break;
             case "about": BuildAbout(p); break;
             default: BuildHome(p); break;
         }
@@ -288,9 +291,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M12,4 A8,8 0 1 1 11.99,4 Z M12,8 V12 L14.5,14.5 M5,3 L2.5,5.5 M19,3 L21.5,5.5", L.T("Alarm dan tidur", "Alarm and sleep"), L.T("Alarm harian, pengingat tidur, dan lagu yang berhenti sendiri. Atur di halaman Lainnya.", "A daily alarm, a bedtime reminder, and music that stops by itself. Set them on the More page."), stroke: true);
-        AddTip(news, 2, "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z", L.T("Kontrol pilihanmu", "Your controls"), L.T("Pilih sampai 16 tombol dari 20, dengan kontrol lagu mini dan nama perangkat suara.", "Pick up to 16 of 20 buttons, with mini music controls and the sound device name."), stroke: true);
-        AddTip(news, 4, "M5,4 H19 V20 H5 Z M8,7.5 H16 M8,12 H10 M14,12 H16 M8,16 H10 M14,16 H16", L.T("Catatan pintar", "Smart notes"), L.T("Pengingat dengan @15, catatan disematkan, batalkan hapus, dan kalkulator yang bisa ubah satuan.", "Reminders with @15, pinned notes, undo delete, and a calculator that converts units."), stroke: true);
+        AddTip(news, 0, "M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5 M8,14 H10 M14,14 H16", L.T("Kalender libur", "Holiday calendar"), L.T("Ctrl+Alt+K membuka kalender dengan libur nasional, hitung mundur, dan fase bulan.", "Ctrl+Alt+K opens a calendar with public holidays, countdowns, and the moon phase."), stroke: true);
+        AddTip(news, 2, "M9,18 V6 L20,4 V16 M9,18 A2.5,2.5 0 1 1 8.99,18 Z M20,16 A2.5,2.5 0 1 1 19.99,16 Z", L.T("Lagu hari ini", "Songs today"), L.T("Riwayat lagu, maju 10 detik dengan Shift + roda, dan jeda saat earphone dilepas.", "Song history, skip 10 seconds with Shift + wheel, and pause when earphones come off."), stroke: true);
+        AddTip(news, 4, "M12,3 A9,9 0 1 1 11.99,3 Z M3,12 H21 M12,3 C9,6 9,18 12,21 M12,3 C15,6 15,18 12,21", L.T("Jam dunia dan gaya", "World clocks and styles"), L.T("Jam 3 kota, salinan yang bisa disematkan, dan 5 gaya pulau baru. Atur di halaman Ekstra.", "Clocks for 3 cities, pinnable copies, and 5 new island styles. Set them on the Extras page."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -478,7 +481,7 @@ public partial class SettingsWindow : Window
         p.Children.Add(Card(
             ToggleRow(L.T("Lirik lagu", "Song lyrics"), L.T("Lirik yang pas dengan lagu, dicari otomatis dari internet.", "Lyrics in time with the song, found online automatically."),
                 () => Settings.Current.LyricsEnabled, v => Settings.Current.LyricsEnabled = v),
-            ToggleRow(L.T("Ubah volume dengan roda mouse", "Scroll to change volume"), L.T("Putar roda mouse di atas pulau untuk menaikkan atau menurunkan volume.", "Scroll over the island to turn the volume up or down."),
+            ToggleRow(L.T("Ubah volume dengan roda mouse", "Scroll to change volume"), L.T("Putar roda mouse di atas pulau untuk menaikkan atau menurunkan volume. Tahan Ctrl untuk kecerahan, atau Shift untuk maju dan mundur 10 detik.", "Scroll over the island to turn the volume up or down. Hold Ctrl for brightness, or Shift to skip 10 seconds."),
                 () => Settings.Current.WheelVolume, v => Settings.Current.WheelVolume = v),
             ToggleRow(L.T("Lirik karaoke", "Karaoke lyrics"), L.T("Baris lirik yang sedang dinyanyikan terisi warna dari kiri ke kanan.", "The line being sung fills with color from left to right."),
                 () => Settings.Current.KaraokeLyrics, v => Settings.Current.KaraokeLyrics = v),
@@ -505,11 +508,11 @@ public partial class SettingsWindow : Window
             ToggleRow(L.T("Peringatan sinar UV", "UV alert"), L.T("Paling banyak sekali sehari, saat sinar matahari sedang sangat terik di kotamu.", "At most once a day, when the sun is very strong in your city."),
                 () => Settings.Current.UvAlert, v => Settings.Current.UvAlert = v)));
 
-        p.Children.Add(Section(L.T("Jadwal sholat", "Prayer times")));
+        p.Children.Add(Section(L.T("Jadwal salat", "Prayer times")));
         p.Children.Add(Card(
-            ToggleRow(L.T("Jadwal sholat", "Prayer times"), L.T("Waktu sholat berikutnya tampil saat pulau terbuka. Dihitung di komputermu dari kota cuaca, dengan cara hitung Kemenag.", "The next prayer time shows when the island is open. Worked out on your computer from the weather city, using the Kemenag method."),
+            ToggleRow(L.T("Jadwal salat", "Prayer times"), L.T("Waktu salat berikutnya tampil saat pulau terbuka. Dihitung di komputermu dari kota cuaca, dengan cara hitung Kemenag.", "The next prayer time shows when the island is open. Worked out on your computer from the weather city, using the Kemenag method."),
                 () => Settings.Current.PrayerTimes, v => Settings.Current.PrayerTimes = v),
-            ToggleRow(L.T("Pengingat sholat", "Prayer reminder"), L.T("Pulau memberi tahu 10 menit sebelumnya dan saat waktunya tiba.", "The island lets you know 10 minutes before and when it's time."),
+            ToggleRow(L.T("Pengingat salat", "Prayer reminder"), L.T("Pulau memberi tahu 10 menit sebelumnya dan saat waktunya tiba.", "The island lets you know 10 minutes before and when it's time."),
                 () => Settings.Current.PrayerReminder, v => Settings.Current.PrayerReminder = v),
             PrayerTodayRow()));
 
@@ -554,7 +557,7 @@ public partial class SettingsWindow : Window
                 () => Settings.Current.DownloadProgress, v => Settings.Current.DownloadProgress = v),
             ToggleRow(L.T("Tangkapan layar", "Screenshots"), L.T("Gambar kecilnya tampil di pulau. Klik untuk membukanya.", "A thumbnail shows on the island. Click to open it."),
                 () => Settings.Current.ScreenshotNotice, v => Settings.Current.ScreenshotNotice = v),
-            ToggleRow(L.T("Riwayat salinan", "Clipboard history"), L.T("Ctrl + Alt + V membuka teks terakhir yang kamu salin. Disimpan di memori saja dan hilang saat Byte ditutup. Isi dari pengelola kata sandi tidak ikut.", "Ctrl + Alt + V opens the last texts you copied. Kept in memory only and gone when Byte closes. Password managers' content is skipped."),
+            ToggleRow(L.T("Riwayat salinan", "Clipboard history"), L.T("Ctrl + Alt + V membuka teks terakhir yang kamu salin. Disimpan di memori saja dan hilang saat Byte ditutup, kecuali Simpan riwayat salinan dinyalakan di Ekstra. Isi dari pengelola kata sandi tidak ikut.", "Ctrl + Alt + V opens the last texts you copied. Kept in memory only and gone when Byte closes, unless Keep copy history is on in Extras. Password managers' content is skipped."),
                 () => Settings.Current.ClipHistory, v => Settings.Current.ClipHistory = v),
             ChoiceRow(L.T("Jumlah salinan diingat", "Copies to remember"), L.T("Berapa banyak teks terakhir yang tampil di riwayat salinan.", "How many recent texts the clipboard history keeps."),
                 new[] { ("6", "6"), ("8", "8"), ("10", "10") },
@@ -671,6 +674,12 @@ public partial class SettingsWindow : Window
             Row(L.T("Putar atau jeda", "Play or pause"), L.T("Klik tengah di atas pulau, tanpa perlu membukanya. Tanpa lagu, klik tengah membuka catatan cepat.", "Middle-click the island, no need to open it. With no music, a middle-click opens quick notes."), Key(L.T("Klik tengah", "Middle-click"))),
             Row("Stopwatch", L.T("Mulai atau hentikan stopwatch dari mana saja.", "Start or stop the stopwatch from anywhere."), Key("Ctrl + Alt + S")),
             Row(L.T("Timer cepat", "Quick timer"), L.T("Mulai timer dengan lama yang terakhir kamu pakai.", "Start a timer with the length you used last."), Key("Ctrl + Alt + T")),
+            Row(L.T("Kalender", "Calendar"), L.T("Kalender bulan ini dengan hari libur nasional dan hitung mundur.", "This month's calendar with public holidays and countdowns."), Key("Ctrl + Alt + K")),
+            Row(L.T("Lagu hari ini", "Songs today"), L.T("Lagu yang kamu putar hari ini. Klik judul untuk menyalinnya.", "The songs you played today. Click a title to copy it."), Key("Ctrl + Alt + L")),
+            Row(L.T("Maju atau mundur 10 detik", "Skip 10 seconds"), L.T("Tahan Shift lalu putar roda mouse di atas lagu.", "Hold Shift and scroll over a song."), Key("Shift + roda")),
+            Row(L.T("Timer bernama", "Named timer"), L.T("Di catatan cepat, ketik !15 Masak mie untuk timer 15 menit dengan nama.", "In quick notes, type !15 Cook noodles for a 15-minute timer with a name."), Key("!15")),
+            Row(L.T("Pengingat harian", "Daily reminder"), L.T("Ketik @tiap 08.00 lalu catatannya untuk diingatkan setiap hari.", "Type @daily 08:00 and the note to be reminded every day."), Key("@tiap")),
+            Row(L.T("Hitung tanggal dan lainnya", "Dates and more"), L.T("=17 agustus, =30 hari lagi, =80 ke 100, =255 ke hex, =dadu, atau =koin.", "=17 august, =30 days, =80 to 100, =255 to hex, =dice, or =coin."), Key("=")),
             Row(L.T("Pengingat di catatan", "Reminder in notes"), L.T("Ketik @15 lalu catatannya untuk diingatkan 15 menit lagi, atau @14.30 untuk jam tertentu.", "Type @15 and the note to be reminded in 15 minutes, or @14.30 for a set time."), Key("@15")),
             Row(L.T("Simpan file di rak", "Keep a file on the shelf"), L.T("Seret file ke pulau, lalu seret keluar saat dibutuhkan.", "Drag a file onto the island, then drag it out when you need it."), Key(L.T("Seret", "Drag"))),
             Row(L.T("Ganti lagu", "Change songs"), L.T("Seret pulau ke kiri atau kanan saat lagu diputar.", "Drag the island left or right while music plays."), Key(L.T("Geser", "Swipe"))),
@@ -772,7 +781,7 @@ public partial class SettingsWindow : Window
         return Row(L.T("Warna aksen", "Accent color"), L.T("Warna garis lagu dan cahaya di pulau. Otomatis mengikuti sampul lagu.", "Color of the song line and glow on the island. Auto follows the album art."), sp);
     }
 
-    /// <summary>Jadwal sholat hari ini untuk kota cuaca, dihitung langsung di komputer.</summary>
+    /// <summary>Jadwal salat hari ini untuk kota cuaca, dihitung langsung di komputer.</summary>
     private static Control PrayerTodayRow()
     {
         var s = Settings.Current;
@@ -1173,8 +1182,9 @@ public partial class SettingsWindow : Window
             var k = key;
             ring.PointerPressed += (_, _) =>
             {
-                if (Settings.Current.IslandColor == k) return;
+                if (Settings.Current.IslandColor == k && Settings.Current.Theme == "none") return;
                 Settings.Current.IslandColor = k;
+                Settings.Current.Theme = "none";   // warna yang dipilih langsung terlihat, gaya pulau dimatikan
                 Settings.Save();
                 Refresh();
             };
@@ -1183,7 +1193,7 @@ public partial class SettingsWindow : Window
         }
         sp.Children.Add(name);
         Refresh();
-        return Row(L.T("Warna pulau", "Island color"), L.T("Hitam paling mirip aslinya. Garis tipis saat menyingkir tetap hitam.", "Black looks most like the original. The thin line when it steps aside stays black."), sp);
+        return Row(L.T("Warna pulau", "Island color"), L.T("Hitam paling mirip aslinya. Memilih warna di sini mematikan gaya pulau dari halaman Ekstra.", "Black looks most like the original. Picking a color here turns off the island style from Extras."), sp);
     }
 
     /// <summary>Pilihan bahasa tampilan. Berlaku langsung untuk pulau, menu tray, dan jendela ini.</summary>

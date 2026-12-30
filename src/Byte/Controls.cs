@@ -224,9 +224,36 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
     };
 
     /// <summary>Warna isi pulau, dan garis tepi berwarna (null = tanpa garis berwarna).</summary>
+    /// <summary>Gaya pulau (5.0): none, neon, pastel, mono, dusk, ocean.</summary>
+    public static string Theme = "none";
+    /// <summary>Bayangan lembut di bawah pulau (5.0).</summary>
+    public static bool Shadow = true;
+    /// <summary>Sudut lembut: pulau besar sedikit lebih kotak (5.0).</summary>
+    public static bool SoftCorners;
+    private IPen? _themeEdge;
+
+    /// <summary>Dua warna gelap untuk isi pulau dan warna garis tepinya, per gaya.</summary>
+    public static (Color a, Color b, Color edge)? ThemeColors(string? theme) => theme switch
+    {
+        "neon" => (Color.FromRgb(0x05, 0x05, 0x0A), Color.FromRgb(0x10, 0x06, 0x1E), Color.FromRgb(0x5E, 0xE7, 0xFF)),
+        "pastel" => (Color.FromRgb(0x24, 0x1F, 0x30), Color.FromRgb(0x1C, 0x26, 0x2C), Color.FromRgb(0xF5, 0xC2, 0xE7)),
+        "mono" => (Color.FromRgb(0x00, 0x00, 0x00), Color.FromRgb(0x00, 0x00, 0x00), Color.FromRgb(0xE5, 0xE5, 0xE5)),
+        "dusk" => (Color.FromRgb(0x1E, 0x0F, 0x2E), Color.FromRgb(0x33, 0x16, 0x12), Color.FromRgb(0xFB, 0xA9, 0x74)),
+        "ocean" => (Color.FromRgb(0x06, 0x14, 0x2A), Color.FromRgb(0x04, 0x26, 0x2A), Color.FromRgb(0x67, 0xE8, 0xF9)),
+        _ => null,
+    };
+
     public void SetLook(Color fill, Color? edge)
     {
-        _fill = fill == Colors.Black ? Black : new ImmutableSolidColorBrush(fill);
+        var tc = ThemeColors(Theme);
+        _themeEdge = tc is { } t ? new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(Theme == "mono" ? (byte)0x80 : (byte)0xB0, t.edge.R, t.edge.G, t.edge.B)), 1.3) : null;
+        _fill = tc is { } th
+            ? new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(th.a, 0), new GradientStop(th.b, 1) },
+            }.ToImmutable()
+            : fill == Colors.Black ? Black : new ImmutableSolidColorBrush(fill);
         _accentEdge = edge is { } e
             ? new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0xD8, (byte)((e.R * 4 + 255) / 5), (byte)((e.G * 4 + 255) / 5), (byte)((e.B * 4 + 255) / 5))), 1.7)
             : null;
@@ -268,9 +295,11 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
         var rr = new RoundedRect(_rect, _radius);
         // Garis tipis saat menyingkir selalu hitam, supaya tidak mencolok.
         bool thin = _rect.Height <= 10;
+        if (Shadow && !thin)
+            context.DrawRectangle(null, null, rr, new BoxShadows(new BoxShadow { OffsetY = 6, Blur = 18, Spread = -4, Color = Color.FromArgb(120, 0, 0, 0) }));
         context.DrawRectangle(thin ? Black : _fill, null, rr);
         if (!thin)
-            context.DrawRectangle(null, _accentEdge ?? (HighContrast ? StrongEdge : Edge), new RoundedRect(_rect.Deflate(_accentEdge != null ? 0.9 : 0.6), Math.Max(0, _radius - (_accentEdge != null ? 0.9 : 0.6))));
+            context.DrawRectangle(null, _accentEdge ?? _themeEdge ?? (HighContrast ? StrongEdge : Edge), new RoundedRect(_rect.Deflate(_accentEdge != null ? 0.9 : 0.6), Math.Max(0, _radius - (_accentEdge != null ? 0.9 : 0.6))));
         if (_glow >= 0 && _glow <= 1 && _rect.Height > 10) DrawGlow(context);
     }
 

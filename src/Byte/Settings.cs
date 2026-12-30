@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System;
 using System.IO;
@@ -207,6 +208,53 @@ public sealed class Settings
     public int WaterToday { get; set; }
     public DateTime WaterDay { get; set; }
 
+    // ---------------- Byte 5.0 ----------------
+    public bool SongLogOn { get; set; } = true;
+    public List<string> SongLog { get; set; } = new();
+    public DateTime SongDay { get; set; }
+    public Dictionary<string, int> ArtistWeek { get; set; } = new();
+    public DateTime ArtistWeekStart { get; set; }
+    public bool PauseOnUnplug { get; set; } = true;
+    public bool LoudWarn { get; set; } = true;
+    public bool ShowAlbum { get; set; } = true;
+    public bool ShowAppName { get; set; } = true;
+    public List<string> WorldZones { get; set; } = new();
+    public List<string> Countdowns { get; set; } = new();
+    public int FocusGoal { get; set; }
+    public bool LongBreak { get; set; } = true;
+    public bool PrayerCompact { get; set; } = true;
+    public bool HolidayNotice { get; set; } = true;
+    public DateTime LastHolidayNotice { get; set; }
+    public DateTime LastMultiCountdown { get; set; }
+    public DateTime LastFocusGoal { get; set; }
+    public string? TimerLabelSaved { get; set; }
+    public bool RamadanCountdown { get; set; } = true;
+    public bool ReturnSummary { get; set; } = true;
+    public bool HeatAlert { get; set; } = true;
+    public DateTime LastHeatAlert { get; set; }
+    public bool RamAlert { get; set; }
+    public bool CpuAlert { get; set; }
+    public bool ScrollLockNotice { get; set; } = true;
+    public bool AirQuality { get; set; } = true;
+    public bool ThreeDay { get; set; } = true;
+    public bool MoonPhase { get; set; } = true;
+    public bool GoldenHour { get; set; }
+    public bool ShowUpload { get; set; } = true;
+    public bool ShowPing { get; set; }
+    public bool ShowDisk { get; set; }
+    public List<string> ClipPins { get; set; } = new();
+    public bool ClipKeep { get; set; }
+    public List<string> ClipSaved { get; set; } = new();
+    public string NoteSort { get; set; } = "new";
+    public string Theme { get; set; } = "none";
+    public string Corner { get; set; } = "round";
+    public string CompactWidth { get; set; } = "normal";
+    public bool IslandShadow { get; set; } = true;
+    public bool Tips { get; set; } = true;
+    public int TipIndex { get; set; }
+    public List<string> CalcLog { get; set; } = new();
+    public bool PinControl { get; set; }
+
     /// <summary>Jangan Ganggu terjadwal dimatikan sampai waktu ini (dari menu).</summary>
     public DateTime? DndOffUntil { get; set; }
 
@@ -300,7 +348,7 @@ public sealed class Settings
             Current.FocusLog ??= new();
             if (Current.Accent is not ("auto" or "violet" or "blue" or "green" or "orange" or "pink" or "red" or "yellow" or "teal")) Current.Accent = "auto";
             if (Current.LowBattery is not (10 or 15 or 20 or 30)) Current.LowBattery = 20;
-            if (Current.ClipCount is not (6 or 8 or 10)) Current.ClipCount = 6;
+            if (Current.ClipCount is not (6 or 8 or 10 or 20)) Current.ClipCount = 6;
             if (Current.NoticeLength is not ("short" or "normal" or "long")) Current.NoticeLength = "normal";
             if (Current.OffsetX is not (-240 or -120 or 0 or 120 or 240)) Current.OffsetX = 0;
             Current.Timer2Minutes = Math.Clamp(Current.Timer2Minutes, 1, 180);
@@ -323,6 +371,21 @@ public sealed class Settings
             if (Current.IdleOpacity is not (1.0 or 0.9 or 0.8)) Current.IdleOpacity = 1.0;
             if (Current.GlowLevel is not ("soft" or "normal" or "bright")) Current.GlowLevel = "normal";
             if (Current.CompactLeft is not ("auto" or "weather" or "date" or "none")) Current.CompactLeft = "auto";
+            Current.SongLog ??= new(); Current.ArtistWeek ??= new(); Current.WorldZones ??= new(); Current.Countdowns ??= new();
+            Current.ClipPins ??= new(); Current.ClipSaved ??= new(); Current.CalcLog ??= new();
+            if (Current.SongLog.Count > 30) Current.SongLog = Current.SongLog.GetRange(0, 30);
+            if (Current.WorldZones.Count > 3) Current.WorldZones = Current.WorldZones.GetRange(0, 3);
+            // Hitung mundur yang sudah lewat lebih dari seminggu dibuang, supaya tempatnya bisa dipakai lagi.
+            Current.Countdowns = Current.Countdowns.Where(c => c.Split('|', 2) is { Length: 2 } p && DateTime.TryParseExact(p[0], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) && d >= DateTime.Today.AddDays(-7)).ToList();
+            if (Current.Countdowns.Count > 3) Current.Countdowns = Current.Countdowns.GetRange(0, 3);
+            if (Current.ClipPins.Count > 5) Current.ClipPins = Current.ClipPins.GetRange(0, 5);
+            if (Current.ClipSaved.Count > 20) Current.ClipSaved = Current.ClipSaved.GetRange(0, 20);
+            if (Current.CalcLog.Count > 5) Current.CalcLog = Current.CalcLog.GetRange(0, 5);
+            if (Current.FocusGoal is not (0 or 60 or 120 or 180 or 240)) Current.FocusGoal = 0;
+            if (Current.NoteSort is not ("new" or "old" or "az")) Current.NoteSort = "new";
+            if (Current.Theme is not ("none" or "neon" or "pastel" or "mono" or "dusk" or "ocean")) Current.Theme = "none";
+            if (Current.Corner is not ("round" or "soft")) Current.Corner = "round";
+            if (Current.CompactWidth is not ("narrow" or "normal" or "wide")) Current.CompactWidth = "normal";
         }
         catch { Current = new Settings(); }
     }

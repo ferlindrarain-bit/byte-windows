@@ -19,7 +19,14 @@ public sealed record WeatherNow(double Temp, double Max, double Min, WeatherKind
     public double Wind { get; init; } = double.NaN;
     public double Uv { get; init; } = double.NaN;
     public double UvMax { get; init; } = double.NaN;
+    /// <summary>Tiga hari ke depan (besok dan seterusnya). Kosong kalau tidak ada.</summary>
+    public IReadOnlyList<DayForecast> Days { get; init; } = Array.Empty<DayForecast>();
+    /// <summary>Indeks kualitas udara (US AQI), -1 kalau tidak ada.</summary>
+    public int Aqi { get; init; } = -1;
 }
+
+/// <summary>Perkiraan satu hari: suhu tertinggi, terendah, dan cuacanya.</summary>
+public sealed record DayForecast(DateTime Date, double Max, double Min, WeatherKind Kind, int Rain);
 
 /// <summary>Perkiraan cuaca untuk satu jam ke depan (jam setempat kota itu).</summary>
 public sealed record HourForecast(DateTime Time, double Temp, WeatherKind Kind, bool IsDay);
@@ -89,9 +96,9 @@ public static class WeatherService
             using var http = Http();
             var ci = CultureInfo.InvariantCulture;
             var url = $"{ForecastApi}?latitude={lat.ToString("0.####", ci)}&longitude={lon.ToString("0.####", ci)}" +
-                      "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,uv_index&daily=temperature_2m_max,temperature_2m_min,uv_index_max" +
+                      "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,uv_index&daily=temperature_2m_max,temperature_2m_min,uv_index_max,weather_code,precipitation_probability_max" +
                       "&hourly=precipitation_probability,temperature_2m,weather_code,is_day&forecast_hours=7" +
-                      $"&forecast_days=1&timezone=auto&temperature_unit={(fahrenheit ? "fahrenheit" : "celsius")}&wind_speed_unit={(fahrenheit ? "mph" : "kmh")}";
+                      $"&forecast_days=4&timezone=auto&temperature_unit={(fahrenheit ? "fahrenheit" : "celsius")}&wind_speed_unit={(fahrenheit ? "mph" : "kmh")}";
             using var resp = await http.GetAsync(url);
             if (!resp.IsSuccessStatusCode) return null;
             var text = await resp.Content.ReadAsStringAsync();
@@ -178,6 +185,23 @@ public static class WeatherService
         if (doc.RootElement.TryGetProperty("daily", out var dly) && dly.TryGetProperty("uv_index_max", out var um)
             && um.ValueKind == JsonValueKind.Array && um.GetArrayLength() > 0 && um[0].ValueKind == JsonValueKind.Number) uvMax = um[0].GetDouble();
         double hum = Num(cur, "relative_humidity_2m");
+        // Tiga hari ke depan.
+        var dayList = new List<DayForecast>();
+        if (doc.RootElement.TryGetProperty("daily", out var dd) && dd.TryGetProperty("time", out var dts) && dts.ValueKind == JsonValueKind.Array
+            && dd.TryGetProperty("temperature_2m_max", out var dmx) && dd.TryGetProperty("temperature_2m_min", out var dmn)
+            && dmx.ValueKind == JsonValueKind.Array && dmn.ValueKind == JsonValueKind.Array)
+        {
+            dd.TryGetProperty("weather_code", out var dcode);
+            dd.TryGetProperty("precipitation_probability_max", out var dpp);
+            for (int i = 1; i < dts.GetArrayLength() && dayList.Count < 3; i++)
+            {
+                if (i >= dmx.GetArrayLength() || i >= dmn.GetArrayLength() || dmx[i].ValueKind != JsonValueKind.Number || dmn[i].ValueKind != JsonValueKind.Number) continue;
+                if (dts[i].ValueKind != JsonValueKind.String || !DateTime.TryParse(dts[i].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)) continue;
+                int dc = dcode.ValueKind == JsonValueKind.Array && i < dcode.GetArrayLength() && dcode[i].ValueKind == JsonValueKind.Number ? dcode[i].GetInt32() : code;
+                int dr = dpp.ValueKind == JsonValueKind.Array && i < dpp.GetArrayLength() && dpp[i].ValueKind == JsonValueKind.Number ? (int)Math.Round(dpp[i].GetDouble()) : 0;
+                dayList.Add(new DayForecast(dt.Date, dmx[i].GetDouble(), dmn[i].GetDouble(), KindOf(dc), Math.Clamp(dr, 0, 100)));
+            }
+        }
         return new WeatherNow(temp, max, min, KindOf(code), day, DateTime.Now, Math.Clamp(rain, 0, 100), hours.Count > 0 ? hours : null)
         {
             Feels = Num(cur, "apparent_temperature"),
@@ -185,8 +209,38 @@ public static class WeatherService
             Wind = Num(cur, "wind_speed_10m"),
             Uv = Num(cur, "uv_index"),
             UvMax = uvMax,
+            Days = dayList,
         };
     }
+
+    private const string AirApi = "https://air-quality-api.open-meteo.com/v1/air-quality";
+
+    /// <summary>Kualitas udara (US AQI) di koordinat kota. Hanya koordinat kota yang dikirim. -1 kalau gagal.</summary>
+    public static async Task<int> AqiAsync(double lat, double lon)
+    {
+        try
+        {
+            using var http = Http();
+            var ci = CultureInfo.InvariantCulture;
+            using var resp = await http.GetAsync($"{AirApi}?latitude={lat.ToString("0.####", ci)}&longitude={lon.ToString("0.####", ci)}&current=us_aqi");
+            if (!resp.IsSuccessStatusCode) return -1;
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+            return doc.RootElement.TryGetProperty("current", out var c) && c.TryGetProperty("us_aqi", out var a) && a.ValueKind == JsonValueKind.Number
+                ? (int)Math.Round(a.GetDouble()) : -1;
+        }
+        catch { return -1; }
+    }
+
+    public static string AqiLabel(int aqi) => aqi switch
+    {
+        < 0 => "",
+        <= 50 => L.T("baik", "good"),
+        <= 100 => L.T("sedang", "moderate"),
+        <= 150 => L.T("kurang sehat", "unhealthy for some"),
+        <= 200 => L.T("tidak sehat", "unhealthy"),
+        <= 300 => L.T("sangat tidak sehat", "very unhealthy"),
+        _ => L.T("berbahaya", "hazardous"),
+    };
 
     /// <summary>Cuaca contoh untuk pratinjau dan rekaman (tanpa internet).</summary>
     public static WeatherNow Demo(WeatherKind kind = WeatherKind.PartCloud)
@@ -199,7 +253,13 @@ public static class WeatherService
             new(h.AddHours(3), 27, WeatherKind.Rain, D(3)), new(h.AddHours(4), 26, WeatherKind.Drizzle, D(4)),
             new(h.AddHours(5), 25, WeatherKind.Cloud, D(5)),
         };
-        return new WeatherNow(28, 31, 24, kind, true, DateTime.Now, 0, hours) { Feels = 31, Humidity = 78, Wind = 9, Uv = 6, UvMax = 9 };
+        var days = new[]
+        {
+            new DayForecast(DateTime.Today.AddDays(1), 31, 24, WeatherKind.Rain, 70),
+            new DayForecast(DateTime.Today.AddDays(2), 32, 24, WeatherKind.PartCloud, 30),
+            new DayForecast(DateTime.Today.AddDays(3), 33, 25, WeatherKind.Clear, 10),
+        };
+        return new WeatherNow(28, 31, 24, kind, true, DateTime.Now, 0, hours) { Feels = 31, Humidity = 78, Wind = 9, Uv = 6, UvMax = 9, Days = days, Aqi = 62 };
     }
 
     /// <summary>Kode cuaca WMO ke jenis cuaca.</summary>

@@ -21,6 +21,7 @@ public sealed class WindowsSource : ISystemSource
     public event Action<BatteryInfo>? BatteryChanged;
     public event Action<bool>? CapsLockChanged;
     public event Action<bool>? NumLockChanged;
+    public event Action<bool>? ScrollLockChanged;
     public event Action<string>? KeyboardLayoutChanged;
     public event Action<bool>? BatterySaverChanged;
     public event Action<DriveNotice>? DriveChanged;
@@ -129,6 +130,7 @@ public sealed class WindowsSource : ISystemSource
 
         _caps = IsCapsOn();
         _num = IsNumOn();
+        _scroll = IsScrollOn();
         _drives = RemovableDrives();
         int capsTicks = 0;
         _capsTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) =>
@@ -137,6 +139,8 @@ public sealed class WindowsSource : ISystemSource
             if (now != _caps) { _caps = now; CapsLockChanged?.Invoke(now); }
             var num = IsNumOn();
             if (num != _num) { _num = num; NumLockChanged?.Invoke(num); }
+            var scr = IsScrollOn();
+            if (scr != _scroll) { _scroll = scr; ScrollLockChanged?.Invoke(scr); }
             CheckKeyboard();
             // Flashdisk: periksa tiap 2 detik.
             if (++capsTicks % 10 == 0) CheckDrives();
@@ -162,6 +166,8 @@ public sealed class WindowsSource : ISystemSource
 
     private static bool IsCapsOn() => (Native.GetKeyState(Native.VK_CAPITAL) & 1) != 0;
     private static bool IsNumOn() => (Native.GetKeyState(0x90 /*VK_NUMLOCK*/) & 1) != 0;
+    private static bool IsScrollOn() => (Native.GetKeyState(0x91 /*VK_SCROLL*/) & 1) != 0;
+    private bool _scroll;
     private bool _num;
 
     // ---- Flashdisk ----

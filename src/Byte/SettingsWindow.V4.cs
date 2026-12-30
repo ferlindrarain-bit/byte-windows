@@ -25,7 +25,7 @@ public partial class SettingsWindow
 
     private void BuildMore(StackPanel p)
     {
-        Header(p, L.T("Lainnya", "More"), L.T("Pilihan tambahan untuk lagu, waktu, Pusat Kontrol, dan tampilan.", "Extra choices for music, time, the Control Center, and looks."));
+        Header(p, L.T("Lainnya", "More"), L.T("Pilihan tambahan untuk lagu, waktu, Pusat Kontrol, dan tampilan.", "More choices for music, time, the Control Center, and looks."));
 
         // ---------------- Lagu ----------------
         p.Children.Add(Section(L.T("Lagu", "Music")));
@@ -66,7 +66,7 @@ public partial class SettingsWindow
             ToggleRow(L.T("Alarm harian", "Daily alarm"), L.T("Pulau berbunyi dan menyala pada jam yang kamu pilih. Bisa ditunda 5 menit.", "The island rings and lights up at the time you pick. You can snooze it for 5 minutes."),
                 () => Settings.Current.AlarmOn, v => { Settings.Current.AlarmOn = v; Settings.Current.LastAlarm = default; }),
             AlarmTimeRow(),
-            ToggleRow(L.T("Alarm hanya hari kerja", "Alarm on weekdays only"), L.T("Alarm diam pada hari Sabtu dan Minggu.", "The alarm stays quiet on Saturday and Sunday."),
+            ToggleRow(L.T("Alarm hanya hari kerja", "Alarm on weekdays only"), L.T("Alarm diam pada hari Sabtu, Minggu, dan hari libur nasional.", "The alarm stays quiet on Saturday, Sunday, and public holidays."),
                 () => Settings.Current.AlarmWeekdays, v => Settings.Current.AlarmWeekdays = v),
             Row(L.T("Coba alarm", "Try the alarm"), L.T("Lihat seperti apa alarm tampil di pulau.", "See how the alarm looks on the island."), alarmTest)).Gap());
         p.Children.Add(Card(

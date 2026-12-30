@@ -25,7 +25,7 @@ public static class Hotkey
     public static bool PickRegistered { get; private set; }
     public static bool HistoryRegistered { get; private set; }
     /// <summary>Tindakan tombol pintas baru, diisi sebelum Start.</summary>
-    public static Action? OnOpen, OnPick, OnHistory, OnStopwatch, OnTimer;
+    public static Action? OnOpen, OnPick, OnHistory, OnStopwatch, OnTimer, OnCalendar, OnSongs;
 
     public static void Start(Action onPressed, Action? onMic = null, Action? onClip = null, Action? onFocus = null, Action? onNote = null, Action? onControl = null)
     {
@@ -47,6 +47,9 @@ public static class Hotkey
             // Baru di 4.0: Ctrl+Alt+S (stopwatch) dan Ctrl+Alt+T (timer cepat).
             if (OnStopwatch != null) RegisterHotKey(IntPtr.Zero, 10, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x53);
             if (OnTimer != null) RegisterHotKey(IntPtr.Zero, 11, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x54);
+            // Baru di 5.0: Ctrl+Alt+K (kalender) dan Ctrl+Alt+L (lagu hari ini).
+            if (OnCalendar != null) RegisterHotKey(IntPtr.Zero, 12, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x4B);
+            if (OnSongs != null) RegisterHotKey(IntPtr.Zero, 13, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x4C);
             ready.Set();
             if (!Registered && !MicRegistered && !ClipRegistered && !FocusRegistered && !NoteRegistered && !ControlRegistered && !OpenRegistered && !PickRegistered && !HistoryRegistered) return;
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
@@ -62,6 +65,8 @@ public static class Hotkey
                 else if (msg.wParam == (UIntPtr)9) OnHistory?.Invoke();
                 else if (msg.wParam == (UIntPtr)10) OnStopwatch?.Invoke();
                 else if (msg.wParam == (UIntPtr)11) OnTimer?.Invoke();
+                else if (msg.wParam == (UIntPtr)12) OnCalendar?.Invoke();
+                else if (msg.wParam == (UIntPtr)13) OnSongs?.Invoke();
                 else onPressed();
             }
         }) { IsBackground = true, Name = "Byte.Hotkey" };

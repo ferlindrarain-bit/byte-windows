@@ -13,6 +13,10 @@ public static class PrayerTimes
 {
     public static readonly string[] Keys = { "fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha" };
 
+    /// <summary>Nama waktu salat pada tanggal tertentu: Zuhur di hari Jumat disebut Jumat.</summary>
+    public static string NameOn(string key, DateTime date) =>
+        key == "dhuhr" && date.DayOfWeek == DayOfWeek.Friday ? L.T("Jumat", "Jumu'ah") : Name(key);
+
     public static string Name(string key) => key switch
     {
         "fajr" => L.T("Subuh", "Fajr"),

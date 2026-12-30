@@ -165,7 +165,7 @@ Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewS
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
 Render("49-perbarui", (v, s) => { v.ShowUpdate("4.1.0", true, () => { }); });
 Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.3.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("4.0.0", () => { }); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("5.0.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });
@@ -288,13 +288,55 @@ Render("A18-hijau-hutan", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, f
 Settings.Current.IslandColor = "wine";
 Render("A19-merah-anggur", (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); }, h: 260);
 Settings.Current.IslandColor = "black"; Settings.Current.HighContrast = false;
+// Byte 5.0
+Settings.Current.Countdowns = new System.Collections.Generic.List<string> { $"{DateTime.Today.AddDays(24):yyyy-MM-dd}|" + L.T("Liburan ke Bali", "Bali trip") };
+Settings.Current.WorldZones = new System.Collections.Generic.List<string> { "Asia/Tokyo|Tokyo", "Europe/London|London", "America/New_York|New York" };
+Render("B01-kalender", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewPanel(IslandView.PanelKind.Calendar); }, h: 470);
+Render("B02-lagu-hari-ini", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewSongs(); }, h: 420);
+Render("B03-jam-dunia", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewPanel(IslandView.PanelKind.Clocks); }, h: 330);
+Render("B04-lap", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewLaps(62.4, 58.9, 65.1, 60.3); }, h: 360);
+Render("B05-salinan-sematan", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewClips5(new[] { "Jl. Kenanga No. 12, Bandung" }, L.T("Rapat tim jam 10 pagi", "Team meeting at 10 am"), "rain@contoh.id", L.T("Nomor resi JX2093114", "Tracking number JX2093114")); }, h: 360);
+Render("B06-catatan-5", (v, s) => { v.PreviewNotes5("=17 agustus", L.T("Minum obat", "Take meds"), L.T("Bayar listrik", "Pay the power bill"), L.T("Beli kopi dan susu", "Buy coffee and milk"), L.T("Telepon Ibu", "Call Mom")); }, h: 380);
+Render("B07-hitung-persen", (v, s) => { v.PreviewNotesDone(L.T("=80 ke 100", "=80 to 100"), -1, L.T("Beli kopi dan susu", "Buy coffee and milk")); }, h: 300);
+Render("B08-hitung-hex", (v, s) => { v.PreviewNotesDone(L.T("=255 ke hex", "=255 to hex"), -1, L.T("Beli kopi dan susu", "Buy coffee and milk")); }, h: 300);
+Render("B09-timer-bernama", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewNamedTimer(15, L.T("Masak mie", "Cook noodles"), 9 * 60 + 41); v.ForceExpanded(true); }, h: 260);
+Render("B10-timer-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewNamedTimer(15, L.T("Masak mie", "Cook noodles"), 9 * 60 + 41); });
+Render("B11-libur-besok", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewHoliday(); });
+Render("B12-target-fokus", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewFocusGoal(); });
+Render("B13-kembali", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewReturn(); });
+Render("B14-prosesor", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewCpu(); });
+Render("B15-panas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewHeat(); });
+Render("B16-volume-keras", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewLoud(); });
+Render("B17-earphone-lepas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewUnplug(); });
+Render("B18-tips", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewTip(); });
+Render("B19-hari-acara", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewCountdownDay(L.T("Liburan ke Bali", "Bali trip")); });
+Render("B20-scroll-lock", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewScroll(); });
+Render("B21-cuaca-3-hari", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(wx3); v.PreviewDays(); v.ForceExpanded(true); }, h: 420);
+Settings.Current.PrayerTimes = true;
+Render("B22-salat-ringkas", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewPrayerCompact(DateTime.Now.AddMinutes(9), "asr"); });
+Settings.Current.PrayerTimes = false;
+Settings.Current.ShowUpload = true; Settings.Current.ShowPing = true; Settings.Current.ShowDisk = true; Settings.Current.ShowStats = true;
+Settings.Current.CcTileKeys = new System.Collections.Generic.List<string> { "quiet", "mic", "focus", "stopwatch", "calendar", "songs", "clocks", "laps", "ip", "taskmgr", "sound", "pinpanel" };
+Render("B23-pusat-kontrol-50", (v, s) => { s.Start(); s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); v.PreviewControl(); }, h: 640);
+Settings.Current.ShowPing = false;
+Settings.Current.CcTileKeys = new System.Collections.Generic.List<string>();
+foreach (var (th, nm) in new[] { ("neon", "B24-gaya-neon"), ("pastel", "B25-gaya-pastel"), ("dusk", "B26-gaya-senja"), ("ocean", "B27-gaya-laut"), ("mono", "B28-gaya-mono") })
+{
+    Settings.Current.Theme = th;
+    Render(nm, (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); }, h: 260);
+}
+Settings.Current.Theme = "none"; Settings.Current.Corner = "soft";
+Render("B29-sudut-lembut", (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); }, h: 260);
+Settings.Current.Corner = "round"; Settings.Current.CompactWidth = "wide";
+Render("B30-ringkas-lebar", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
+Settings.Current.CompactWidth = "normal";
 Render("96-hello", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewHello("Galaxy S24"); });
 Settings.Current.CountdownName = null; Settings.Current.CountdownDate = null;
 Settings.Current.WeatherPlace = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
 
 // Jendela Pengaturan, tiap halaman.
-foreach (var page in new[] { "home", "general", "look", "features", "more", "about" })
+foreach (var page in new[] { "home", "general", "look", "features", "more", "extra", "about" })
 {
     Settings.Current.LyricsEnabled = true;
     var sw = new SettingsWindow(page) { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") switch { "1" => 1500, "2" => 4400, _ => 560 } };

@@ -26,6 +26,7 @@ public partial class IslandView
     {
         if (App.PreviewMode && !_histPreview) return;
         _hist.Insert(0, new NoticeLog(title, sub, tint, fill, stroke, DateTime.Now, act));
+        CountMissed(title);
         if (_hist.Count > HistMax) _hist.RemoveRange(HistMax, _hist.Count - HistMax);
         if (_histOpen) { RebuildHistRows(); Apply(); }
     }
@@ -37,6 +38,7 @@ public partial class IslandView
         if (_notesOpen) CloseNotes();
         if (_clipOpen) CloseClipHistory();
         if (_ccOpen) CloseControl();
+        if (_panel != PanelKind.None) ClosePanel();
         _histOpen = true;
         _histHadPointer = _pointerInside;
         _histLeftAt = DateTime.MaxValue;
@@ -132,6 +134,18 @@ public partial class IslandView
                     try { act(); } catch { }
                 };
             }
+            // Klik kanan: hapus pemberitahuan ini saja dari riwayat (baru di 5.0).
+            var item = n;
+            g.Background ??= Brushes.Transparent;
+            g.PointerReleased += (_, e) =>
+            {
+                if (e.InitialPressMouseButton != MouseButton.Right) return;
+                e.Handled = true;
+                _hist.Remove(item);
+                RebuildHistRows();
+                Apply();
+            };
+            if (n.Act == null) ToolTip.SetTip(g, L.T("Klik kanan untuk menghapus dari riwayat", "Right-click to remove from history"));
             HistRows.Children.Add(g);
             h += 40;
         }
@@ -177,7 +191,7 @@ public partial class IslandView
         string when = left.TotalMinutes < 1 ? L.T("sekarang", "now")
             : left.TotalMinutes < 60 ? L.T($"{(int)Math.Ceiling(left.TotalMinutes)} menit lagi", $"in {(int)Math.Ceiling(left.TotalMinutes)} min")
             : L.T($"{(int)left.TotalHours} jam {left.Minutes} mnt lagi", $"in {(int)left.TotalHours} h {left.Minutes} min");
-        PrayerText.Text = $"{PrayerTimes.Name(next.Key)} {ClockOf(next.At)} · {when}";
+        PrayerText.Text = $"{PrayerTimes.NameOn(next.Key, next.At)} {ClockOf(next.At)} · {when}";
         var all = PrayerTimes.For(now, s.WeatherLat, s.WeatherLon);
         // Imsak 10 menit sebelum Subuh, seperti jadwal Kemenag.
         string imsak = all.FirstOrDefault(p => p.Key == "fajr") is { } fj ? L.T("Imsak  ", "Imsak  ") + ClockOf(fj.At.AddMinutes(-10)) + "\n" : "";
@@ -194,7 +208,7 @@ public partial class IslandView
         var next = PrayerTimes.Next(now, Settings.Current.WeatherLat, Settings.Current.WeatherLon);
         if (next == null) return;
         double mins = (next.At - now).TotalMinutes;
-        string name = PrayerTimes.Name(next.Key);
+        string name = PrayerTimes.NameOn(next.Key, next.At);
         string keySoon = next.At.ToString("yyyyMMddHHmm") + "s", keyNow = next.At.ToString("yyyyMMddHHmm") + "n";
         if (mins <= 10 && mins > 9 && _prayerNotified != keySoon && _prayerNotified != keyNow)
         {
@@ -214,7 +228,7 @@ public partial class IslandView
             {
                 _prayerNotified = k;
                 if (Quiet) return;
-                ShowNotice(L.T($"Waktunya {PrayerTimes.Name(p.Key)}", $"Time for {PrayerTimes.Name(p.Key)}"), L.T($"Pukul {ClockOf(p.At)}, {Settings.Current.WeatherPlace?.Split(',')[0]}", $"{ClockOf(p.At)}, {Settings.Current.WeatherPlace?.Split(',')[0]}"),
+                ShowNotice(L.T($"Waktunya {PrayerTimes.NameOn(p.Key, p.At)}", $"Time for {PrayerTimes.NameOn(p.Key, p.At)}"), L.T($"Pukul {ClockOf(p.At)}, {Settings.Current.WeatherPlace?.Split(',')[0]}", $"{ClockOf(p.At)}, {Settings.Current.WeatherPlace?.Split(',')[0]}"),
                            PrayerGreen, MosqueFill, null, null, null, null, 9);
                 StartGlow(PrayerGreen);
                 return;
@@ -257,13 +271,27 @@ public partial class IslandView
             else if (now < set) parts.Add(L.T($"Terbenam {ClockOf(set)}", $"Sunset {ClockOf(set)}"));
             else parts.Add(L.T($"Terbit {ClockOf(PrayerTimes.For(now.AddDays(1), s.WeatherLat, s.WeatherLon)[1].At.AddMinutes(2))}", $"Sunrise {ClockOf(PrayerTimes.For(now.AddDays(1), s.WeatherLat, s.WeatherLon)[1].At.AddMinutes(2))}"));
         }
-        InfoWxMore.IsVisible = parts.Count > 0;
-        // Dua baris pendek supaya tidak terpotong: dua keterangan pertama, lalu sisanya.
-        InfoWxMore.Text = parts.Count <= 2 ? string.Join(" · ", parts)
-            : string.Join(" · ", parts.Take(2)) + "\n" + string.Join(" · ", parts.Skip(2));
-        _wxMoreLines = parts.Count == 0 ? 0 : parts.Count <= 2 ? 1 : 2;
-        if (!double.IsNaN(w.UvMax))
-            ToolTip.SetTip(InfoWxMore, L.T($"Indeks UV tertinggi hari ini: {Math.Round(w.UvMax):0}", $"Highest UV index today: {Math.Round(w.UvMax):0}"));
+        // Kualitas udara (baru di 5.0), di baris sendiri supaya tidak terpotong.
+        string? air = s.AirQuality && w.Aqi >= 0 ? L.T($"Udara {WeatherService.AqiLabel(w.Aqi)} (AQI {w.Aqi})", $"Air {WeatherService.AqiLabel(w.Aqi)} (AQI {w.Aqi})") : null;
+        InfoWxMore.IsVisible = parts.Count > 0 || air != null;
+        // Baris pendek supaya tidak terpotong: dua keterangan per baris.
+        var lines = new List<string>();
+        for (int i = 0; i < parts.Count; i += 2) lines.Add(string.Join(" · ", parts.Skip(i).Take(2)));
+        if (air != null) lines.Add(air);
+        if (lines.Count > 3) lines = lines.Take(3).ToList();
+        InfoWxMore.Text = string.Join("\n", lines);
+        _wxMoreLines = lines.Count;
+        var tip = new List<string>();
+        if (!double.IsNaN(w.UvMax)) tip.Add(L.T($"Indeks UV tertinggi hari ini: {Math.Round(w.UvMax):0}", $"Highest UV index today: {Math.Round(w.UvMax):0}"));
+        if (s.GoldenHour && s.WeatherReady && GoldenHourText() is { } gh) tip.Add(gh);
+        if (s.MoonPhase) tip.Add(Holidays.MoonName(Holidays.MoonPhase(DateTime.Now)));
+        // Kapan cuaca terakhir diambil, supaya tahu kalau datanya sudah lama (misalnya saat tanpa internet).
+        var age = DateTime.Now - w.At;
+        if (age.TotalMinutes >= 1)
+            tip.Add(age.TotalMinutes < 60 ? L.T($"Diperbarui {(int)age.TotalMinutes} menit lalu", $"Updated {(int)age.TotalMinutes} min ago")
+                                          : L.T($"Diperbarui {(int)age.TotalHours} jam lalu", $"Updated {(int)age.TotalHours} h ago"));
+        ToolTip.SetTip(InfoWxMore, tip.Count > 0 ? string.Join("\n", tip) : null);
+        if (s.GoldenHour && GoldenHourText() is { } g2 && lines.Count < 3) { InfoWxMore.Text += "\n" + g2; _wxMoreLines++; }
     }
 
     /// <summary>Indeks UV tinggi di siang hari: sekali sehari, ajak pakai pelindung.</summary>
@@ -336,6 +364,7 @@ public partial class IslandView
             sub = now.ToString(L.En ? "dddd, MMMM d" : "dddd, d MMMM", L.Culture);
         ShowNotice(L.T("Selamat pagi", "Good morning"), sub, Gold, null, UvSunRays, null, null, null, 6);
         StartGlow(Gold);
+        ScheduleTip();
     }
 
     public void PreviewGreeting(bool hold = true) { ShowGreeting(DateTime.Now); if (hold) _popupUntil = DateTime.Now.AddSeconds(60); }
@@ -399,10 +428,26 @@ public partial class IslandView
         {
             _calcResult = Calc.Format(v);
             _calcValue = v;
-            NoteHint.Text = "= " + Calc.Pretty(v) + (Calc.LastUnit is { } u ? " " + u : "") + L.T("  · Enter untuk salin", "  · Enter to copy");
+            if (Calc.LastText is { } lt) _calcResult = lt;
+            string res = Calc.LastText ?? Calc.Pretty(v) + (Calc.LastUnit is { } u ? " " + u : "");
+            // Hasil panjang (misalnya tanggal) tampil tanpa petunjuk Enter, supaya tidak menabrak judul.
+            NoteHint.Text = "= " + res + (res.Length <= 14 ? L.T("  · Enter untuk salin", "  · Enter to copy") : "");
+            ToolTip.SetTip(NoteHint, L.T("Tekan Enter untuk menyalin hasilnya", "Press Enter to copy the answer"));
+        }
+        else if (t.StartsWith('?'))
+        {
+            // "?kopi": cari catatan yang memuat kata itu (baru di 5.0).
+            _noteFilter = t[1..].Trim();
+            RebuildNoteRows();
+            Apply();
+            int found = _noteFilter.Length == 0 ? Notes.Count : Notes.Count(n => n.Text.Contains(_noteFilter, StringComparison.CurrentCultureIgnoreCase));
+            NoteHint.Text = _noteFilter.Length == 0 ? L.T("Ketik kata yang dicari", "Type a word to find") : L.T($"{found} cocok", $"{found} found");
+            return;
         }
         else NoteHint.Text = L.T("Enter untuk simpan", "Enter to save");
+        if (_noteFilter != null) { _noteFilter = null; RebuildNoteRows(); Apply(); }
     }
+    private string? _noteFilter;
 
     /// <summary>Enter pada hitungan: hasilnya disalin, bukan disimpan sebagai catatan.</summary>
     private bool TryCopyCalc()
@@ -410,6 +455,7 @@ public partial class IslandView
         if (_calcResult == null) return false;
         var r = _calcResult;
         Calc.Ans = _calcValue;
+        LogCalc((NoteInput.Text ?? "").Trim().TrimStart('='), r);
         _ = CopyText(r);
         NoteInput.Text = "";
         NoteHint.Text = L.T($"{r} tersalin", $"{r} copied");
@@ -457,7 +503,7 @@ public partial class IslandView
         var basePos = _seekAt is { } at && (DateTime.Now - at).TotalSeconds < 2.5 ? _seekPos + (m.IsPlaying ? DateTime.Now - at : TimeSpan.Zero) : m.CurrentPosition;
         var target = basePos + TimeSpan.FromSeconds(e.Delta.Y > 0 ? 5 : -5);
         if (target < TimeSpan.Zero) target = TimeSpan.Zero;
-        if (target > m.Duration) target = m.Duration - TimeSpan.FromSeconds(1);
+        if (target >= m.Duration) target = m.Duration - TimeSpan.FromSeconds(1);
         _seekPos = target;
         _seekAt = DateTime.Now;
         _ = _src.SeekAsync(target);
@@ -667,9 +713,12 @@ public static class Calc
     {
         value = 0;
         LastUnit = null;
+        LastText = null;
         try
         {
             var raw = expr.Trim().ToLowerInvariant();
+            // Baru di 5.0: dadu, koin, tanggal, heksadesimal, biner, dan perubahan persen.
+            if (Special(raw, out value)) return true;
             // "20% dari 150000" atau "20% of 150000" menjadi (20/100)*150000, juga di tengah hitungan.
             raw = System.Text.RegularExpressions.Regex.Replace(raw, @"(\d[\d.,]*)\s*%\s*(dari|of)\s*", "($1/100)*");
             // Ubah satuan: "5 km ke mil", "100 f to c".
@@ -694,6 +743,99 @@ public static class Calc
             return Done(ref value);
         }
         catch { return false; }
+    }
+
+    /// <summary>Hasil berupa tulisan (misalnya "FF" atau "Senin, 17 Agustus"), dipakai sebagai pengganti angka.</summary>
+    public static string? LastText;
+    private static readonly Random Rng = new();
+
+    private static readonly string[] IdMonths = { "januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember" };
+    private static readonly string[] EnMonths = { "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december" };
+
+    private static bool Special(string raw, out double value)
+    {
+        value = 0;
+        static System.Text.RegularExpressions.Match R(string i, string p) => System.Text.RegularExpressions.Regex.Match(i, p);
+        if (raw is "dadu" or "dice")
+        {
+            value = Rng.Next(1, 7);
+            LastText = L.T($"Dadu: {value}", $"Dice: {value}");
+            return true;
+        }
+        if (raw is "koin" or "coin")
+        {
+            value = Rng.Next(0, 2);
+            LastText = value == 1 ? L.T("Koin: Gambar", "Coin: Heads") : L.T("Koin: Angka", "Coin: Tails");
+            return true;
+        }
+        // "255 ke hex", "255 ke bin", "0xff ke des", "1010 ke des" (biner ditulis dengan 0b).
+        var m = R(raw, @"^(0x[0-9a-f]+|0b[01]+|\d+)\s*(ke|to)\s*(hex|bin|des|dec|oct)$");
+        if (m.Success)
+        {
+            string a = m.Groups[1].Value;
+            long n = a.StartsWith("0x") ? System.Convert.ToInt64(a[2..], 16) : a.StartsWith("0b") ? System.Convert.ToInt64(a[2..], 2) : long.Parse(a, CultureInfo.InvariantCulture);
+            value = n;
+            LastText = m.Groups[3].Value switch
+            {
+                "hex" => n.ToString("X"),
+                "bin" => System.Convert.ToString(n, 2),
+                "oct" => System.Convert.ToString(n, 8),
+                _ => n.ToString(CultureInfo.InvariantCulture),
+            };
+            return true;
+        }
+        // "10 mod 3" atau "10 sisa 3": sisa pembagian.
+        m = R(raw, @"^(-?[\d.,]+)\s*(mod|sisa)\s*(-?[\d.,]+)$");
+        if (m.Success && TryEval(m.Groups[1].Value, out var ma) && TryEval(m.Groups[3].Value, out var mb) && mb != 0)
+        {
+            value = ma % mb;
+            LastText = null;
+            return true;
+        }
+        // "80 ke 100": berubah berapa persen.
+        m = R(raw, @"^(-?[\d.,]+)\s*(ke|to|->)\s*(-?[\d.,]+)$");
+        if (m.Success && TryEval(m.Groups[1].Value, out var from) && TryEval(m.Groups[3].Value, out var to) && from != 0)
+        {
+            value = (to - from) / Math.Abs(from) * 100;
+            LastText = (value >= 0 ? "+" : "") + Math.Round(value, 2).ToString("0.##", L.Culture) + "%";
+            return true;
+        }
+        // "30 hari lagi" atau "2 minggu lagi": tanggalnya.
+        m = R(raw, @"^(\d{1,4})\s*(hari|minggu|bulan|days?|weeks?|months?)\s*(lagi|from now)?$");
+        if (m.Success)
+        {
+            int k = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            var u = m.Groups[2].Value;
+            var d = u.StartsWith("minggu") || u.StartsWith("week") ? DateTime.Today.AddDays(7 * k) : u.StartsWith("bulan") || u.StartsWith("month") ? DateTime.Today.AddMonths(k) : DateTime.Today.AddDays(k);
+            value = (d - DateTime.Today).TotalDays;
+            LastText = d.ToString(L.En ? "dddd, MMMM d, yyyy" : "dddd, d MMMM yyyy", L.Culture);
+            return true;
+        }
+        // "17 agustus" atau "17 agt 2027": berapa hari lagi. ("17/8" tetap pembagian.)
+        m = R(raw, @"^(\d{1,2})()\s+([a-z]+)(?:\s+(\d{4}))?$");
+        if (m.Success)
+        {
+            int day = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            int month = 0;
+            if (m.Groups[3].Success)
+            {
+                string w = m.Groups[3].Value;
+                w = w switch { "agt" or "ags" => "agu", "nop" => "nov", "peb" => "feb", "mrt" => "mar", _ => w };
+                for (int i = 0; i < 12; i++)
+                    if (w.Length >= 3 && (IdMonths[i].StartsWith(w) || EnMonths[i].StartsWith(w))) { month = i + 1; break; }
+            }
+            if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+            int year = m.Groups[4].Success ? int.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture) : DateTime.Today.Year;
+            if (day > DateTime.DaysInMonth(year, month)) return false;
+            var d = new DateTime(year, month, day);
+            if (!m.Groups[4].Success && d < DateTime.Today) d = d.AddYears(1);
+            int left = (int)(d - DateTime.Today).TotalDays;
+            value = left;
+            string when = left == 0 ? L.T("hari ini", "today") : left > 0 ? L.T($"{left} hari lagi", $"in {left} days") : L.T($"{-left} hari lalu", $"{-left} days ago");
+            LastText = d.ToString(L.En ? "ddd, MMM d" : "ddd, d MMM", L.Culture) + " · " + when;
+            return true;
+        }
+        return false;
     }
 
     private static bool Done(ref double v)

@@ -1,4 +1,4 @@
-# Byte untuk Windows (versi 4.0.0)
+# Byte untuk Windows (versi 5.0.0)
 
 Byte adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -6,6 +6,12 @@ Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, l
 ## Yang ditampilkan
 
 - **Saat diam:** jam dan baterai. Kalau ada musik atau video yang diputar, sampulnya dan batang equalizer kecil ikut tampil.
+- **Kalender (baru di 5.0):** tekan **Ctrl + Alt + K**, atau tombol Kalender di Pusat Kontrol. Hari libur nasional merah, Minggu merah, dan nomor minggu di kanan. Putar roda mouse atau klik ‹ › untuk ganti bulan, klik tanggal untuk menyalinnya. Di bawahnya ada hari libur bulan itu, hitung mundur Ramadan, hitung mundurmu, dan fase bulan. Hari raya Islam dan Imlek adalah perkiraan.
+- **Lagu hari ini (baru di 5.0):** tekan **Ctrl + Alt + L**. Klik lagu untuk menyalin judul dan penyanyinya. Tahan **Shift** sambil memutar roda mouse di atas pulau untuk maju atau mundur 10 detik. Klik baris lirik untuk menyalinnya.
+- **Jam dunia dan hitung mundur (baru di 5.0):** pilih sampai 3 kota dan sampai 3 acara di Pengaturan, Ekstra. Klik kota untuk menyalin jamnya.
+- **Cara cepat di catatan (baru di 5.0):** **!15 Masak mie** memulai timer 15 menit bernama (atau **!1j Rapat** untuk 1 jam), **@tiap 08.00 Minum obat** mengingatkan setiap hari, **@besok 08.00 Bawa laptop** mengingatkan besok, dan **?kopi** mencari catatan. Kalkulator kini mengenal =17 agustus, =30 hari lagi, =80 ke 100, =255 ke hex, =10 mod 3, =dadu, dan =koin.
+- **Salinan disematkan (baru di 5.0):** klik kanan salinan di riwayat untuk menyematkannya (sampai 5), mengubah hurufnya, merapikan spasi, menggabungkannya, membuka tautan, atau mencarinya di web.
+- **Gaya pulau (baru di 5.0):** pilih Neon, Pastel, Mono, Senja, atau Laut di Pengaturan, Ekstra, beserta sudut, lebar pulau kecil, dan bayangan.
 - **Alarm dan waktu tidur (baru di 4.0):** di Pengaturan, Lainnya, nyalakan Alarm harian lalu pilih jam dan menitnya. Alarm berbunyi dan pulau menyala, termasuk saat Jangan Ganggu. Klik **Tunda 5 mnt** untuk menunda. Ada juga pengingat tidur sekali tiap malam, dan pengatur waktu tidur yang menjeda lagu setelah 15 sampai 90 menit (mulai dari menu tray, Lagu, atau tombol Mulai di Pengaturan, Lainnya). Byte harus menyala dan komputer tidak dalam mode tidur supaya alarm berbunyi.
 - **Pengingat di catatan (baru di 4.0):** di catatan cepat, ketik **@15 Telepon Ibu** untuk diingatkan 15 menit lagi, atau **@14.30 Rapat** untuk jam tertentu. Klik kanan catatan untuk menyematkannya di atas. Kalau terhapus, klik tulisan "klik untuk urungkan" dalam 6 detik.
 - **Kalkulator lebih pintar (baru di 4.0):** =20% dari 1.250.000, =akar 81, =5 km ke mil, =10 kg ke lb, =100 f ke c, =2 jam ke menit, =3 gb ke mb, dan **ans** untuk hasil sebelumnya. Titik dipakai sebagai pemisah ribuan dan koma sebagai desimal.
@@ -124,6 +130,7 @@ Klik kanan ikon Byte di tray, lalu pilih **Pengaturan…**. Semua perubahan lang
 - **Umum:** Bahasa, Mulai bersama Windows, gaya gerak (Lembut, Normal, Cepat), menyingkir saat atas layar tertutup, ukur kehalusan gerak, Jangan Ganggu, dan pemeriksaan versi baru (otomatis atau tombol "Periksa sekarang").
 - **Tampilan:** ukuran pulau (Kecil, Normal, Besar), jarak pulau dari atas layar (0 sampai 40 piksel), layar tempat pulau tampil (untuk yang memakai dua monitor), dan warna yang mengikuti sampul lagu.
 - **Fitur:** nyalakan atau matikan lirik, roda mouse untuk volume, geser untuk ganti lagu, cuaca (kota dan satuan suhu), riwayat salinan, hitung mundur, pemakaian komputer, pengingat mata dan minum, pemberitahuan volume/kecerahan/Caps Lock, baterai, internet, unduhan, tangkapan layar, teks tersalin, kilau di tepi pulau, tanda mikrofon dan kamera, tombol bisukan mikrofon, rak file, mode fokus (lama sesi dan Jangan Ganggu otomatis), dan bunyi saat timer habis.
+- **Ekstra (baru di 5.0):** gaya pulau, riwayat lagu, jeda saat earphone dilepas, jam dunia, hitung mundur, hari libur, target fokus, ramalan 3 hari, kualitas udara, peringatan panas, prosesor dan memori, tips harian, ping, sisa disk, dan simpan riwayat salinan.
 - **Lainnya (baru di 4.0):** pengatur waktu tidur, ukuran dan waktu lirik, alarm, pengingat tidur, tanggal Hijriah dan pasaran, batas isi daya, pemberitahuan perangkat suara dan Wi-Fi, jumlah riwayat, bunyi pemberitahuan, tombol Pusat Kontrol, transparansi dan kilau pulau, persen baterai, tepi kontras tinggi, dan pintasan papan ketik.
 - **Tentang:** tanggal rilis, tombol "Salin info Byte", daftar pintasan, tombol untuk membuka folder pengaturan, dan tombol untuk mengembalikan pengaturan awal.
 
@@ -138,6 +145,7 @@ Klik kanan ikon Byte di tray:
 - **Lagu (baru di 4.0):** hentikan lagu setelah 15 sampai 90 menit, batalkan, atau salin judul lagu.
 - **Bisukan mikrofon:** centang untuk membisukan semua mikrofon, hapus centang untuk mengaktifkannya lagi.
 - **Riwayat salinan:** membuka daftar teks yang tadi kamu salin.
+- **Kalender dan Lagu hari ini (baru di 5.0):** membuka kalender atau riwayat lagu hari ini.
 - **Jangan ganggu:** selama 1 jam, 3 jam, sampai besok pagi, atau matikan.
 - **Mulai bersama Windows:** centang supaya Byte ikut menyala setiap kali kamu masuk ke Windows.
 - **Perbarui ke Byte versi baru:** hanya muncul kalau ada versi baru. Byte memasangnya sendiri lalu mulai ulang. Sejak 4.0, file unduhannya dicocokkan dulu dengan sidik SHA-256 dari GitHub. "Lewati versi ini" menyembunyikannya sampai versi berikutnya.
@@ -153,7 +161,8 @@ Kalau nanti `Byte.exe` dipindah ke folder lain, cukup jalankan sekali dari folde
 
 - Lirik diambil dari layanan lirik gratis LRCLIB (lrclib.net). Untuk mencarinya, Byte mengirim judul lagu, artis, album dan durasi ke sana, jadi butuh internet. Kalau tidak mau, matikan lirik dari menu tray atau Pengaturan > Fitur. Tidak semua lagu punya lirik di sana.
 - Untuk memeriksa versi baru, Byte hanya membaca nomor versi terakhir dari halaman rilis Byte di GitHub. Tidak ada data tentang kamu yang dikirim. Bisa dimatikan di Pengaturan > Umum.
-- Cuaca diambil dari layanan gratis Open-Meteo (open-meteo.com). Byte hanya mengirim nama kota yang kamu cari, lalu koordinat kota itu. Kalau tidak mau, jangan pilih kota, atau matikan Cuaca di Pengaturan > Fitur.
+- Cuaca dan kualitas udara diambil dari layanan gratis Open-Meteo (open-meteo.com). Byte hanya mengirim nama kota yang kamu cari, lalu koordinat kota itu.
+- Ping internet (Pengaturan, Ekstra) mati kecuali kamu menyalakannya. Kalau menyala, Byte mengirim ping kecil ke 1.1.1.1 tiap 15 detik. Kalau tidak mau, jangan pilih kota, atau matikan Cuaca di Pengaturan > Fitur.
 - Pembaruan sekali klik hanya mengambil file dari halaman rilis Byte sendiri di GitHub, dan memeriksa bahwa isinya memang Byte versi yang dimaksud. Byte lama sempat disimpan sebagai Byte.old.exe lalu dihapus otomatis.
 - Unduhan dibaca dari folder Unduhan milikmu, dan tangkapan layar dari folder Gambar > Tangkapan layar. File yang dipindah atau disalin dari tempat lain ke folder Unduhan tidak dianggap unduhan.
 - Kalau memakai dua monitor, pulau hanya bersembunyi atau menyingkir karena jendela di layar tempat pulau berada.

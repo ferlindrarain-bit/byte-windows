@@ -37,6 +37,14 @@ public static class SystemActions
 #endif
     }
 
+    /// <summary>Jalankan program bawaan Windows (Pengelola Tugas, panel suara). Hanya nama tetap dari kode Byte.</summary>
+    public static void Run(string exe, string? args = null)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try { Process.Start(new ProcessStartInfo(exe, args ?? "") { UseShellExecute = true }); }
+        catch (Exception ex) { CrashLog.Write("Jalankan " + exe, ex); }
+    }
+
     public static void LockScreen()
     {
 #if WINDOWS
