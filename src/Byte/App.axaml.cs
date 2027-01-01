@@ -15,6 +15,9 @@ public partial class App : Application
 
     private ISystemSource? _src;
     private IslandWindow? _win;
+    private static App? _self;
+    /// <summary>Muat ulang kalender iCal sekarang (dari Pengaturan).</summary>
+    public static void ReloadCalendar() => _self?._win?.View.ReloadCalendar();
     private bool _userHidden;
     private TrayIcon? _tray;
     private NativeMenuItem? _startItem;
@@ -70,6 +73,7 @@ public partial class App : Application
             var src = new DemoSource();
 #endif
             _src = src;
+            _self = this;
             _win = new IslandWindow(src);
             src.FullscreenChanged += fs => { _fullscreen = fs; UpdateVisibility(); };
             _win.ShowIsland();
@@ -317,6 +321,14 @@ public partial class App : Application
         Label(songs, () => L.T("Lagu hari ini (Ctrl+Alt+L)", "Songs today (Ctrl+Alt+L)"));
         songs.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Songs); };
         menu.Add(songs);
+        var acts = new NativeMenuItem();
+        Label(acts, () => L.T("Aktivitas (Ctrl+Alt+A)", "Activities (Ctrl+Alt+A)"));
+        acts.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Activities); };
+        menu.Add(acts);
+        var mon = new NativeMenuItem();
+        Label(mon, () => L.T("Pemantau sistem (Ctrl+Alt+G)", "System monitor (Ctrl+Alt+G)"));
+        mon.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Monitor); };
+        menu.Add(mon);
 
         // Jangan Ganggu: pemberitahuan kecil disembunyikan untuk sementara.
         var dndMenu = new NativeMenu();
@@ -428,6 +440,8 @@ public partial class App : Application
         Hotkey.OnStopwatch = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); if (_win == null) return; if (_win.View.StopwatchActive) _win.View.StopStopwatch(); else _win.View.StartStopwatch(); });
         Hotkey.OnCalendar = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Calendar); });
         Hotkey.OnSongs = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Songs); });
+        Hotkey.OnActivities = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Activities); });
+        Hotkey.OnMonitor = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Monitor); });
         Hotkey.OnTimer = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.StartTimer(Settings.Current.TimerMinutes); });
         // Ctrl+Alt+B: sembunyikan atau tampilkan Byte dari mana saja.
         if (Settings.Current.HotkeysOn)

@@ -40,6 +40,8 @@ public partial class SettingsWindow : Window
         ("home", () => L.T("Beranda", "Home"), "M12,2.5 L14.2,9.8 L21.5,12 L14.2,14.2 L12,21.5 L9.8,14.2 L2.5,12 L9.8,9.8 Z"),
         ("general", () => L.T("Umum", "General"), "M3,5.5 H21 V7.5 H3 Z M3,11 H21 V13 H3 Z M3,16.5 H21 V18.5 H3 Z M8,3.5 A3,3 0 1 1 8,9.5 A3,3 0 1 1 8,3.5 Z M16,9 A3,3 0 1 1 16,15 A3,3 0 1 1 16,9 Z M10,14.5 A3,3 0 1 1 10,20.5 A3,3 0 1 1 10,14.5 Z"),
         ("look", () => L.T("Tampilan", "Appearance"), "F0 M4,3 H20 A2,2 0 0 1 22,5 V17 A2,2 0 0 1 20,19 H4 A2,2 0 0 1 2,17 V5 A2,2 0 0 1 4,3 Z M8.5,5.5 H15.5 A1.5,1.5 0 0 1 15.5,8.5 H8.5 A1.5,1.5 0 0 1 8.5,5.5 Z M9,20.5 H15 V22 H9 Z"),
+        ("studio", () => "Studio", "M12,3 A9,9 0 1 0 12,21 C13.4,21 13.6,19.8 12.9,19 C12.2,18.2 12.6,16.8 14,16.8 H16 A5,5 0 0 0 21,11.8 C21,7 17,3 12,3 Z M7.5,12 A1.5,1.5 0 1 1 7.49,12 Z M10,7.5 A1.5,1.5 0 1 1 9.99,7.5 Z M15,7.5 A1.5,1.5 0 1 1 14.99,7.5 Z"),
+        ("activities", () => L.T("Aktivitas", "Activities"), "M3,5 H6 V8 H3 Z M3,10.5 H6 V13.5 H3 Z M3,16 H6 V19 H3 Z M8,5.5 H21 V7.5 H8 Z M8,11 H21 V13 H8 Z M8,16.5 H21 V18.5 H8 Z"),
         ("features", () => L.T("Fitur", "Features"), "M13.5,2 L4,13.5 H11 L10,22 L20,10 H13 Z"),
         ("more", () => L.T("Lainnya", "More"), "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z"),
         ("extra", () => L.T("Ekstra", "Extras"), "M12,2 L13.8,8.2 L20,10 L13.8,11.8 L12,18 L10.2,11.8 L4,10 L10.2,8.2 Z M18.5,15 L19.4,17.6 L22,18.5 L19.4,19.4 L18.5,22 L17.6,19.4 L15,18.5 L17.6,17.6 Z"),
@@ -138,6 +140,8 @@ public partial class SettingsWindow : Window
             {
                 case "general": BuildGeneral(tmp); break;
                 case "look": BuildLook(tmp); break;
+                case "studio": BuildStudio(tmp); break;
+                case "activities": BuildActivitiesPage(tmp); break;
                 case "features": BuildFeatures(tmp); break;
                 case "more": BuildMore(tmp); break;
                 case "extra": BuildExtra(tmp); break;
@@ -193,6 +197,8 @@ public partial class SettingsWindow : Window
         {
             case "general": BuildGeneral(p); break;
             case "look": BuildLook(p); break;
+            case "studio": BuildStudio(p); break;
+            case "activities": BuildActivitiesPage(p); break;
             case "features": BuildFeatures(p); break;
             case "more": BuildMore(p); break;
             case "extra": BuildExtra(p); break;
@@ -291,9 +297,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5 M8,14 H10 M14,14 H16", L.T("Kalender libur", "Holiday calendar"), L.T("Ctrl+Alt+K membuka kalender dengan libur nasional, hitung mundur, dan fase bulan.", "Ctrl+Alt+K opens a calendar with public holidays, countdowns, and the moon phase."), stroke: true);
-        AddTip(news, 2, "M9,18 V6 L20,4 V16 M9,18 A2.5,2.5 0 1 1 8.99,18 Z M20,16 A2.5,2.5 0 1 1 19.99,16 Z", L.T("Lagu hari ini", "Songs today"), L.T("Riwayat lagu, maju 10 detik dengan Shift + roda, dan jeda saat earphone dilepas.", "Song history, skip 10 seconds with Shift + wheel, and pause when earphones come off."), stroke: true);
-        AddTip(news, 4, "M12,3 A9,9 0 1 1 11.99,3 Z M3,12 H21 M12,3 C9,6 9,18 12,21 M12,3 C15,6 15,18 12,21", L.T("Jam dunia dan gaya", "World clocks and styles"), L.T("Jam 3 kota, salinan yang bisa disematkan, dan 5 gaya pulau baru. Atur di halaman Ekstra.", "Clocks for 3 cities, pinnable copies, and 5 new island styles. Set them on the Extras page."), stroke: true);
+        AddTip(news, 0, "M8,6 H20 M8,12 H20 M8,18 H20 M4,6 H4.01 M4,12 H4.01 M4,18 H4.01", L.T("Aktivitas bersamaan", "Activities together"), L.T("Pemberitahuan antre, gelembung untuk aktivitas kedua, dan daftar semua aktivitas dengan Ctrl+Alt+A.", "Notices queue up, a bubble shows a second activity, and Ctrl+Alt+A lists every activity."), stroke: true);
+        AddTip(news, 2, "M12,3 A9,9 0 1 0 12,21 C13.4,21 13.6,19.8 12.9,19 C12.2,18.2 12.6,16.8 14,16.8 H16 A5,5 0 0 0 21,11.8 C21,7 17,3 12,3 Z", "Studio", L.T("Gaya Kaca, AMOLED, Cyberpunk, dan Kustom, kilau kaca, gaya malam, dengan pratinjau langsung.", "Glass, AMOLED, Cyberpunk, and Custom styles, glass sheen, and a night style, with a live preview."), stroke: true);
+        AddTip(news, 4, "M4,17 A8,8 0 1 1 20,17 M12,13 L16,8.5", L.T("Pemantau dan kalender", "Monitor and calendar"), L.T("Grafik prosesor, memori, kartu grafis, dan disk (Ctrl+Alt+G), plus acara dari kalender iCal.", "Graphs for processor, memory, graphics, and disk (Ctrl+Alt+G), plus events from an iCal calendar."), stroke: true);
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));

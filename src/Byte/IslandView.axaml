@@ -26,6 +26,7 @@
 
   <Panel x:Name="PillHost">
     <local:PillSurface x:Name="Surface" />
+    <local:BubbleView x:Name="Bubble" ZIndex="5" />
     <Panel x:Name="LayerPanel" Margin="0,1,0,0">
 
         <!-- ============ Menyingkir (garis kecil) ============ -->
@@ -371,20 +372,21 @@
           <Border x:Name="InfoForecast" Grid.Row="1" Margin="22,0,22,10" Height="58" CornerRadius="14" Background="#0FFFFFFF" IsVisible="False">
             <UniformGrid x:Name="ForecastCells" Rows="1" Columns="5" Margin="4,0" />
           </Border>
-          <Grid x:Name="InfoExtras" Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="22,0,22,10" Height="28" IsVisible="False">
-            <Border x:Name="StatsChip" CornerRadius="10" Background="#14FFFFFF" Padding="10,0" Height="28">
-              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                <TextBlock Text="CPU" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" VerticalAlignment="Center" />
-                <TextBlock x:Name="CpuText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0%" />
-                <TextBlock Text="RAM" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" Margin="6,0,0,0" VerticalAlignment="Center" />
-                <TextBlock x:Name="RamText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0%" />
-                <Viewbox Width="10" Height="10" Margin="6,0,0,0" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+          <Grid x:Name="InfoExtras" Grid.Row="2" ColumnDefinitions="*,Auto" Margin="22,0,22,10" Height="28" IsVisible="False">
+            <!-- 6.0: baris angka dipotong rapi kalau terlalu panjang (unggah, ping, disk), supaya tidak keluar dari pulau. -->
+            <Border x:Name="StatsChip" CornerRadius="10" Background="#14FFFFFF" Padding="10,0" Height="28" HorizontalAlignment="Left" Margin="0,0,8,0">
+              <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*" VerticalAlignment="Center">
+                <TextBlock Text="CPU" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" VerticalAlignment="Center" Margin="0,0,5,0" />
+                <TextBlock x:Name="CpuText" Grid.Column="1" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0%" />
+                <TextBlock Grid.Column="2" Text="RAM" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" Margin="11,0,5,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="RamText" Grid.Column="3" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0%" />
+                <Viewbox Grid.Column="4" Width="10" Height="10" Margin="11,0,5,0" VerticalAlignment="Center"><Canvas Width="24" Height="24">
                   <Path Stroke="#8CFFFFFF" StrokeThickness="3" StrokeLineCap="Round" StrokeJoin="Round" Data="M12,3 V20 M5,13 L12,20 L19,13" />
                 </Canvas></Viewbox>
-                <TextBlock x:Name="NetText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0 KB/s" />
-              </StackPanel>
+                <TextBlock x:Name="NetText" Grid.Column="5" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="0 KB/s" TextTrimming="CharacterEllipsis" />
+              </Grid>
             </Border>
-            <Button x:Name="CcBtn" Grid.Column="2" Classes="chip" Padding="9,0" Height="28" VerticalAlignment="Center">
+            <Button x:Name="CcBtn" Grid.Column="1" Classes="chip" Padding="9,0" Height="28" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Viewbox Width="13" Height="13" VerticalAlignment="Center"><Canvas Width="24" Height="24">
                   <Path Fill="White" Data="{StaticResource GGrid}" />

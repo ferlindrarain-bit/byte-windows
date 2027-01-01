@@ -247,6 +247,48 @@ public sealed class Settings
     public List<string> ClipSaved { get; set; } = new();
     public string NoteSort { get; set; } = "new";
     public string Theme { get; set; } = "none";
+    // ---- Byte 6.0 ----
+    /// <summary>Gelembung kecil di samping pulau untuk aktivitas kedua.</summary>
+    public bool ActivityBubble { get; set; } = true;
+    /// <summary>Aktivitas buatan sendiri (nama, ikon, warna, lama).</summary>
+    public List<CustomAct> CustomActs { get; set; } = new();
+    /// <summary>Terima aktivitas dan pemberitahuan dari aplikasi lain (folder activities dan notices).</summary>
+    public bool ExternalApi { get; set; } = true;
+    /// <summary>Tulis gaya dan daftar aktivitas ke folder ByteShared untuk Byte Bar.</summary>
+    public bool ShareWithByteBar { get; set; } = true;
+    /// <summary>Tautan kalender iCal (ICS) pribadi. Hanya disimpan di komputer ini.</summary>
+    public string? IcsUrl { get; set; }
+    /// <summary>Berapa menit sebelum acara pulau mengingatkan (0 = tidak).</summary>
+    public int IcsRemind { get; set; } = 10;
+    /// <summary>Urutan antrean pemberitahuan: "priority" (penting dulu) atau "fifo" (sesuai urutan datang).</summary>
+    public string QueueOrder { get; set; } = "priority";
+    /// <summary>File WAV untuk suara pemberitahuan (kosong = suara Windows).</summary>
+    public string? ChimeFile { get; set; }
+    /// <summary>Kekuatan isi pulau 60..100 (%).</summary>
+    public int IslandOpacity { get; set; } = 100;
+    /// <summary>Kilau kaca di semua gaya.</summary>
+    public bool GlassSheen { get; set; }
+    public string CustomA { get; set; } = "#141024";
+    public string CustomB { get; set; } = "#06141C";
+    public string CustomEdge { get; set; } = "#8B5CF6";
+    /// <summary>Gaya lain di malam hari (18.00 sampai 06.00).</summary>
+    public bool AutoTheme { get; set; }
+    public string NightTheme { get; set; } = "amoled";
+    public int NightFrom { get; set; } = 18;
+    public int NightTo { get; set; } = 6;
+
+    /// <summary>Gaya yang berlaku sekarang, dengan gaya malam kalau dinyalakan.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string EffectiveTheme
+    {
+        get
+        {
+            if (!AutoTheme || NightFrom == NightTo) return Theme;
+            int h = DateTime.Now.Hour;
+            bool night = NightFrom > NightTo ? h >= NightFrom || h < NightTo : h >= NightFrom && h < NightTo;
+            return night ? NightTheme : Theme;
+        }
+    }
     public string Corner { get; set; } = "round";
     public string CompactWidth { get; set; } = "normal";
     public bool IslandShadow { get; set; } = true;
@@ -457,4 +499,13 @@ public sealed class Settings
         _quiet = true;
         try { Save(); } finally { _quiet = false; }
     }
+}
+
+/// <summary>Aktivitas buatan sendiri (6.0).</summary>
+public sealed class CustomAct
+{
+    public string Name { get; set; } = "";
+    public string Icon { get; set; } = "star";
+    public string Color { get; set; } = "#A78BFA";
+    public int Minutes { get; set; } = 30;
 }

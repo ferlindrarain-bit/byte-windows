@@ -150,6 +150,7 @@ public partial class IslandView : UserControl
     private Grid? _active;
     // Geser pulau ke kiri atau kanan untuk ganti lagu: isi pulau ikut bergeser sedikit.
     private readonly Spring _swipe = new(0) { Epsilon = 0.05 };
+    private readonly Spring _bub = new(0) { Epsilon = 0.05 };
     private static readonly IBrush HintBg = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255));
     private bool _loopRunning;
     private TimeSpan _lastFrameT = TimeSpan.Zero;
@@ -180,6 +181,8 @@ public partial class IslandView : UserControl
     public event Action? PillGeometryChanged;
     /// <summary>Kotak pulau saat ini, dalam koordinat tampilan ini.</summary>
     public Rect PillRect => Surface.PillRect;
+    /// <summary>Pulau ditambah gelembung aktivitas: area yang bisa diklik.</summary>
+    public Rect HitRect => Surface.BubbleRect.Width > 1 ? Surface.PillRect.Union(Surface.BubbleRect) : Surface.PillRect;
 
     public IslandView()
     {
@@ -246,8 +249,10 @@ public partial class IslandView : UserControl
         MediaBar.PointerEntered += (_, _) => SetBarThick(true);
         MediaBar.PointerExited += (_, _) => SetBarThick(false);
 
-        PillHost.PointerEntered += (_, _) =>
+        PillHost.PointerEntered += (_, e) =>
         {
+            // Kursor masuk lewat gelembung aktivitas: jangan membuka pulau.
+            if (OverBubble(e.GetPosition(PillHost))) return;
             Dbg("enter");
             SetPointerInside(true);
             // Masuk lagi setelah mengeklik pemberitahuan: buka seperti biasa. Kadang kabar
@@ -260,6 +265,12 @@ public partial class IslandView : UserControl
         PillHost.PointerExited += (_, _) => { Dbg("exit"); SetPointerInside(false); };
         PillHost.PointerPressed += (_, e) =>
         {
+            if (OverBubble(e.GetPosition(PillHost)) && e.GetCurrentPoint(PillHost).Properties.IsLeftButtonPressed)
+            {
+                e.Handled = true;
+                TogglePanel(PanelKind.Activities);
+                return;
+            }
             if (_popup == Popup.Notice && _noticeAction != null && e.GetCurrentPoint(PillHost).Properties.IsLeftButtonPressed)
             {
                 var act = _noticeAction;
@@ -304,6 +315,10 @@ public partial class IslandView : UserControl
                 _pointerInside = true; _hover = true; Apply();
             }
         };
+        // 6.0: Ctrl + seret memindahkan pulau. Dipasang paling awal supaya tidak dianggap geser lagu.
+        PillHost.AddHandler(PointerPressedEvent, OnMovePressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        PillHost.AddHandler(PointerMovedEvent, OnMoveMoved, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        PillHost.AddHandler(PointerReleasedEvent, OnMoveReleased, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         PillHost.AddHandler(PointerPressedEvent, OnSwipePressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // Tekan pulau: sedikit mengecil, lalu memantul kembali saat dilepas.
         PillHost.RenderTransformOrigin = new RelativePoint(0.5, 0, RelativeUnit.Relative);
@@ -428,7 +443,8 @@ public partial class IslandView : UserControl
         {
             if (_popup == Popup.Notice) _noticeAction = null;
             _popup = Popup.None;
-            Apply();
+            // Pemberitahuan berikutnya di antrean langsung menyusul.
+            if (!ShowNextQueued()) Apply();
         }
 
         if ((now - _lastClock).TotalMilliseconds >= 500)
@@ -492,7 +508,7 @@ public partial class IslandView : UserControl
     {
         bool m = false;
         m |= _sw.Step(dt); m |= _sh.Step(dt); m |= _sr.Step(dt);
-        m |= _fill.Step(dt); m |= _lyr.Step(dt); m |= _swipe.Step(dt);
+        m |= _fill.Step(dt); m |= _lyr.Step(dt); m |= _swipe.Step(dt); m |= _bub.Step(dt);
         if (_glowP >= 0)
         {
             _glowP += dt / 1.9;
@@ -507,7 +523,7 @@ public partial class IslandView : UserControl
 
     private void SnapAll()
     {
-        foreach (var sp in new[] { _sw, _sh, _sr, _fill, _lyr, _swipe }) sp.Snap(sp.Target);
+        foreach (var sp in new[] { _sw, _sh, _sr, _fill, _lyr, _swipe, _bub }) sp.Snap(sp.Target);
         _glowP = -1;
         foreach (var a in _la.Values) { a.Op.Snap(a.Op.Target); a.Sc.Snap(a.Sc.Target); }
         foreach (var (_, (_, sp)) in _stag) sp.Snap(sp.Target);
@@ -525,7 +541,14 @@ public partial class IslandView : UserControl
         // Sudut lembut (5.0): pulau besar sedikit lebih kotak, pulau ringkas tetap bulat.
         if (PillSurface.SoftCorners && h > 40) r = Math.Min(r, 14 + (h - 40) * 0.05);
         double hostW = PillHost.Bounds.Width > 0 ? PillHost.Bounds.Width : 460;
-        var rect = new Rect(Math.Round((hostW - w) / 2 * 4) / 4, 0, w, h);
+        // Byte 6.0: aktivitas kedua tampil sebagai gelembung bulat di kanan pulau; keduanya tetap di tengah.
+        double bub = Math.Clamp(_bub.Value, 0, BubbleSize * 1.15);
+        double gap = bub > 0.5 ? BubbleGap * Math.Min(1, bub / BubbleSize) : 0;
+        double total = w + (bub > 0.5 ? gap + bub : 0);
+        var rect = new Rect(Math.Round((hostW - total) / 2 * 4) / 4, 0, w, h);
+        double shift = rect.X - Math.Round((hostW - w) / 2 * 4) / 4;
+        var bubRect = bub > 0.5 ? new Rect(rect.Right + gap, Math.Max(0, (CompactH - bub) / 2), bub, bub) : default;
+        if (bubRect != Surface.BubbleRect) { Surface.SetBubble(bubRect); Bubble.Area = bubRect; PillGeometryChanged?.Invoke(); }
         if (rect != Surface.PillRect || r != Surface.Radius)
         {
             Surface.SetShape(rect, r);
@@ -539,7 +562,7 @@ public partial class IslandView : UserControl
             l.Opacity = op;
             l.IsVisible = op > 0.004;
             a.Scale.ScaleX = a.Scale.ScaleY = a.Sc.Value;
-            a.Move.X = l == CompactLayer || l == TrackLayer || l == MediaLayer ? Math.Round(_swipe.Value * 4) / 4 : 0;
+            a.Move.X = (l == CompactLayer || l == TrackLayer || l == MediaLayer ? Math.Round(_swipe.Value * 4) / 4 : 0) + shift;
             // Sedikit kabur saat muncul/hilang supaya pergantian isi terasa halus.
             double blur = AnimationsEnabled && !_blurOff && op > 0.004 && op < 0.985 ? Math.Round((1 - op) * 7 * 2) / 2 : 0;
             if (blur != a.LastBlur)
@@ -756,6 +779,7 @@ public partial class IslandView : UserControl
         }
         if (layerChanged && _active != null && AnimationsEnabled && !Calm) Enter(layer);
         _active = layer;
+        UpdateBubble();
         Kick();
     }
 
@@ -809,6 +833,8 @@ public partial class IslandView : UserControl
 
     private void Pop(Popup kind, double seconds)
     {
+        // Pemberitahuan yang tertimpa tanda singkat (misalnya volume) kembali lagi setelahnya.
+        if (_popup == Popup.Notice && kind != Popup.Notice) RequeueCurrent();
         _popup = kind;
         _popupUntil = DateTime.Now.AddSeconds(seconds);
         Apply();
@@ -1004,8 +1030,13 @@ public partial class IslandView : UserControl
     /// menjalankannya, dan pemberitahuan tetap tampil selama kursor ada di atasnya.
     /// </summary>
     public void ShowNotice(string title, string sub, Color tint, string? fill, string? stroke, Bitmap? image,
-                           string? actionLabel, Action? action, double seconds)
+                           string? actionLabel, Action? action, double seconds, int priority = -1)
     {
+        // Byte 6.0: pemberitahuan tidak lagi saling menimpa. Kalau ada yang sedang tampil,
+        // yang baru masuk antrean, kecuali lebih penting.
+        if (priority < 0) priority = NoticePriorityOf(title, action);
+        if (!_dequeuing && QueueIfBusy(new QueuedNotice(title, sub, tint, fill, stroke, image, actionLabel, action, seconds, priority, DateTime.Now))) return;
+        _current = new QueuedNotice(title, sub, tint, fill, stroke, image, actionLabel, action, seconds, priority, DateTime.Now);
         // Pemberitahuan yang persis sama dalam 3 detik tidak ditampilkan dua kali.
         if (title == _lastNoticeTitle && sub == _lastNoticeSub && (DateTime.Now - _lastNoticeAt).TotalSeconds < 3 && NoticeShowing) return;
         _lastNoticeTitle = title; _lastNoticeSub = sub; _lastNoticeAt = DateTime.Now;
@@ -1032,8 +1063,9 @@ public partial class IslandView : UserControl
         _noticeAction = action;
         if (seconds < 30) seconds *= Settings.Current.NoticeScale;
         _noticeMax = DateTime.Now.AddSeconds(seconds + 10);
-        LogNotice(title, sub, tint, fill, stroke, action);
+        if (!_dequeuing) LogNotice(title, sub, tint, fill, stroke, action);
         Pop(Popup.Notice, seconds);
+        UpdateQueueBadge();
     }
 
     private void OnClipboard(ClipInfo c)
@@ -1448,8 +1480,23 @@ public partial class IslandView : UserControl
     private void Chime()
     {
 #if WINDOWS
-        if (Settings.Current.TimerSound)
-            try { ByteIsland.Services.Native.MessageBeep(0x40); } catch { }
+        if (Settings.Current.TimerSound) PlayChime(false);
+#endif
+    }
+
+    /// <summary>Suara pemberitahuan: suara Windows, atau file WAV pilihan sendiri (6.0).</summary>
+    public static void PlayChime(bool loud)
+    {
+#if WINDOWS
+        try
+        {
+            var f = Settings.Current.ChimeFile;
+            if (!string.IsNullOrEmpty(f) && f.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(f)
+                && ByteIsland.Services.Native.PlaySound(f, IntPtr.Zero, ByteIsland.Services.Native.SND_FILENAME | ByteIsland.Services.Native.SND_ASYNC | ByteIsland.Services.Native.SND_NODEFAULT))
+                return;
+            ByteIsland.Services.Native.MessageBeep(loud ? 0x30u : 0x40u);
+        }
+        catch { }
 #endif
     }
 
@@ -1504,7 +1551,7 @@ public partial class IslandView : UserControl
                 _timerLabel = null;
                 ShowNotice(label.Length > 0 ? label : L.T("Waktu habis", "Time's up"),
                            label.Length > 0 ? L.T($"Waktu habis · timer {Minutes(_timerMinutes)}", $"Time's up · {Minutes(_timerMinutes)} timer") : L.T($"Timer {Minutes(_timerMinutes)} selesai", $"{Minutes(_timerMinutes)} timer done"),
-                           TimerOrange, BellFill, null, null, L.T("+5 mnt", "+5 min"), () => StartTimer(5), 10);
+                           TimerOrange, BellFill, null, null, L.T("+5 mnt", "+5 min"), () => StartTimer(5), 10, priority: 2);
             }
             Chime();
             TimerChanged?.Invoke();
@@ -2240,7 +2287,7 @@ public partial class IslandView : UserControl
         if (stats && (readStats || (DateTime.Now - _lastStats).TotalSeconds > 1.4))
         {
             _lastStats = DateTime.Now;
-            if (_src!.ReadStats() is { } st)
+            if (SharedStats() is { } st)
             {
                 CpuText.Text = $"{Math.Round(st.Cpu):0}%"; RamText.Text = $"{Math.Round(st.RamPct):0}%";
                 CpuText.Foreground = st.Cpu > 85 ? new SolidColorBrush(Red) : Brushes.White;
@@ -2582,7 +2629,10 @@ public partial class IslandView : UserControl
             edge = WinLook.Accent() ?? Color.FromRgb(0xB6, 0x9C, 0xFB);
         else if (Settings.Current.ColorEdge)
             edge = _media != null && Settings.Current.AccentFromArt ? _accent : Color.FromRgb(0xB6, 0x9C, 0xFB);
-        PillSurface.Theme = Settings.Current.Theme;
+        PillSurface.Theme = Settings.Current.EffectiveTheme;
+        PillSurface.FillOpacity = Settings.Current.IslandOpacity / 100.0;
+        PillSurface.Sheen = Settings.Current.GlassSheen;
+        PillSurface.Custom = (HexOr(Settings.Current.CustomA, PillSurface.Custom.a), HexOr(Settings.Current.CustomB, PillSurface.Custom.b), HexOr(Settings.Current.CustomEdge, PillSurface.Custom.edge));
         PillSurface.Shadow = Settings.Current.IslandShadow;
         PillSurface.SoftCorners = Settings.Current.Corner == "soft";
         Surface.SetLook(PillSurface.FillFor(Settings.Current.IslandColor), edge);
@@ -2630,7 +2680,7 @@ public partial class IslandView : UserControl
     }
 
     // ================= Lirik =================
-    private bool CompactShowsLyrics => !ClockBusy && CompactShowsLyricsRaw;
+    private bool CompactShowsLyrics => (!ClockBusy || BubbleTakesTimer) && CompactShowsLyricsRaw;
     private bool CompactShowsLyricsRaw =>
         Settings.Current.LyricsEnabled && _media != null && _media.IsPlaying
         && _lyricsState == LyricsState.Found && _lyrics?.HasSynced == true;

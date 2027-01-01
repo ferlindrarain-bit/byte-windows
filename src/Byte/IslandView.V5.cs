@@ -14,7 +14,7 @@ namespace ByteIsland;
 // Byte 5.0: panel kalender, riwayat lagu, jam dunia, dan lap stopwatch.
 public partial class IslandView
 {
-    public enum PanelKind { None, Calendar, Songs, Clocks, Laps }
+    public enum PanelKind { None, Calendar, Songs, Clocks, Laps, Activities, Monitor }
 
     private PanelKind _panel = PanelKind.None;
     private double _panelH = 160;
@@ -67,10 +67,13 @@ public partial class IslandView
             || (!_panelHadPointer && (now - _panelOpenedAt).TotalSeconds > 10))
             ClosePanel();
         // Jam dunia dan lap stopwatch ikut bergerak.
-        else if ((_panel == PanelKind.Clocks || _panel == PanelKind.Laps) && now.Millisecond < 520 && now.Second != _panelSec)
+        else if ((_panel is PanelKind.Clocks or PanelKind.Laps or PanelKind.Activities or PanelKind.Monitor) && now.Millisecond < 520 && now.Second != _panelSec)
         {
             _panelSec = now.Second;
+            double before = _panelH;
             RebuildPanel();
+            // Isi panel bisa bertambah (misalnya angka pemantau baru terbaca): ikuti tingginya.
+            if (Math.Abs(before - _panelH) > 0.5) Apply();
         }
     }
     private int _panelSec = -1;
@@ -86,6 +89,8 @@ public partial class IslandView
             case PanelKind.Songs: h += BuildSongs(); break;
             case PanelKind.Clocks: h += BuildClocks(); break;
             case PanelKind.Laps: h += BuildLaps(); break;
+            case PanelKind.Activities: h += BuildActivities(); break;
+            case PanelKind.Monitor: h += BuildMonitor(); break;
         }
         _panelH = Math.Min(h, 470);
     }
@@ -202,6 +207,16 @@ public partial class IslandView
                 FlashPanelTitle(L.T("Tanggal tersalin", "Date copied"));
             };
             if (!isToday) { cell.PointerEntered += (_, _) => cell.Background = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)); cell.PointerExited += (_, _) => cell.Background = Brushes.Transparent; }
+            // Acara dari kalender iCal (6.0): titik kecil di bawah tanggal, daftar acaranya di keterangan.
+            var evs = EventsOn(date);
+            if (evs.Count > 0)
+            {
+                var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(CalBlue), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -1), IsHitTestVisible = false };
+                Grid.SetRow(dot, r); Grid.SetColumn(dot, c);
+                grid.Children.Add(dot);
+                var evText = string.Join("\n", evs.Take(5).Select(e => (e.AllDay ? "" : ClockOf(e.Start) + " ") + e.Title));
+                ToolTip.SetTip(cell, (ToolTip.GetTip(cell) is string old ? old + "\n" : "") + evText);
+            }
             Grid.SetRow(cell, r);
             Grid.SetColumn(cell, c);
             grid.Children.Add(cell);
@@ -219,6 +234,11 @@ public partial class IslandView
 
         // Hari libur bulan ini, hari libur berikutnya, dan hitung mundur.
         var lines = new List<(string, Color)>();
+        // Acara berikutnya dari kalender iCal (paling banyak 3).
+        if (_calMonthOffset == 0)
+            foreach (var e in IcsCalendar.Events.Where(e => e.End > DateTime.Now).Take(3))
+                lines.Add(((e.Start.Date == today ? L.T("Hari ini", "Today") : e.Start.Date == today.AddDays(1) ? L.T("Besok", "Tomorrow") : e.Start.ToString(L.En ? "ddd MMM d" : "ddd d MMM", L.Culture))
+                           + (e.AllDay ? "" : " " + ClockOf(e.Start)) + " · " + e.Title, CalBlue));
         foreach (var x in hols)
             lines.Add(($"{x.Date.Day} · {x.Name}{(x.Estimated ? L.T(" (perkiraan)", " (estimated)") : "")}", HolidayRed));
         if (_calMonthOffset == 0)
@@ -757,10 +777,10 @@ public partial class IslandView
         if ((!s.CpuAlert && !s.RamAlert) || _src == null || App.PreviewMode) return;
         if ((now - _statsReadAt).TotalSeconds < 4.5) return;
         _statsReadAt = now;
-        if (_src.ReadStats() is not { } st) return;
+        if (SharedStats() is not { } st) return;
         if (s.CpuAlert && st.Cpu >= 90) { if (_cpuHighSince == DateTime.MaxValue) _cpuHighSince = now; } else _cpuHighSince = DateTime.MaxValue;
         if (s.RamAlert && st.RamPct >= 90) { if (_ramHighSince == DateTime.MaxValue) _ramHighSince = now; } else _ramHighSince = DateTime.MaxValue;
-        if ((now - _sysWarnedAt).TotalMinutes < 15 || Quiet || NoticeShowing) return;
+        if ((now - _sysWarnedAt).TotalMinutes < 15 || Quiet) return;
         if ((now - _cpuHighSince).TotalSeconds >= 60)
         {
             _sysWarnedAt = now;
@@ -779,7 +799,7 @@ public partial class IslandView
     private void CheckHolidayNotice(DateTime now)
     {
         var s = Settings.Current;
-        if (!s.HolidayNotice || now.Hour < 16 || s.LastHolidayNotice.Date == now.Date || Quiet || NoticeShowing || App.PreviewMode) return;
+        if (!s.HolidayNotice || now.Hour < 16 || s.LastHolidayNotice.Date == now.Date || Quiet || App.PreviewMode) return;
         if (Holidays.On(now.Date.AddDays(1)) is not { } h) return;
         s.LastHolidayNotice = now;
         Settings.SaveQuiet();
@@ -792,7 +812,7 @@ public partial class IslandView
     private void CheckCountdownDay(DateTime now)
     {
         var s = Settings.Current;
-        if (now.Hour < 8 || s.LastMultiCountdown.Date == now.Date || Quiet || NoticeShowing || App.PreviewMode) return;
+        if (now.Hour < 8 || s.LastMultiCountdown.Date == now.Date || Quiet || App.PreviewMode) return;
         // Hitung mundur lama (dari halaman Fitur) sudah punya pemberitahuan sendiri.
         var today = CountdownList().FirstOrDefault(c => c.Date.Date == now.Date && !(c.Name == s.CountdownName && s.CountdownDate?.Date == c.Date.Date));
         if (today.Name == null) return;
@@ -814,7 +834,7 @@ public partial class IslandView
         if (!s.HeatAlert || w == null || !s.WeatherReady || App.PreviewMode || (now - w.At).TotalHours > 3) return;
         double hot = s.WeatherUnit == "f" ? 95 : 35;
         double t = double.IsNaN(w.Feels) ? w.Temp : Math.Max(w.Temp, w.Feels);
-        if (t < hot || now.Hour < 9 || now.Hour >= 17 || s.LastHeatAlert.Date == now.Date || Quiet || NoticeShowing) return;
+        if (t < hot || now.Hour < 9 || now.Hour >= 17 || s.LastHeatAlert.Date == now.Date || Quiet) return;
         s.LastHeatAlert = now;
         Settings.SaveQuiet();
         ShowNotice(L.T($"Panas sekali, terasa {Math.Round(t):0}°", $"Very hot, feels {Math.Round(t):0}°"), L.T("Minum lebih banyak dan hindari terik siang", "Drink more and avoid the midday sun"),

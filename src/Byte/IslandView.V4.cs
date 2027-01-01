@@ -54,6 +54,7 @@ public partial class IslandView
         if ((_undoNote != null || _undoDone != null) && now > _undoUntil) { _undoNote = null; _undoDone = null; if (_notesOpen) { NoteHint.Text = L.T("Enter untuk simpan", "Enter to save"); NoteHint.Cursor = null; } }
         if (now.Second == 5) CheckWeekly(now);
         TickV5(now);
+        TickV6(now);
         TickEyeBreak(now);
         CountUsage(now);
         if (_swActive) SaveStopwatchState();
@@ -62,11 +63,13 @@ public partial class IslandView
     // ================= Musik =================
     private DateTime? _sleepAt;
     public DateTime? SleepAt => _sleepAt;
+    private int _sleepMinutes = 30;
 
     /// <summary>Pengatur waktu tidur: lagu dijeda setelah sekian menit.</summary>
     public void StartSleepTimer(int minutes)
     {
         _sleepAt = DateTime.Now.AddMinutes(minutes);
+        _sleepMinutes = minutes;
         SetActIcon(MoonFill, null, Violet);
         SetActText(L.T("Lagu berhenti pukul", "Music stops at"), ClockOf(_sleepAt.Value), Violet);
         _wheelUntil = DateTime.Now.AddSeconds(2);
@@ -337,9 +340,7 @@ public partial class IslandView
 
     private static void Beep(bool loud)
     {
-#if WINDOWS
-        try { ByteIsland.Services.Native.MessageBeep(loud ? 0x30u : 0x40u); } catch { }
-#endif
+        PlayChime(loud);
     }
 
     // ================= Perangkat suara dan Wi-Fi =================
@@ -678,6 +679,7 @@ public partial class IslandView
         ("night", "Lampu malam", "Night light"), ("calc", "Kalkulator", "Calculator"), ("pick", "Ambil warna", "Pick color"), ("bin", "Sampah", "Recycle Bin"),
         ("calendar", "Kalender", "Calendar"), ("songs", "Lagu hari ini", "Songs today"), ("clocks", "Jam dunia", "World clocks"), ("laps", "Lap", "Laps"),
         ("taskmgr", "Pengelola Tugas", "Task Manager"), ("sound", "Panel suara", "Sound panel"), ("ip", "Alamat IP", "IP address"), ("pinpanel", "Tahan terbuka", "Keep open"),
+        ("monitor", "Pemantau", "Monitor"), ("activities", "Aktivitas", "Activities"),
     };
 
     /// <summary>Tombol yang dipilih di Pengaturan, atau 12 tombol bawaan.</summary>

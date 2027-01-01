@@ -14,24 +14,9 @@ public partial class SettingsWindow
 {
     private void BuildExtra(StackPanel p)
     {
-        Header(p, L.T("Ekstra", "Extras"), L.T("Pilihan baru di Byte 5.0: kalender, jam dunia, hitung mundur, salinan, dan gaya pulau.",
-                                               "New in Byte 5.0: calendar, world clocks, countdowns, copies, and island styles."));
+        Header(p, L.T("Ekstra", "Extras"), L.T("Kalender, jam dunia, hitung mundur, lagu, dan salinan. Gaya pulau sekarang ada di Studio.",
+                                               "Calendar, world clocks, countdowns, music, and copies. Island styles now live in Studio."));
         var s = Settings.Current;
-
-        // ---------------- Gaya pulau ----------------
-        p.Children.Add(Section(L.T("Gaya pulau", "Island style")));
-        p.Children.Add(Card(
-            ComboRow(L.T("Gaya", "Style"), L.T("Warna dan garis tepi pulau. Gaya menggantikan warna pulau dari halaman Tampilan.", "The island's colors and edge. A style replaces the island color from Appearance."),
-                new[] { ("none", L.T("Polos", "Plain")), ("neon", "Neon"), ("pastel", "Pastel"), ("mono", "Mono"), ("dusk", L.T("Senja", "Dusk")), ("ocean", L.T("Laut", "Ocean")) },
-                () => s.Theme, v => s.Theme = v),
-            ChoiceRow(L.T("Sudut", "Corners"), L.T("Bulat seperti iPhone, atau sedikit lebih kotak saat pulau terbuka.", "Round like an iPhone, or a little squarer when the island is open."),
-                new[] { ("round", L.T("Bulat", "Round")), ("soft", L.T("Lembut", "Soft")) },
-                () => s.Corner, v => s.Corner = v),
-            ChoiceRow(L.T("Lebar pulau kecil", "Small island width"), L.T("Seberapa lebar pulau saat diam.", "How wide the island is when idle."),
-                new[] { ("narrow", L.T("Sempit", "Narrow")), ("normal", "Normal"), ("wide", L.T("Lebar", "Wide")) },
-                () => s.CompactWidth, v => s.CompactWidth = v),
-            ToggleRow(L.T("Bayangan", "Shadow"), L.T("Bayangan lembut di bawah pulau, supaya terlihat di latar gelap maupun terang.", "A soft shadow under the island, so it stands out on dark and light backgrounds."),
-                () => s.IslandShadow, v => s.IslandShadow = v)));
 
         // ---------------- Lagu ----------------
         p.Children.Add(Section(L.T("Lagu", "Music")));

@@ -165,7 +165,7 @@ Render("47-geser-lagu", (v, s) => { s.Start(); v.ForceExpanded(true); v.PreviewS
 Render("48-geser-ringkas", (v, s) => { s.Start(); v.PreviewSwipe(-22); });
 Render("49-perbarui", (v, s) => { v.ShowUpdate("4.1.0", true, () => { }); });
 Render("50-mengunduh", (v, s) => { v.ShowUpdateProgress("2.3.0", 0.46, false); });
-Render("51-diperbarui", (v, s) => { v.ShowUpdated("5.0.0", () => { }); });
+Render("51-diperbarui", (v, s) => { v.ShowUpdated("6.0.0", () => { }); });
 if (Environment.GetEnvironmentVariable("BYTE_PREV_WX") == "1")
     foreach (var (k, day) in new[] { (WeatherKind.Clear, true), (WeatherKind.Clear, false), (WeatherKind.PartCloud, true), (WeatherKind.PartCloud, false), (WeatherKind.Cloud, true), (WeatherKind.Fog, true), (WeatherKind.Drizzle, true), (WeatherKind.Rain, true), (WeatherKind.Storm, true), (WeatherKind.Snow, true) })
         Render($"wx-{k}-{(day ? "siang" : "malam")}", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false, 15300)); v.SetWeather(new WeatherNow(28, 31, 22, k, day, DateTime.Now)); v.ForceExpanded(true); });
@@ -330,13 +330,31 @@ Render("B29-sudut-lembut", (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceEx
 Settings.Current.Corner = "round"; Settings.Current.CompactWidth = "wide";
 Render("B30-ringkas-lebar", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewEndPopup(); });
 Settings.Current.CompactWidth = "normal";
+// ---- Byte 6.0 ----
+Render("C01-antrean", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewQueue(); });
+Render("C02-gelembung-tidur", (v, s) => { s.Start(); v.PreviewSleep(30); v.PreviewEndPopup(); });
+Render("C03-gelembung-lirik-timer", (v, s) => { s.Start(); v.PreviewNamedTimer(15, L.T("Masak mie", "Cook noodles"), 9 * 60 + 41); }, h: 310, lyrics: true);
+Render("C04-daftar-aktivitas", (v, s) => { s.Start(); s.RaisePrivacy(new PrivacyInfo(false, "", true, "Zoom")); v.PreviewSleep(30); v.PreviewEndPopup(); v.PreviewNamedTimer(25, L.T("Tulis laporan", "Write the report"), 14 * 60 + 5); v.PreviewDownload(dlAct); v.PreviewActivities(); }, h: 460);
+foreach (var (th, nm) in new[] { ("glass", "C05-gaya-kaca"), ("minimal", "C06-gaya-minimal"), ("amoled", "C07-gaya-amoled"), ("cyberpunk", "C08-gaya-cyberpunk"), ("custom", "C09-gaya-kustom") })
+{
+    Settings.Current.Theme = th;
+    Render(nm, (v, s) => { s.Start(); v.PreviewEndPopup(); v.ForceExpanded(true); }, h: 260);
+}
+Settings.Current.Theme = "glass"; Settings.Current.IslandOpacity = 86;
+Render("C10-kaca-gelembung", (v, s) => { s.Start(); v.PreviewSleep(30); v.PreviewEndPopup(); });
+Settings.Current.Theme = "none"; Settings.Current.IslandOpacity = 100;
+Render("C11-pemantau-sistem", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewMonitor(); }, h: 420);
+Render("C12-kalender-acara", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewCalendarEvents(); v.PreviewPanel(IslandView.PanelKind.Calendar); }, h: 480);
+Render("C13-aktivitas-kalender", (v, s) => { s.Start(); v.PreviewCalendarEvents(); v.PreviewEndPopup(); }, h: 220);
+Settings.Current.CustomActs = new System.Collections.Generic.List<CustomAct> { new() { Name = L.T("Masak", "Cooking"), Icon = "food", Color = "#FB923C", Minutes = 15 }, new() { Name = L.T("Belajar", "Study"), Icon = "book", Color = "#60A5FA", Minutes = 45 } };
+Render("C14-daftar-kalender", (v, s) => { s.Start(); v.PreviewCalendarEvents(); v.PreviewActivities(); }, h: 360);
 Render("96-hello", (v, s) => { s.RaiseBattery(new BatteryInfo(true, 76, false, false)); v.PreviewHello("Galaxy S24"); });
 Settings.Current.CountdownName = null; Settings.Current.CountdownDate = null;
 Settings.Current.WeatherPlace = null;
 Render("28-bluetooth-putus", (v, s) => { s.RaiseDevice(new DeviceInfo("Logitech MX Master 3", false, DeviceKind.Input)); });
 
 // Jendela Pengaturan, tiap halaman.
-foreach (var page in new[] { "home", "general", "look", "features", "more", "extra", "about" })
+foreach (var page in new[] { "home", "general", "look", "studio", "activities", "features", "more", "extra", "about" })
 {
     Settings.Current.LyricsEnabled = true;
     var sw = new SettingsWindow(page) { Width = 800, Height = Environment.GetEnvironmentVariable("BYTE_PREV_TALL") switch { "1" => 1500, "2" => 4400, _ => 560 } };

@@ -11,6 +11,9 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // API baris perintah (6.0): tulis file aktivitas atau pemberitahuan, lalu langsung keluar.
+        if (Services.ActivityApi.IsCli(args)) { Environment.ExitCode = Services.ActivityApi.RunCli(args); return; }
+
         // Hanya boleh satu Byte yang berjalan.
         _mutex = new Mutex(true, "Byte.SingleInstance.7d2f", out bool isNew);
         if (!isNew)

@@ -49,6 +49,9 @@ public sealed class IslandWindow : Window
         _view.AnimationStarted += () => FineTimer(true);
         _view.TargetChanged += OnTargetChanged;
         _view.CursorInsidePill = CursorInsidePill;
+        _view.MoveBy = OnDragMove;
+        // 6.0: setelah tidur, letakkan ulang pulau (layar bisa berubah saat komputer tidur).
+        _view.Resumed += () => { PlaceOnScreen(); UpdateRegion(); KeepOnTop(); };
 
         _view.NotesClosed += () => AllowKeyboard(false);
         Deactivated += (_, _) => { if (_keyboard) _view.CloseNotes(); };
@@ -65,6 +68,31 @@ public sealed class IslandWindow : Window
         Show();
         ApplyNativeStyle();
         PlaceOnScreen();
+        UpdateRegion();
+    }
+
+    private int _dragOffset0 = int.MinValue;
+    private double _dragGap0;
+
+    /// <summary>Ctrl + seret (6.0): geser kiri-kanan dan atas-bawah, lalu simpan sebagai letak pulau.</summary>
+    private void OnDragMove(PixelPoint d, bool done)
+    {
+        var list = OrderedScreens(Screens);
+        var screen = list.Count == 0 ? Screens.ScreenFromWindow(this) : list[Math.Clamp(_monitor, 0, list.Count - 1)];
+        if (screen == null) return;
+        double s = screen.Scaling;
+        if (_dragOffset0 == int.MinValue) { _dragOffset0 = _offset; _dragGap0 = _gap; }
+        double half = screen.Bounds.Width / s / 2 - 180 * _scale;
+        _offset = (int)Math.Round(Math.Clamp(_dragOffset0 + d.X / s, -half, half));
+        _gap = Math.Round(Math.Clamp(_dragGap0 + d.Y / s, 0, 40));
+        PlaceOnScreen();
+        if (!done) return;
+        _dragOffset0 = int.MinValue;
+        // Dekat tengah: langsung ke tengah, supaya mudah kembali.
+        if (Math.Abs(_offset) < 24) { _offset = 0; PlaceOnScreen(); }
+        Settings.Current.OffsetX = _offset;
+        Settings.Current.TopGap = _gap;
+        Settings.Save();
         UpdateRegion();
     }
 
@@ -208,7 +236,7 @@ public sealed class IslandWindow : Window
     {
 #if WINDOWS
         var cur = _view.PillRect.Size;
-        double uw = (Math.Max(cur.Width, w) * 1.05 + 6) * _scale, uh = (Math.Max(cur.Height, h) * 1.06 + 6) * _scale;
+        double uw = (Math.Max(cur.Width, w) * 1.05 + 6 + _view.BubbleExtent * 2) * _scale, uh = (Math.Max(cur.Height, h) * 1.06 + 6) * _scale;
         // Tanpa menggambar ulang paksa, supaya awal gerakan tidak tersendat.
         SetRegion((Bounds.Width - uw) / 2, 0, uw, uh, false);
 #endif
@@ -221,7 +249,7 @@ public sealed class IslandWindow : Window
     {
 #if WINDOWS
         if (Handle == IntPtr.Zero) return;
-        var r = _view.PillRect;
+        var r = _view.HitRect;
         if (r.Width <= 0) return;
         var p = _view.TranslatePoint(r.TopLeft, this);
         if (p == null) return;

@@ -229,7 +229,7 @@ public partial class IslandView
                 _prayerNotified = k;
                 if (Quiet) return;
                 ShowNotice(L.T($"Waktunya {PrayerTimes.NameOn(p.Key, p.At)}", $"Time for {PrayerTimes.NameOn(p.Key, p.At)}"), L.T($"Pukul {ClockOf(p.At)}, {Settings.Current.WeatherPlace?.Split(',')[0]}", $"{ClockOf(p.At)}, {Settings.Current.WeatherPlace?.Split(',')[0]}"),
-                           PrayerGreen, MosqueFill, null, null, null, null, 9);
+                           PrayerGreen, MosqueFill, null, null, null, null, 9, priority: 2);
                 StartGlow(PrayerGreen);
                 return;
             }
@@ -518,7 +518,7 @@ public partial class IslandView
     /// <summary>Tekan dan tahan pulau sebentar: buka Pusat Kontrol.</summary>
     private void CheckLongPress(DateTime now)
     {
-        if (_pressAt == DateTime.MinValue || _longFired || !Settings.Current.LongPressControl) return;
+        if (_pressAt == DateTime.MinValue || _longFired || !Settings.Current.LongPressControl || _moveFrom != null) return;
         if ((now - _pressAt).TotalSeconds >= 0.6)
         {
             _longFired = true;

@@ -235,6 +235,12 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
     /// <summary>Dua warna gelap untuk isi pulau dan warna garis tepinya, per gaya.</summary>
     public static (Color a, Color b, Color edge)? ThemeColors(string? theme) => theme switch
     {
+        // ---- 6.0 ----
+        "glass" => (Color.FromRgb(0x24, 0x26, 0x2E), Color.FromRgb(0x08, 0x09, 0x0D), Color.FromRgb(0xFF, 0xFF, 0xFF)),
+        "minimal" => (Colors.Black, Colors.Black, Colors.Black),
+        "amoled" => (Colors.Black, Colors.Black, Colors.Black),
+        "cyberpunk" => (Color.FromRgb(0x0B, 0x08, 0x14), Color.FromRgb(0x1C, 0x06, 0x1E), Color.FromRgb(0xFC, 0xEE, 0x0A)),
+        "custom" => (Custom.a, Custom.b, Custom.edge),
         "neon" => (Color.FromRgb(0x05, 0x05, 0x0A), Color.FromRgb(0x10, 0x06, 0x1E), Color.FromRgb(0x5E, 0xE7, 0xFF)),
         "pastel" => (Color.FromRgb(0x24, 0x1F, 0x30), Color.FromRgb(0x1C, 0x26, 0x2C), Color.FromRgb(0xF5, 0xC2, 0xE7)),
         "mono" => (Color.FromRgb(0x00, 0x00, 0x00), Color.FromRgb(0x00, 0x00, 0x00), Color.FromRgb(0xE5, 0xE5, 0xE5)),
@@ -243,17 +249,54 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
         _ => null,
     };
 
-    public void SetLook(Color fill, Color? edge)
+    /// <summary>Warna gaya kustom (6.0): isi atas, isi bawah, tepi.</summary>
+    public static (Color a, Color b, Color edge) Custom = (Color.FromRgb(0x14, 0x10, 0x24), Color.FromRgb(0x06, 0x14, 0x1C), Color.FromRgb(0x8B, 0x5C, 0xF6));
+    /// <summary>Kekuatan isi pulau, 0,6 sampai 1 (6.0). Di bawah 1, desktop terlihat samar di balik pulau.</summary>
+    public static double FillOpacity = 1;
+    /// <summary>Kilau kaca di bagian atas pulau (6.0).</summary>
+    public static bool Sheen;
+    private IPen? _glowEdge;
+    private static readonly IBrush SheenBrush = new LinearGradientBrush
     {
+        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+        GradientStops = { new GradientStop(Color.FromArgb(0x2A, 255, 255, 255), 0), new GradientStop(Color.FromArgb(0x0A, 255, 255, 255), 0.42), new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.62) },
+    }.ToImmutable();
+    private static readonly IPen SheenLine = new ImmutablePen(new LinearGradientBrush
+    {
+        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+        GradientStops = { new GradientStop(Color.FromArgb(0x55, 255, 255, 255), 0), new GradientStop(Color.FromArgb(0x08, 255, 255, 255), 0.5), new GradientStop(Color.FromArgb(0x18, 255, 255, 255), 1) },
+    }.ToImmutable(), 1);
+
+    private string _theme = "none";
+    private bool NoEdgeTheme => _theme is "minimal" or "amoled";
+    private bool ThemeHasGlow => _theme is "neon" or "cyberpunk";
+
+    /// <summary>Gaya pulau ini; tanpa nilai memakai gaya yang sedang dipakai (untuk pratinjau gaya di Pengaturan).</summary>
+    public void SetLook(Color fill, Color? edge, string? theme = null)
+    {
+        string Theme = theme ?? PillSurface.Theme;
+        _theme = Theme;
         var tc = ThemeColors(Theme);
-        _themeEdge = tc is { } t ? new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(Theme == "mono" ? (byte)0x80 : (byte)0xB0, t.edge.R, t.edge.G, t.edge.B)), 1.3) : null;
+        byte edgeA = Theme switch { "mono" => 0x80, "glass" => 0x30, "custom" => 0xC0, _ => 0xB0 };
+        _themeEdge = tc is { } t && !NoEdgeTheme ? new ImmutablePen(Theme == "cyberpunk"
+                ? new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                    GradientStops = { new GradientStop(Color.FromRgb(0xFC, 0xEE, 0x0A), 0), new GradientStop(Color.FromRgb(0xFF, 0x2A, 0x6D), 0.6), new GradientStop(Color.FromRgb(0x05, 0xD9, 0xE8), 1) },
+                }.ToImmutable()
+                : new ImmutableSolidColorBrush(Color.FromArgb(edgeA, t.edge.R, t.edge.G, t.edge.B)), Theme == "glass" ? 1 : 1.3) : null;
+        _glowEdge = tc is { } tg && ThemeHasGlow ? new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x40, Theme == "cyberpunk" ? (byte)0xFF : tg.edge.R, Theme == "cyberpunk" ? (byte)0x2A : tg.edge.G, Theme == "cyberpunk" ? (byte)0x6D : tg.edge.B)), 4) : null;
+        byte al = (byte)Math.Round(255 * Math.Clamp(FillOpacity, 0.5, 1));
+        if (Theme == "glass" && FillOpacity >= 0.999) al = 0xE6;
+        if (Theme == "amoled") al = 255;
+        Color A(Color c) => Color.FromArgb(al, c.R, c.G, c.B);
         _fill = tc is { } th
             ? new LinearGradientBrush
             {
                 StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(th.a, 0), new GradientStop(th.b, 1) },
+                GradientStops = { new GradientStop(A(th.a), 0), new GradientStop(A(th.b), 1) },
             }.ToImmutable()
-            : fill == Colors.Black ? Black : new ImmutableSolidColorBrush(fill);
+            : fill == Colors.Black && al == 255 ? Black : new ImmutableSolidColorBrush(A(fill));
         _accentEdge = edge is { } e
             ? new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0xD8, (byte)((e.R * 4 + 255) / 5), (byte)((e.G * 4 + 255) / 5), (byte)((e.B * 4 + 255) / 5))), 1.7)
             : null;
@@ -295,12 +338,31 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
         var rr = new RoundedRect(_rect, _radius);
         // Garis tipis saat menyingkir selalu hitam, supaya tidak mencolok.
         bool thin = _rect.Height <= 10;
-        if (Shadow && !thin)
+        if (Shadow && !thin && _theme != "amoled")
             context.DrawRectangle(null, null, rr, new BoxShadows(new BoxShadow { OffsetY = 6, Blur = 18, Spread = -4, Color = Color.FromArgb(120, 0, 0, 0) }));
+        // Neon dan cyberpunk: pendar tipis di luar tepi.
+        if (_glowEdge != null && !thin)
+            context.DrawRectangle(null, _glowEdge, new RoundedRect(_rect.Inflate(1.2), _radius + 1.2));
         context.DrawRectangle(thin ? Black : _fill, null, rr);
-        if (!thin)
+        if (!thin && (Sheen || _theme == "glass") && _rect.Height > 14)
+        {
+            // Kilau kaca: pantulan cahaya di bagian atas, dipotong mengikuti bentuk pulau.
+            using (context.PushClip(rr))
+            using (context.PushTransform(Matrix.CreateTranslation(0, 0)))
+                context.DrawRectangle(SheenBrush, null, new Rect(_rect.X, _rect.Y, _rect.Width, Math.Min(_rect.Height, 46)));
+            context.DrawRectangle(null, SheenLine, new RoundedRect(_rect.Deflate(0.5), Math.Max(0, _radius - 0.5)));
+        }
+        if (!thin && !(NoEdgeTheme && _accentEdge == null))
             context.DrawRectangle(null, _accentEdge ?? _themeEdge ?? (HighContrast ? StrongEdge : Edge), new RoundedRect(_rect.Deflate(_accentEdge != null ? 0.9 : 0.6), Math.Max(0, _radius - (_accentEdge != null ? 0.9 : 0.6))));
         if (_glow >= 0 && _glow <= 1 && _rect.Height > 10) DrawGlow(context);
+        if (_bubble.Width > 1 && !thin)
+        {
+            var br = new RoundedRect(_bubble, _bubble.Width / 2);
+            if (Shadow)
+                context.DrawRectangle(null, null, br, new BoxShadows(new BoxShadow { OffsetY = 4, Blur = 12, Spread = -3, Color = Color.FromArgb(110, 0, 0, 0) }));
+            context.DrawRectangle(_fill, null, br);
+            context.DrawRectangle(null, _themeEdge ?? (HighContrast ? StrongEdge : Edge), new RoundedRect(_bubble.Deflate(0.6), _bubble.Width / 2 - 0.6));
+        }
     }
 
     private void DrawGlow(DrawingContext context)
@@ -339,7 +401,81 @@ public sealed class PillSurface : Control, Avalonia.Rendering.ICustomHitTest
 
     private static double EaseOut(double t) => 1 - Math.Pow(1 - Math.Clamp(t, 0, 1), 2.2);
 
-    public bool HitTest(Point point) => _rect.Contains(point);
+    public bool HitTest(Point point) => _rect.Contains(point) || _bubble.Contains(point);
+
+    // ---- Byte 6.0: gelembung aktivitas kedua ----
+    private Rect _bubble;
+    public Rect BubbleRect => _bubble;
+    public void SetBubble(Rect r) { if (r == _bubble) return; _bubble = r; InvalidateVisual(); }
+}
+
+/// <summary>Isi gelembung aktivitas: ikon dan cincin kemajuan. Latarnya digambar oleh PillSurface.</summary>
+public sealed class BubbleView : Control, Avalonia.Rendering.ICustomHitTest
+{
+    private Rect _area;
+    public Rect Area { get => _area; set { if (value == _area) return; _area = value; InvalidateVisual(); } }
+    private Geometry? _icon;
+    private string? _iconData;
+    private bool _iconFill;
+    private Color _tint = Colors.White;
+    private double _progress = -1;
+    private string? _badge;
+    private string? _lastSet;
+
+    public void Set(string iconData, bool fill, Color tint, double progress, string? badge)
+    {
+        if (iconData != _iconData) { _iconData = iconData; _icon = StreamGeometry.Parse(iconData); }
+        // Cincin hanya digambar ulang kalau berubah cukup jauh (hemat CPU).
+        if (fill == _iconFill && tint == _tint && badge == _badge && Math.Abs(progress - _progress) < 0.004 && iconData == _lastSet) return;
+        _lastSet = iconData;
+        _iconFill = fill; _tint = tint; _progress = progress; _badge = badge;
+        InvalidateVisual();
+    }
+
+    public bool HitTest(Point p) => _area.Width > 4 && _area.Contains(p);
+
+    public override void Render(DrawingContext ctx)
+    {
+        if (_area.Width < 6 || _icon == null) return;
+        double k = _area.Width / 34.0;
+        var c = _area.Center;
+        var tint = new ImmutableSolidColorBrush(_tint);
+        if (_progress >= 0)
+        {
+            double rr = 14.2 * k;
+            ctx.DrawEllipse(null, new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(50, _tint.R, _tint.G, _tint.B)), 2.6 * k), c, rr, rr);
+            double p = Math.Clamp(_progress, 0, 1);
+            if (p > 0.001)
+            {
+                var g = new StreamGeometry();
+                using (var gc = g.Open())
+                {
+                    double a0 = -Math.PI / 2, a1 = a0 + p * Math.PI * 2 * 0.9999;
+                    gc.BeginFigure(new Point(c.X + rr * Math.Cos(a0), c.Y + rr * Math.Sin(a0)), false);
+                    gc.ArcTo(new Point(c.X + rr * Math.Cos(a1), c.Y + rr * Math.Sin(a1)), new Size(rr, rr), 0, p > 0.5, SweepDirection.Clockwise);
+                }
+                ctx.DrawGeometry(null, new ImmutablePen(tint, 2.6 * k, lineCap: PenLineCap.Round), g);
+            }
+        }
+        double s = (_progress >= 0 ? 13 : 16) * k;
+        var b = _icon.Bounds;
+        if (b.Width > 0 && b.Height > 0)
+        {
+            double sc = s / Math.Max(b.Width, b.Height);
+            using (ctx.PushTransform(Matrix.CreateTranslation(-b.Center.X, -b.Center.Y) * Matrix.CreateScale(sc, sc) * Matrix.CreateTranslation(c.X, c.Y)))
+            {
+                if (_iconFill) ctx.DrawGeometry(tint, null, _icon);
+                else ctx.DrawGeometry(null, new ImmutablePen(tint, 2.2 / sc * k, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), _icon);
+            }
+        }
+        if (_badge != null)
+        {
+            var ft = new FormattedText(_badge, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold), 9 * k, Brushes.White);
+            var br = new Rect(_area.Right - ft.Width - 5 * k, _area.Top, ft.Width + 7 * k, 13 * k);
+            ctx.DrawRectangle(new ImmutableSolidColorBrush(Color.FromRgb(239, 68, 68)), null, new RoundedRect(br, 6.5 * k));
+            ctx.DrawText(ft, new Point(br.X + 3.5 * k, br.Y + (br.Height - ft.Height) / 2));
+        }
+    }
 }
 
 /// <summary>Batang kemajuan yang digambar sendiri (tanpa menyusun ulang tata letak saat berubah).</summary>
