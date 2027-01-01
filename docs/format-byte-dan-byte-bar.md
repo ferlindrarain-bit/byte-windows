@@ -1,12 +1,12 @@
-# Format pertukaran Byte dan Byte Bar (versi 1)
+# Format pertukaran ByteIsland dan Byte Bar (versi 1)
 
-Dokumen ini untuk Byte Bar (aplikasi taskbar) dan siapa pun yang ingin memakai gaya dan aktivitas Byte. Byte 6.0 sudah menulis dan membaca semua file di bawah ini. Byte tetap jalan sendiri tanpa Byte Bar, dan Byte Bar sebaiknya juga tetap jalan kalau file-file ini tidak ada.
+Dokumen ini untuk Byte Bar (aplikasi taskbar) dan siapa pun yang ingin memakai gaya dan aktivitas ByteIsland (dulu bernama Byte). Kolom "app" berisi "ByteIsland" sejak 6.0.1, sebelumnya "Byte". ByteIsland 6.0 sudah menulis dan membaca semua file di bawah ini. ByteIsland tetap jalan sendiri tanpa Byte Bar, dan Byte Bar sebaiknya juga tetap jalan kalau file-file ini tidak ada.
 
 Semua file UTF-8, JSON, dan ditulis atomik: tulis ke `nama.tmp` dulu, lalu ganti nama. Pembaca sebaiknya membuka file dengan berbagi baca dan tulis, mengabaikan kolom yang tidak dikenal, dan mengabaikan file yang rusak.
 
-## 1. Dari Byte ke Byte Bar: `%APPDATA%\ByteShared\`
+## 1. Dari ByteIsland ke Byte Bar: `%APPDATA%\ByteShared\`
 
-Bisa dimatikan di Pengaturan Byte, Aktivitas, "Berbagi dengan Byte Bar".
+Bisa dimatikan di Pengaturan ByteIsland, Aktivitas, "Berbagi dengan Byte Bar".
 
 ### `theme.json` (gaya pulau)
 
@@ -15,8 +15,8 @@ Ditulis saat gaya berubah, termasuk saat gaya malam berganti otomatis.
 ```json
 {
   "format": 1,
-  "app": "Byte",
-  "version": "6.0.0",
+  "app": "ByteIsland",
+  "version": "6.0.1",
   "theme": "glass",
   "fill": "#24262E",
   "fill2": "#08090D",
@@ -40,14 +40,14 @@ Ditulis saat gaya berubah, termasuk saat gaya malam berganti otomatis.
 | `corner` | `round` atau `soft`. |
 | `language` | `id` atau `en`. |
 
-### `live-activities.json` (yang sedang berjalan di Byte)
+### `live-activities.json` (yang sedang berjalan di ByteIsland)
 
 Ditulis saat daftar berubah, paling sering tiap 10 detik kalau hanya kemajuannya yang bergerak, dan paling lambat tiap 30 detik walaupun tidak ada yang berubah.
 
 ```json
 {
   "format": 1,
-  "app": "Byte",
+  "app": "ByteIsland",
   "updated": "2027-01-01T09:12:49+07:00",
   "activities": [
     { "id": "timer", "title": "Masak mie", "subtitle": "9:41 lagi dari 15 menit", "progress": 0.35, "color": "#FF9F0A", "priority": 3 },
@@ -56,11 +56,11 @@ Ditulis saat daftar berubah, paling sering tiap 10 detik kalau hanya kemajuannya
 }
 ```
 
-`progress` bernilai `null` kalau tidak ada kemajuan. `id` yang dikenal: `timer`, `stopwatch`, `media`, `sleep`, `download`, `mic`, `camera`, `quiet`, `cal:<angka>` (acara kalender), dan `ext:<id>` (aktivitas dari aplikasi lain). Kalau `updated` lebih tua dari 1 menit, anggap Byte tidak berjalan.
+`progress` bernilai `null` kalau tidak ada kemajuan. `id` yang dikenal: `timer`, `stopwatch`, `media`, `sleep`, `download`, `mic`, `camera`, `quiet`, `cal:<angka>` (acara kalender), dan `ext:<id>` (aktivitas dari aplikasi lain). Kalau `updated` lebih tua dari 1 menit, anggap ByteIsland tidak berjalan.
 
-## 2. Dari Byte Bar ke Byte: `%APPDATA%\Byte\activities\` dan `%APPDATA%\Byte\notices\`
+## 2. Dari Byte Bar ke ByteIsland: `%APPDATA%\ByteIsland\activities\` dan `%APPDATA%\ByteIsland\notices\`
 
-Byte Bar bisa menampilkan aktivitas dan pemberitahuan di pulau dengan menaruh file di dua folder ini. Formatnya ada di `byte-api.md`. Pakai `"source": "Byte Bar"` supaya pengguna tahu asalnya, dan `id` dengan awalan `bytebar-` supaya tidak bentrok.
+Byte Bar bisa menampilkan aktivitas dan pemberitahuan di pulau dengan menaruh file di dua folder ini. Sebelum versi 6.0.1 aplikasi pulau bernama Byte, dan folder lama `%APPDATA%\Byte\activities\` dan `%APPDATA%\Byte\notices\` tetap dibaca, jadi Byte Bar 3.1.0 tetap tersambung tanpa perubahan. Supaya Byte Bar 3.1.0 tahu pulau terpasang, ByteIsland membuat folder `%APPDATA%\Byte` itu kalau belum ada (hanya saat berbagi dengan Byte Bar dan API menyala). Formatnya ada di `byteisland-api.md`. Pakai `"source": "Byte Bar"` supaya pengguna tahu asalnya, dan `id` dengan awalan `bytebar-` supaya tidak bentrok.
 
 Contoh aktivitas dari Byte Bar:
 
@@ -79,4 +79,4 @@ Contoh pemberitahuan dari Byte Bar:
 - Tidak ada jaringan dan tidak ada kode yang dijalankan. Hanya file di folder pengguna.
 - Alamat tombol hanya `https://` atau `http://`, dan hanya dibuka saat pengguna mengekliknya.
 - Kolom yang tidak dikenal diabaikan. Kalau format berubah, `format` dinaikkan dan kolom lama tetap ditulis selama satu versi.
-- Pengaturan masing-masing aplikasi tetap disimpan di foldernya sendiri. Byte tidak membaca pengaturan Byte Bar, dan sebaliknya.
+- Pengaturan masing-masing aplikasi tetap disimpan di foldernya sendiri. ByteIsland tidak membaca pengaturan Byte Bar, dan sebaliknya.
