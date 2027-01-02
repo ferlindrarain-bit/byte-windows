@@ -13,7 +13,7 @@ public static class L
     public static bool En => Resolve(Settings.Current.Language) == "en";
 
     /// <summary>Teks sesuai bahasa yang dipilih.</summary>
-    public static string T(string id, string en) => En ? en : id;
+    public static string T(string id, string en) => Services.Hotkey.Fix(En ? en : id);
 
     /// <summary>Budaya untuk angka, tanggal, dan nama hari.</summary>
     public static CultureInfo Culture => En ? EnCulture : IdCulture;

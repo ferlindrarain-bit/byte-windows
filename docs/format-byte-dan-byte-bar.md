@@ -16,7 +16,7 @@ Ditulis saat gaya berubah, termasuk saat gaya malam berganti otomatis.
 {
   "format": 1,
   "app": "ByteIsland",
-  "version": "6.0.2",
+  "version": "7.0.0",
   "theme": "glass",
   "fill": "#24262E",
   "fill2": "#08090D",
@@ -57,6 +57,25 @@ Ditulis saat daftar berubah, paling sering tiap 10 detik kalau hanya kemajuannya
 ```
 
 `progress` bernilai `null` kalau tidak ada kemajuan. `id` yang dikenal: `timer`, `stopwatch`, `media`, `sleep`, `download`, `mic`, `camera`, `quiet`, `cal:<angka>` (acara kalender), dan `ext:<id>` (aktivitas dari aplikasi lain). Kalau `updated` lebih tua dari 1 menit, anggap ByteIsland tidak berjalan.
+
+### `state.json` (keadaan bersama, baru di 7.0)
+
+Ditulis setiap kali berubah. Byte Bar bisa memakainya supaya ikut diam saat Jangan Ganggu, dan menampilkan tombol pintas ByteIsland dengan huruf yang benar. Byte Bar 3.1.0 belum membaca file ini.
+
+```json
+{
+  "format": 1,
+  "app": "ByteIsland",
+  "version": "7.0.0",
+  "quiet": false,
+  "focus": true,
+  "shortcuts": { "hide": "Ctrl+Alt+B", "activities": "Ctrl+Alt+A", "launcher": "Ctrl+Alt+R" }
+}
+```
+
+- `quiet`: Jangan Ganggu sedang berlaku (manual, terjadwal, kamera menyala, atau mode presentasi).
+- `focus`: timer fokus sedang berjalan.
+- `shortcuts`: semua tombol pintas ByteIsland dengan huruf yang dipilih pengguna. Isinya lebih banyak dari contoh di atas.
 
 ## 2. Dari Byte Bar ke ByteIsland: `%APPDATA%\ByteIsland\activities\` dan `%APPDATA%\ByteIsland\notices\`
 

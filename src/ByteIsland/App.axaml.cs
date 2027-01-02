@@ -18,6 +18,8 @@ public partial class App : Application
     private static App? _self;
     /// <summary>Muat ulang kalender iCal sekarang (dari Pengaturan).</summary>
     public static void ReloadCalendar() => _self?._win?.View.ReloadCalendar();
+    /// <summary>Tulisan menu tray diperbarui, misalnya setelah huruf tombol pintas diganti (7.0).</summary>
+    public static void RelabelAll() => _self?.RelabelTray();
     private bool _userHidden;
     private TrayIcon? _tray;
     private NativeMenuItem? _startItem;
@@ -99,6 +101,7 @@ public partial class App : Application
                     case "dnd1h": SetDnd(DateTime.Now.AddHours(1)); break;
                     case "dndoff": SetDnd(null); break;
                     case "notes": if (_userHidden) SetHidden(false); _win?.ToggleNotes(); break;
+                    case "launcher": if (_userHidden) SetHidden(false); _win?.ToggleLauncher(); break;
                     case "theme": SystemActions.ToggleDarkMode(); break;
                     case "lock": SystemActions.LockScreen(); break;
                     case "snip": SystemActions.Snip(); break;
@@ -128,6 +131,7 @@ public partial class App : Application
             StartupManager.RefreshPathIfEnabled();
             _desktop = desktop;
             Updater.CleanUp();
+            SettingsWindow.OnRolledBack = () => Avalonia.Threading.DispatcherTimer.RunOnce(() => _desktop?.Shutdown(), TimeSpan.FromSeconds(0.5));
             // Kabar "apa yang baru": setelah pembaruan otomatis, atau saat Byte.exe versi baru
             // dijalankan untuk pertama kali (misalnya file lama diganti dengan tangan).
             var updatedArg = desktop.Args != null && Array.IndexOf(desktop.Args, Updater.UpdatedArg) >= 0;
@@ -325,6 +329,10 @@ public partial class App : Application
         Label(acts, () => L.T("Aktivitas (Ctrl+Alt+A)", "Activities (Ctrl+Alt+A)"));
         acts.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Activities); };
         menu.Add(acts);
+        var launch = new NativeMenuItem();
+        Label(launch, () => L.T("Peluncur (Ctrl+Alt+R)", "Launcher (Ctrl+Alt+R)"));
+        launch.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.ToggleLauncher(); };
+        menu.Add(launch);
         var mon = new NativeMenuItem();
         Label(mon, () => L.T("Pemantau sistem (Ctrl+Alt+G)", "System monitor (Ctrl+Alt+G)"));
         mon.Click += (_, _) => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Monitor); };
@@ -442,6 +450,7 @@ public partial class App : Application
         Hotkey.OnSongs = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Songs); });
         Hotkey.OnActivities = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Activities); });
         Hotkey.OnMonitor = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.TogglePanel(IslandView.PanelKind.Monitor); });
+        Hotkey.OnLauncher = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.ToggleLauncher(); });
         Hotkey.OnTimer = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_userHidden) SetHidden(false); _win?.View.StartTimer(Settings.Current.TimerMinutes); });
         // Ctrl+Alt+B: sembunyikan atau tampilkan Byte dari mana saja.
         if (Settings.Current.HotkeysOn)

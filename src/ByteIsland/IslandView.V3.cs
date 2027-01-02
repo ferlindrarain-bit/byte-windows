@@ -31,6 +31,7 @@ public partial class IslandView
         if (_histOpen) { RebuildHistRows(); Apply(); }
     }
     private bool _histPreview;
+    private readonly HashSet<string> _histExpanded = new();
 
     public void ToggleHistory()
     {
@@ -88,9 +89,19 @@ public partial class IslandView
             _histH = h + 40;
             return;
         }
-        foreach (var n in _hist)
+        // 7.0: pemberitahuan dengan judul sama dikelompokkan jadi satu baris dengan jumlahnya.
+        // Klik jumlahnya untuk membuka atau menutup kelompok.
+        var rows = new List<(NoticeLog N, int Count, bool Head)>();
+        foreach (var grp in _hist.GroupBy(x => x.Title))
         {
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Height = 38, Margin = new Thickness(4, 0) };
+            var list = grp.ToList();
+            bool open = _histExpanded.Contains(grp.Key);
+            rows.Add((list[0], list.Count, true));
+            if (open) foreach (var more in list.Skip(1)) rows.Add((more, 1, false));
+        }
+        foreach (var (n, count, head) in rows)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Height = 38, Margin = new Thickness(head ? 4 : 22, 0, 4, 0) };
             var tile = new Border
             {
                 Width = 26, Height = 26, CornerRadius = new CornerRadius(8), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
@@ -118,8 +129,29 @@ public partial class IslandView
             Grid.SetColumn(texts, 1);
             g.Children.Add(texts);
             var ago = new TextBlock { Text = AgoLong(n.At), FontSize = 11, Foreground = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
-            Grid.SetColumn(ago, 2);
-            g.Children.Add(ago);
+            if (count > 1)
+            {
+                var title = n.Title;
+                bool isOpen = _histExpanded.Contains(title);
+                var badge = new Button
+                {
+                    Content = (isOpen ? "▴ " : "") + count + "×", FontSize = 11, Padding = new Thickness(7, 1), Margin = new Thickness(0, 0, 8, 0),
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                };
+                badge.Classes.Add("chip");
+                ToolTip.SetTip(badge, isOpen ? L.T("Tutup kelompok", "Collapse") : L.T($"Tampilkan {count} pemberitahuan ini", $"Show all {count}"));
+                badge.Click += (_, _) => { if (!_histExpanded.Remove(title)) _histExpanded.Add(title); RebuildHistRows(); Apply(); };
+                var right = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                right.Children.Add(badge);
+                right.Children.Add(ago);
+                Grid.SetColumn(right, 2);
+                g.Children.Add(right);
+            }
+            else
+            {
+                Grid.SetColumn(ago, 2);
+                g.Children.Add(ago);
+            }
             Avalonia.Automation.AutomationProperties.SetName(g, n.Title + ", " + n.Sub);
             // Pemberitahuan yang punya tindakan (misalnya membuka file unduhan) bisa diklik lagi dari sini.
             if (n.Act is { } act)
@@ -141,7 +173,9 @@ public partial class IslandView
             {
                 if (e.InitialPressMouseButton != MouseButton.Right) return;
                 e.Handled = true;
-                _hist.Remove(item);
+                // Kelompok yang tertutup: hapus semua yang berjudul sama.
+                if (head && count > 1 && !_histExpanded.Contains(item.Title)) _hist.RemoveAll(x => x.Title == item.Title);
+                else _hist.Remove(item);
                 RebuildHistRows();
                 Apply();
             };

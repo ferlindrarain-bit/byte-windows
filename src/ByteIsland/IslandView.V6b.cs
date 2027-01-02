@@ -87,6 +87,9 @@ public partial class IslandView
     {
         if (_panel == PanelKind.Monitor)
         {
+            // 7.0: jeda baca bisa diatur (1, 2, atau 5 detik) supaya lebih hemat.
+            if ((now - _monReadAt).TotalSeconds < Math.Max(1, Settings.Current.MonitorInterval) - 0.15) return;
+            _monReadAt = now;
             SharedStats();
             _perf ??= new PerfCounters();
             _perfUsedAt = now;
@@ -108,7 +111,11 @@ public partial class IslandView
     private double BuildMonitor()
     {
         PanelHeader(L.T("Pemantau sistem", "System monitor"), GaugeStroke, Mint);
+        // 7.0: tab Info berisi keterangan perangkat, baterai, drive, dan lama menyala.
+        Named(PanelChip(_monInfo ? L.T("Grafik", "Graphs") : L.T("Info", "Info"), () => { _monInfo = !_monInfo; RebuildPanel(); Apply(); }),
+              _monInfo ? L.T("Kembali ke grafik", "Back to graphs") : L.T("Keterangan perangkat", "Device details"));
         Named(PanelChip(L.T("Pengelola Tugas", "Task Manager"), () => MenuAction?.Invoke("taskmgr")), L.T("Buka Pengelola Tugas Windows", "Open Windows Task Manager"));
+        if (_monInfo) return BuildMonitorInfo();
         var st = _statsCache;
         var x = _extra;
         double h = 0;

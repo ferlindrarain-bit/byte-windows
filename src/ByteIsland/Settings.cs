@@ -277,6 +277,26 @@ public sealed class Settings
     public int NightFrom { get; set; } = 18;
     public int NightTo { get; set; } = 6;
 
+    // ---- ByteIsland 7.0 ----
+    /// <summary>Yang terakhir dibuka dari peluncur (paling baru di depan).</summary>
+    public List<string> RecentLaunch { get; set; } = new();
+    /// <summary>Huruf tombol pintas yang diubah pengguna: nama tindakan ke huruf (Ctrl+Alt+huruf). Kosong = bawaan.</summary>
+    public Dictionary<string, string> HotkeyKeys { get; set; } = new();
+    /// <summary>Aturan pemberitahuan per sumber (aplikasi lain): "show", "quiet" (hanya riwayat), atau "hide".</summary>
+    public Dictionary<string, string> SourceRules { get; set; } = new();
+    /// <summary>Sumber pemberitahuan dari aplikasi lain yang pernah terlihat, supaya bisa diberi aturan.</summary>
+    public List<string> SeenSources { get; set; } = new();
+    /// <summary>Jeda pembaruan pemantau sistem dalam detik: 1, 2, atau 5.</summary>
+    public int MonitorInterval { get; set; } = 1;
+    /// <summary>Klik tengah pada pulau: "auto" (putar/jeda, atau catatan tanpa lagu), "mute", "launcher", "activities", "none".</summary>
+    public string MiddleClick { get; set; } = "auto";
+    /// <summary>Saat mode presentasi Windows atau rapat layar penuh, pulau diam seperti Jangan Ganggu.</summary>
+    public bool QuietInPresentation { get; set; } = true;
+    /// <summary>Aktivitas yang disematkan supaya selalu tampil duluan (kode aktivitas), kosong kalau tidak ada.</summary>
+    public string? PinnedActivity { get; set; }
+    /// <summary>Catat aktivitas yang selesai (timer, unduhan, aktivitas sendiri) untuk dilihat lagi hari itu.</summary>
+    public bool ActivityLog { get; set; } = true;
+
     /// <summary>Gaya yang berlaku sekarang, dengan gaya malam kalau dinyalakan.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string EffectiveTheme

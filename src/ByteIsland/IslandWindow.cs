@@ -55,7 +55,8 @@ public sealed class IslandWindow : Window
         _view.Resumed += () => { PlaceOnScreen(); UpdateRegion(); KeepOnTop(); };
 
         _view.NotesClosed += () => AllowKeyboard(false);
-        Deactivated += (_, _) => { if (_keyboard) _view.CloseNotes(); };
+        _view.LauncherClosed += () => AllowKeyboard(false);
+        Deactivated += (_, _) => { if (_keyboard) { _view.CloseNotes(); _view.CloseLauncher(); } };
         Opened += (_, _) => { PlaceOnScreen(); ApplyNativeStyle(); UpdateRegion(); };
         ScalingChanged += (_, _) => { PlaceOnScreen(); UpdateRegion(); };
         Screens.Changed += (_, _) => PlaceOnScreen();
@@ -167,6 +168,14 @@ public sealed class IslandWindow : Window
     {
         AllowKeyboard(true);
         _view.OpenNotesWith(text);
+    }
+
+    /// <summary>Peluncur (7.0): jendela boleh menerima papan ketik selama terbuka.</summary>
+    public void ToggleLauncher()
+    {
+        if (_view.LauncherOpen) { _view.CloseLauncher(); return; }
+        AllowKeyboard(true);
+        _view.OpenLauncher();
     }
 
     public void ToggleNotes()

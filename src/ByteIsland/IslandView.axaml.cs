@@ -92,7 +92,7 @@ public partial class IslandView : UserControl
     // Kilau tepi: kemajuan 0..1, di bawah 0 = mati.
     private double _glowP = -1;
     private Color _glowColor = BatteryGlyph.Green;
-    private bool Quiet => Settings.Current.QuietNow || (Settings.Current.CameraDnd && _privacy.Camera);
+    private bool Quiet => Settings.Current.QuietNow || (Settings.Current.CameraDnd && _privacy.Camera) || (Settings.Current.QuietInPresentation && _src != null && _src.PresentationMode);
 
     /// <summary>
     /// Cek cadangan apakah kursor masih di atas pulau (diisi oleh jendela di Windows),
@@ -187,7 +187,7 @@ public partial class IslandView : UserControl
     public IslandView()
     {
         InitializeComponent();
-        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, ShelfLayer, MediaLayer, InfoLayer, ClipLayer, NoteLayer, ControlLayer, HistLayer, PanelLayer };
+        _layers = new[] { PeekLayer, CompactLayer, ActivityLayer, TrackLayer, NoticeLayer, ShelfLayer, MediaLayer, InfoLayer, ClipLayer, NoteLayer, ControlLayer, HistLayer, PanelLayer, LauncherLayer };
 
         foreach (var l in _layers)
         {
@@ -287,6 +287,13 @@ public partial class IslandView : UserControl
                 return;
             }
             var props = e.GetCurrentPoint(PillHost).Properties;
+            // 7.0: klik tengah bisa diatur di Pengaturan.
+            if (props.IsMiddleButtonPressed && Settings.Current.MiddleClick != "auto")
+            {
+                e.Handled = true;
+                MiddleClickAction(Settings.Current.MiddleClick);
+                return;
+            }
             // Klik tengah: putar atau jeda lagu.
             if (props.IsMiddleButtonPressed && _media == null && Settings.Current.NotesEnabled)
             {
@@ -406,7 +413,7 @@ public partial class IslandView : UserControl
         var since = now - _pointerChangedAt;
         double openDelay = _peeking ? Math.Max(220, Settings.Current.HoverDelay) : Settings.Current.HoverDelay;
         if (!_hover && _pointerInside && !_suppressHover && !_menuOpen && Settings.Current.HoverDelay >= 0 && since.TotalMilliseconds >= openDelay) { _hover = true; Apply(); }
-        else if (_hover && !_keyOpen && !_pointerInside && since.TotalMilliseconds >= 260 && now >= _wheelUntil && !_dragging) { _hover = false; Apply(); }
+        else if (_hover && !_keyOpen && !_holdOpen && !_pointerInside && since.TotalMilliseconds >= 260 && now >= _wheelUntil && !_dragging) { _hover = false; Apply(); }
 
         // Penjaga: kalau layar berhenti mengirim bingkai (misalnya jendela disembunyikan), selesaikan animasi.
         if (_loopRunning && (now - _lastFrameWall).TotalMilliseconds > 300)
@@ -636,6 +643,7 @@ public partial class IslandView : UserControl
         UpdateBatteryGlyphs();
         ApplyAccent();
         AttachV4(src);
+        AttachV7(src);
         if (src.CurrentMedia != null) OnMedia(src.CurrentMedia);
         Apply();
     }
@@ -647,6 +655,7 @@ public partial class IslandView : UserControl
         if (_ccOpen) { RefreshControl(); ControlLayer.Height = _ccH; Show(ControlLayer, 372, _ccH, 30); return; }
         if (_dropping) { Show(ShelfLayer, ShelfW, ShelfH, ShelfR); return; }
         if (_notesOpen) { NoteLayer.Height = _noteH; Show(NoteLayer, 360, _noteH, 28); return; }
+        if (_launchOpen) { LauncherLayer.Height = _launchH; Show(LauncherLayer, 380, _launchH, 28); return; }
         if (_histOpen) { HistLayer.Height = _histH; Show(HistLayer, 360, _histH, 28); return; }
         if (_panel != PanelKind.None) { PanelLayer.Height = _panelH; Show(PanelLayer, 360, _panelH, 28); return; }
         if (_clipOpen) { ClipLayer.Height = _clipH; Show(ClipLayer, 360, _clipH, 28); return; }
@@ -1309,8 +1318,7 @@ public partial class IslandView : UserControl
             }
             foreach (var eq in new[] { CompactEq, TrackEq, MediaEq }) { eq.IsPlaying = m.IsPlaying; eq.Color = _accent; }
             ApplyAccent();
-            MediaApp.Text = string.IsNullOrEmpty(m.AppName) ? L.T("Sedang diputar", "Now playing") : m.AppName;
-            MediaApp.IsVisible = Settings.Current.ShowAppName;
+            UpdateMediaSourceLabel();
             MediaTitle.Text = TrackTitle.Text = m.Title;
             MediaArtist.Text = TrackArtist.Text = m.Artist;
             // Nama album di pulau terbuka, kalau berbeda dari judul lagu.
@@ -2053,7 +2061,7 @@ public partial class IslandView : UserControl
         MenuItem Item(string text, Action act, string? gesture = null)
         {
             var mi = new MenuItem { Header = text };
-            if (gesture != null) mi.InputGesture = KeyGesture.Parse(gesture);
+            if (gesture != null) mi.InputGesture = KeyGesture.Parse(Hotkey.Fix(gesture));
             mi.Click += (_, _) => act();
             return mi;
         }
@@ -2081,6 +2089,7 @@ public partial class IslandView : UserControl
         if (StopwatchActive) items.Add(Item(L.T("Lap stopwatch", "Stopwatch lap"), () => { AddLap(); TogglePanel(PanelKind.Laps); }));
         items.Add(Item(L.T("Ambil warna di layar", "Pick a color on screen"), () => MenuAction?.Invoke("pick"), "Ctrl+Alt+P"));
         if (!TimerRunning && !StopwatchActive) items.Add(Item(L.T("Stopwatch", "Stopwatch"), StartStopwatch));
+        items.Add(Item(L.T("Peluncur", "Launcher"), () => MenuAction?.Invoke("launcher"), "Ctrl+Alt+R"));
         items.Add(Item(L.T("Riwayat salinan", "Clipboard history"), ToggleClipHistory, "Ctrl+Alt+V"));
         if (Settings.Current.NotesEnabled) items.Add(Item(L.T("Catatan cepat", "Quick notes"), () => MenuAction?.Invoke("notes"), "Ctrl+Alt+N"));
         items.Add(Item(Settings.Current.QuietNow ? L.T("Matikan Jangan Ganggu", "Turn off Do Not Disturb") : L.T("Jangan Ganggu 1 jam", "Do Not Disturb for 1 hour"),
@@ -2481,7 +2490,7 @@ public partial class IslandView : UserControl
     private bool InOwnGestureArea(object? source)
     {
         for (var v = source as Visual; v != null && v != PillHost; v = v.GetVisualParent())
-            if (v == MediaBar || v == VolPanel || v == ShelfStripMedia || v == ShelfStripInfo || v == NoteLayer || v == ClipLayer || v == ControlLayer || v == HistLayer || v == PanelLayer || v is Button || v is TextBox) return true;
+            if (v == MediaBar || v == VolPanel || v == ShelfStripMedia || v == ShelfStripInfo || v == NoteLayer || v == ClipLayer || v == ControlLayer || v == HistLayer || v == PanelLayer || v == LauncherLayer || v is Button || v is TextBox) return true;
         return false;
     }
 
@@ -2785,7 +2794,7 @@ public partial class IslandView : UserControl
         UpdateTimerView();
         UpdateClock();
         UpdateBatteryGlyphs();
-        if (_media != null) MediaApp.Text = string.IsNullOrEmpty(_media.AppName) ? L.T("Sedang diputar", "Now playing") : _media.AppName;
+        if (_media != null) UpdateMediaSourceLabel();
         UpdateLyricsView();
     }
 

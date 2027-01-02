@@ -57,6 +57,7 @@ internal static class Native
     public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, string lParam, uint flags, uint timeout, out IntPtr result);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+    [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
     public const int GWL_STYLE = -16;
     public const long WS_CAPTION = 0x00C00000;
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);

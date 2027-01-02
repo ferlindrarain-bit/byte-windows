@@ -27,6 +27,8 @@ public partial class SettingsWindow : Window
     public Action? OnTryIsland { get; set; }
     /// <summary>Dipanggil saat pemeriksaan manual menemukan versi baru.</summary>
     public Action<UpdateChecker.Result>? OnUpdateFound { get; set; }
+    /// <summary>Versi sebelumnya sudah dijalankan; versi ini perlu ditutup.</summary>
+    public static Action? OnRolledBack;
     public Action<UpdateChecker.Result>? OnInstallUpdate { get; set; }
     public Func<UpdateChecker.Result, bool>? CanInstallUpdate { get; set; }
     /// <summary>Dipanggil saat Jangan Ganggu diubah dari jendela ini.</summary>
@@ -42,6 +44,7 @@ public partial class SettingsWindow : Window
         ("look", () => L.T("Tampilan", "Appearance"), "F0 M4,3 H20 A2,2 0 0 1 22,5 V17 A2,2 0 0 1 20,19 H4 A2,2 0 0 1 2,17 V5 A2,2 0 0 1 4,3 Z M8.5,5.5 H15.5 A1.5,1.5 0 0 1 15.5,8.5 H8.5 A1.5,1.5 0 0 1 8.5,5.5 Z M9,20.5 H15 V22 H9 Z"),
         ("studio", () => "Studio", "M12,3 A9,9 0 1 0 12,21 C13.4,21 13.6,19.8 12.9,19 C12.2,18.2 12.6,16.8 14,16.8 H16 A5,5 0 0 0 21,11.8 C21,7 17,3 12,3 Z M7.5,12 A1.5,1.5 0 1 1 7.49,12 Z M10,7.5 A1.5,1.5 0 1 1 9.99,7.5 Z M15,7.5 A1.5,1.5 0 1 1 14.99,7.5 Z"),
         ("activities", () => L.T("Aktivitas", "Activities"), "M3,5 H6 V8 H3 Z M3,10.5 H6 V13.5 H3 Z M3,16 H6 V19 H3 Z M8,5.5 H21 V7.5 H8 Z M8,11 H21 V13 H8 Z M8,16.5 H21 V18.5 H8 Z"),
+        ("shortcuts", () => L.T("Pintasan", "Shortcuts"), "F0 M3,6 H21 A1,1 0 0 1 22,7 V17 A1,1 0 0 1 21,18 H3 A1,1 0 0 1 2,17 V7 A1,1 0 0 1 3,6 Z M5,9 H7 V11 H5 Z M9,9 H11 V11 H9 Z M13,9 H15 V11 H13 Z M17,9 H19 V11 H17 Z M7,14 H17 V15.5 H7 Z"),
         ("features", () => L.T("Fitur", "Features"), "M13.5,2 L4,13.5 H11 L10,22 L20,10 H13 Z"),
         ("more", () => L.T("Lainnya", "More"), "M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z"),
         ("extra", () => L.T("Ekstra", "Extras"), "M12,2 L13.8,8.2 L20,10 L13.8,11.8 L12,18 L10.2,11.8 L4,10 L10.2,8.2 Z M18.5,15 L19.4,17.6 L22,18.5 L19.4,19.4 L18.5,22 L17.6,19.4 L15,18.5 L17.6,17.6 Z"),
@@ -142,6 +145,7 @@ public partial class SettingsWindow : Window
                 case "look": BuildLook(tmp); break;
                 case "studio": BuildStudio(tmp); break;
                 case "activities": BuildActivitiesPage(tmp); break;
+                case "shortcuts": BuildShortcuts(tmp); break;
                 case "features": BuildFeatures(tmp); break;
                 case "more": BuildMore(tmp); break;
                 case "extra": BuildExtra(tmp); break;
@@ -199,6 +203,7 @@ public partial class SettingsWindow : Window
             case "look": BuildLook(p); break;
             case "studio": BuildStudio(p); break;
             case "activities": BuildActivitiesPage(p); break;
+            case "shortcuts": BuildShortcuts(p); break;
             case "features": BuildFeatures(p); break;
             case "more": BuildMore(p); break;
             case "extra": BuildExtra(p); break;
@@ -297,9 +302,9 @@ public partial class SettingsWindow : Window
 
         p.Children.Add(Section(L.T("Baru di versi ", "New in version ") + Version));
         var news = new Grid { ColumnDefinitions = new ColumnDefinitions("*,10,*,10,*") };
-        AddTip(news, 0, "M8,6 H20 M8,12 H20 M8,18 H20 M4,6 H4.01 M4,12 H4.01 M4,18 H4.01", L.T("Aktivitas bersamaan", "Activities together"), L.T("Pemberitahuan antre, gelembung untuk aktivitas kedua, dan daftar semua aktivitas dengan Ctrl+Alt+A.", "Notices queue up, a bubble shows a second activity, and Ctrl+Alt+A lists every activity."), stroke: true);
-        AddTip(news, 2, "M12,3 A9,9 0 1 0 12,21 C13.4,21 13.6,19.8 12.9,19 C12.2,18.2 12.6,16.8 14,16.8 H16 A5,5 0 0 0 21,11.8 C21,7 17,3 12,3 Z", "Studio", L.T("Gaya Kaca, AMOLED, Cyberpunk, dan Kustom, kilau kaca, gaya malam, dengan pratinjau langsung.", "Glass, AMOLED, Cyberpunk, and Custom styles, glass sheen, and a night style, with a live preview."), stroke: true);
-        AddTip(news, 4, "M4,17 A8,8 0 1 1 20,17 M12,13 L16,8.5", L.T("Pemantau dan kalender", "Monitor and calendar"), L.T("Grafik prosesor, memori, kartu grafis, dan disk (Ctrl+Alt+G), plus acara dari kalender iCal.", "Graphs for processor, memory, graphics, and disk (Ctrl+Alt+G), plus events from an iCal calendar."), stroke: true);
+        AddTip(news, 0, "M11,4 A7,7 0 1 0 11,18 A7,7 0 1 0 11,4 M16,16 L21,21", L.T("Peluncur", "Launcher"), L.T("Ctrl+Alt+R: ketik nama aplikasi atau folder lalu Enter. Bisa menghitung dan mencari file juga.", "Ctrl+Alt+R: type an app or folder name, then Enter. It also calculates and searches files."), stroke: true);
+        AddTip(news, 2, "M9,18 V6 L20,4 V16 M9,18 A3,3 0 1 1 3,18 A3,3 0 1 1 9,18 M20,16 A3,3 0 1 1 14,16 A3,3 0 1 1 20,16", L.T("Pilih pemutar", "Pick a player"), L.T("Ada Spotify dan YouTube sekaligus? Klik nama pemutar di pulau terbuka untuk memilih.", "Spotify and YouTube at once? Click the player name on the open island to choose."), stroke: true);
+        AddTip(news, 4, "F0 M3,6 H21 A1,1 0 0 1 22,7 V17 A1,1 0 0 1 21,18 H3 A1,1 0 0 1 2,17 V7 A1,1 0 0 1 3,6 Z M5,9 H7 V11 H5 Z M9,9 H11 V11 H9 Z M13,9 H15 V11 H13 Z M17,9 H19 V11 H17 Z M7,14 H17 V15.5 H7 Z", L.T("Pintasan sendiri", "Your own shortcuts"), L.T("Ganti huruf tiap tombol pintas di halaman Pintasan, juga aksi klik tengah.", "Change each shortcut's letter on the Shortcuts page, plus the middle-click action."));
         p.Children.Add(news);
 
         p.Children.Add(Section(L.T("Mulai cepat", "Quick start")));
@@ -384,6 +389,7 @@ public partial class SettingsWindow : Window
         check.Classes.Add("ghost");
         var checkDesc = new TextBlock { Text = L.T("Versi yang terpasang: ", "Installed version: ") + Version + ".", Classes = { "muted" } };
         UpdateChecker.Result? found = null;
+        var notesBox = new Border { IsVisible = false, Padding = new Thickness(16, 10, 16, 14), Background = new SolidColorBrush(Color.FromArgb(14, 255, 255, 255)), CornerRadius = new CornerRadius(8), Margin = new Thickness(12, 0, 12, 12) };
         check.Click += async (_, _) =>
         {
             if (found != null)
@@ -407,14 +413,42 @@ public partial class SettingsWindow : Window
                 check.Classes.Add("primary");
                 checkDesc.Text = L.T($"ByteIsland {r.Latest} sudah tersedia. Kamu memakai {Version}.", $"ByteIsland {r.Latest} is available. You have {Version}.");
                 OnUpdateFound?.Invoke(r);
+                // 7.0: catatan rilis tampil di sini sebelum memperbarui.
+                if (r.Notes != null)
+                {
+                    notesBox.Child = new TextBlock { Text = r.Notes, FontSize = 12, TextWrapping = TextWrapping.Wrap, LineHeight = 18, Foreground = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)) };
+                    notesBox.IsVisible = true;
+                }
             }
             else { check.Content = L.T("Periksa sekarang", "Check now"); checkDesc.Text = L.T($"ByteIsland {Version} sudah versi terbaru.", $"ByteIsland {Version} is up to date."); }
         };
         var updGrid = RowWith(L.T("Cari versi baru", "Look for a new version"), checkDesc, check);
-        p.Children.Add(Card(
+        var rows = new List<Control>
+        {
             ToggleRow(L.T("Periksa versi baru otomatis", "Check for updates automatically"), L.T("Paling banyak sekali sehari. Pulau memberi tahu kalau ada versi baru.", "At most once a day. The island tells you when a new version is out."),
                 () => Settings.Current.CheckUpdates, v => Settings.Current.CheckUpdates = v),
-            updGrid));
+            updGrid,
+            notesBox,
+        };
+        // 7.0: kembali ke versi sebelumnya, kalau versi itu masih tersimpan setelah pembaruan.
+        if (Services.Updater.PreviousVersion is { } pv)
+        {
+            var back = new Button { Content = L.T("Kembali ke ", "Go back to ") + pv };
+            back.Classes.Add("ghost");
+            bool armed = false;
+            back.Click += (_, _) =>
+            {
+                if (!armed) { armed = true; back.Content = L.T("Klik lagi untuk yakin", "Click again to confirm"); return; }
+                Settings.Current.SkipVersion = Version;
+                Settings.Save();
+                if (Services.Updater.RollBack()) OnRolledBack?.Invoke();
+                else back.Content = L.T("Tidak berhasil", "Didn't work");
+            };
+            rows.Add(Row(L.T("Versi sebelumnya", "Previous version"),
+                L.T($"ByteIsland {pv} masih tersimpan. Pengaturanmu tetap sama. Versi {Version} tidak ditawarkan lagi sampai ada versi yang lebih baru.",
+                    $"ByteIsland {pv} is still saved. Your settings stay the same. Version {Version} won't be offered again until a newer one is out."), back));
+        }
+        p.Children.Add(Card(rows.ToArray()));
     }
 
     private void BuildLook(StackPanel p)
@@ -1215,7 +1249,7 @@ public partial class SettingsWindow : Window
         BorderThickness = new Thickness(0, 0, 0, 2),
         CornerRadius = new CornerRadius(7),
         Padding = new Thickness(10, 5),
-        Child = new TextBlock { Text = text, FontSize = 12.5, FontWeight = FontWeight.SemiBold },
+        Child = new TextBlock { Text = Services.Hotkey.Fix(text), FontSize = 12.5, FontWeight = FontWeight.SemiBold },
     };
 
     private static void AddTip(Grid g, int col, string icon, string title, string desc, bool stroke = false)

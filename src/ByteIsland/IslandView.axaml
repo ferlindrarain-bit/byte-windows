@@ -523,6 +523,20 @@
           <StackPanel x:Name="NoteRows" Grid.Row="2" Margin="12,2,12,10" Spacing="2" />
         </Grid>
 
+        <!-- ============ Peluncur (7.0, Ctrl+Alt+R) ============ -->
+        <Grid x:Name="LauncherLayer" VerticalAlignment="Top" Width="380" Height="200" RowDefinitions="44,Auto,*">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,0,14,0">
+            <Viewbox Width="15" Height="15" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+              <Path x:Name="LauncherIcon" Stroke="#60A5FA" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"
+                    Data="M11,4 A7,7 0 1 0 11,18 A7,7 0 1 0 11,4 M16,16 L21,21" />
+            </Canvas></Viewbox>
+            <TextBlock x:Name="LauncherTitle" Grid.Column="1" Margin="9,0,0,0" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Text="Peluncur" />
+            <TextBlock x:Name="LauncherHint" Grid.Column="2" FontSize="11" Foreground="#80FFFFFF" VerticalAlignment="Center" Text="Enter untuk membuka" MaxWidth="215" TextTrimming="CharacterEllipsis" />
+          </Grid>
+          <TextBox x:Name="LauncherInput" Grid.Row="1" Classes="note" Margin="14,0,14,6" MaxLength="120" AcceptsReturn="False" />
+          <StackPanel x:Name="LauncherRows" Grid.Row="2" Margin="12,2,12,10" Spacing="2" />
+        </Grid>
+
         <!-- Tanda arah saat pulau digeser untuk ganti lagu -->
         <Canvas x:Name="SwipeCanvas" IsHitTestVisible="False">
           <Border x:Name="SwipeHint" Width="28" Height="28" CornerRadius="14" Background="#2EFFFFFF" Opacity="0">

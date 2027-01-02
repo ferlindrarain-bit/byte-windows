@@ -49,6 +49,12 @@ public sealed class DemoSource : ISystemSource
     public void RaisePrivacy(PrivacyInfo p) => PrivacyChanged?.Invoke(p);
 
     public MediaInfo? CurrentMedia { get; private set; }
+    // Pratinjau 7.0: dua pemutar contoh, supaya pilihan pemutar bisa dilihat.
+    public event Action? MediaSourcesChanged;
+    public System.Collections.Generic.IReadOnlyList<MediaSourceInfo> MediaSources { get; private set; } = Array.Empty<MediaSourceInfo>();
+    public string? PickedMediaApp { get; private set; }
+    public void PickMediaSource(string? appId) { PickedMediaApp = appId; MediaSourcesChanged?.Invoke(); }
+    public void SetDemoSources(params MediaSourceInfo[] list) { MediaSources = list; MediaSourcesChanged?.Invoke(); }
     public BatteryInfo Battery { get; private set; } = new(true, 76, false, false);
     private readonly DateTime _t0 = DateTime.Now;
     public SystemStats? ReadStats()

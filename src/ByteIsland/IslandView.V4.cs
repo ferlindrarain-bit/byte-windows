@@ -679,7 +679,7 @@ public partial class IslandView
         ("night", "Lampu malam", "Night light"), ("calc", "Kalkulator", "Calculator"), ("pick", "Ambil warna", "Pick color"), ("bin", "Sampah", "Recycle Bin"),
         ("calendar", "Kalender", "Calendar"), ("songs", "Lagu hari ini", "Songs today"), ("clocks", "Jam dunia", "World clocks"), ("laps", "Lap", "Laps"),
         ("taskmgr", "Pengelola Tugas", "Task Manager"), ("sound", "Panel suara", "Sound panel"), ("ip", "Alamat IP", "IP address"), ("pinpanel", "Tahan terbuka", "Keep open"),
-        ("monitor", "Pemantau", "Monitor"), ("activities", "Aktivitas", "Activities"),
+        ("monitor", "Pemantau", "Monitor"), ("activities", "Aktivitas", "Activities"), ("launcher", "Peluncur", "Launcher"),
     };
 
     /// <summary>Tombol yang dipilih di Pengaturan, atau 12 tombol bawaan.</summary>

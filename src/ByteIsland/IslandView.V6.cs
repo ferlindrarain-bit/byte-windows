@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -159,7 +160,9 @@ public partial class IslandView
                 new (string, Action)[] { (L.T("Matikan", "Turn off"), () => MenuAction?.Invoke("dndoff")) }));
         list.AddRange(ExternalActivities());
         list.AddRange(CalendarActivities());
-        return list.OrderByDescending(a => a.Priority).ToList();
+        // 7.0: aktivitas yang disematkan selalu paling depan (dan mengisi gelembung).
+        var pin = Settings.Current.PinnedActivity;
+        return list.OrderByDescending(a => pin != null && a.Id == pin ? 99 : a.Priority).ToList();
     }
 
     /// <summary>Saat baris lirik tampil di pulau kecil, timer pindah ke gelembung, supaya liriknya tidak hilang.</summary>
@@ -198,6 +201,7 @@ public partial class IslandView
         if (_active == CompactLayer) UpdateBubble();
         TickExternal(now);
         TickMonitor(now);
+        TrackActivityLog(now);
         TickCalendar(now);
         CheckAutoTheme(now);
     }
@@ -231,6 +235,8 @@ public partial class IslandView
         }
         if (acts.Count == 0)
         {
+            double lh = BuildActivityLog();
+            if (lh > 0) return 8 + lh;
             var t = Dim(L.T("Tidak ada yang sedang berjalan. Timer, stopwatch, lagu, unduhan, dan aktivitas dari aplikasi lain tampil di sini.",
                             "Nothing is running. Timers, the stopwatch, music, downloads, and activities from other apps show here."), 12, 170);
             t.TextWrapping = TextWrapping.Wrap; t.MaxLines = 3;
@@ -245,10 +251,26 @@ public partial class IslandView
             var ring = new BubbleView { Width = 30, Height = 30, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
             ring.Area = new Rect(0, 0, 30, 30);
             ring.Set(a.Icon, a.Fill, a.Tint, a.Progress, null);
-            g.Children.Add(ring);
+            // 7.0: klik lingkarannya untuk menyematkan aktivitas ini supaya selalu tampil duluan.
+            bool pinned = Settings.Current.PinnedActivity == a.Id;
+            var ringHost = new Border { Child = ring, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
+            var aid = a.Id;
+            if (aid != "quiet")
+            {
+                ToolTip.SetTip(ringHost, pinned ? L.T("Lepas sematan", "Unpin") : L.T("Sematkan: selalu tampil duluan", "Pin: always shown first"));
+                ringHost.PointerReleased += (_, e) =>
+                {
+                    if (e.InitialPressMouseButton != MouseButton.Left) return;
+                    e.Handled = true;
+                    Settings.Current.PinnedActivity = Settings.Current.PinnedActivity == aid ? null : aid;
+                    Settings.SaveQuiet();
+                    RebuildPanel(); UpdateBubble(); Apply();
+                };
+            }
+            g.Children.Add(ringHost);
             var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) };
-            txt.Children.Add(new TextBlock { Text = a.Title, FontSize = 12.5, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 });
-            txt.Children.Add(Dim(a.Sub, 11, 150));
+            txt.Children.Add(new TextBlock { Text = (pinned ? "● " : "") + a.Title, FontSize = 12.5, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 });
+            txt.Children.Add(Dim(a.Sub + (pinned ? L.T(" · disematkan", " · pinned") : ""), 11, 150));
             Grid.SetColumn(txt, 1);
             g.Children.Add(txt);
             var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
@@ -265,6 +287,7 @@ public partial class IslandView
             h += 44;
         }
         if (acts.Count > 7) { var more = Dim(L.T($"dan {acts.Count - 7} lainnya", $"and {acts.Count - 7} more"), 11, 140); more.Margin = new Thickness(10, 0); PanelBody.Children.Add(more); h += 18; }
+        h += BuildActivityLog();
         return h + 4;
     }
 

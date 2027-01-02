@@ -533,6 +533,7 @@ public partial class SettingsWindow
                                                                                 "ByteIsland writes its island style and activity list to the ByteShared folder, so Byte Bar can use the same colors and activities. ByteIsland still works on its own without Byte Bar."),
                 () => s.ShareWithByteBar, v => s.ShareWithByteBar = v),
             Row(L.T("Folder bersama", "Shared folder"), Services.ActivityApi.SharedDir, openShared)));
+        BuildActivitiesV7(p);
     }
 
     private static string IconLabel(string n) => n switch

@@ -2,6 +2,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Management;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -276,6 +277,17 @@ public sealed class WindowsSource : ISystemSource
                     var b = ReadBattery();
                     if (b != Battery) { Battery = b; Post(() => BatteryChanged?.Invoke(b)); }
                     CheckSaver();
+                }
+                catch { }
+            }
+
+            if (tick % 20 == 7)
+            {
+                try
+                {
+                    // 7.0: mode presentasi Windows (misalnya PowerPoint yang sedang tayang di proyektor).
+                    bool pres = Native.SHQueryUserNotificationState(out int st) == 0 && st == 4;
+                    if (pres != PresentationMode) { PresentationMode = pres; Post(() => PresentationChanged?.Invoke(pres)); }
                 }
                 catch { }
             }
@@ -940,9 +952,57 @@ public sealed class WindowsSource : ISystemSource
         catch (Exception ex) { Debug.WriteLine(ex); }
     }
 
+    // ---------------- Beberapa sesi media (7.0) ----------------
+    // Windows bisa punya beberapa pemutar sekaligus (Spotify, YouTube di browser, VLC).
+    // Pulau memilih yang sedang berputar, atau yang dipilih pengguna dari daftar.
+    private readonly System.Collections.Generic.HashSet<GlobalSystemMediaTransportControlsSession> _watched = new();
+    private string? _pickedApp;
+    public event Action? MediaSourcesChanged;
+    public bool PresentationMode { get; private set; }
+    public event Action<bool>? PresentationChanged;
+    public System.Collections.Generic.IReadOnlyList<MediaSourceInfo> MediaSources { get; private set; } = Array.Empty<MediaSourceInfo>();
+    public string? PickedMediaApp => _pickedApp;
+
+    public void PickMediaSource(string? appId)
+    {
+        _pickedApp = string.IsNullOrEmpty(appId) ? null : appId;
+        AttachSession();
+    }
+
     private void AttachSession()
     {
-        var s = _manager?.GetCurrentSession();
+        GlobalSystemMediaTransportControlsSession? s = null;
+        try
+        {
+            var all = _manager?.GetSessions()?.ToList() ?? new();
+            // Pantau perubahan putar/jeda di semua sesi, bukan hanya yang tampil.
+            foreach (var x in all)
+                if (_watched.Add(x)) x.PlaybackInfoChanged += OnAnySessionPlayback;
+            foreach (var x in _watched.Where(w => !all.Contains(w)).ToList())
+            { x.PlaybackInfoChanged -= OnAnySessionPlayback; _watched.Remove(x); }
+
+            static bool Playing(GlobalSystemMediaTransportControlsSession x)
+            {
+                try { return x.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; }
+                catch { return false; }
+            }
+            var current = _manager?.GetCurrentSession();
+            if (_pickedApp != null) s = all.FirstOrDefault(x => x.SourceAppUserModelId == _pickedApp);
+            if (s == null)
+            {
+                if (_pickedApp != null) _pickedApp = null; // pemutar yang dipilih sudah ditutup
+                // Yang sedang berputar didahulukan. Kalau Windows menganggap pemutar yang dijeda sebagai yang utama,
+                // padahal pemutar lain sedang berputar, pulau menampilkan yang berputar.
+                s = current != null && Playing(current) ? current : all.FirstOrDefault(Playing) ?? current;
+            }
+            var list = all.Select(x => new MediaSourceInfo(x.SourceAppUserModelId ?? "", FriendlyAppName(x.SourceAppUserModelId), Playing(x)))
+                          .Where(m => m.AppId.Length > 0).GroupBy(m => m.AppId).Select(g => g.First()).ToList();
+            bool changed = list.Count != MediaSources.Count || list.Where((m, i) => m != MediaSources[i]).Any();
+            MediaSources = list;
+            if (changed) Post(() => MediaSourcesChanged?.Invoke());
+        }
+        catch { s = _manager?.GetCurrentSession(); }
+
         if (!ReferenceEquals(s, _session))
         {
             if (_session != null)
@@ -960,6 +1020,29 @@ public sealed class WindowsSource : ISystemSource
             }
         }
         ScheduleRefresh();
+    }
+
+    private DateTime _lastAnyPlayback;
+    private void OnAnySessionPlayback(GlobalSystemMediaTransportControlsSession sender, object args)
+    {
+        // Banyak aplikasi mengirim kabar ini berkali-kali dalam sedetik; cukup ditanggapi sekali.
+        var now = DateTime.UtcNow;
+        if ((now - _lastAnyPlayback).TotalMilliseconds < 300) { ScheduleAttach(); return; }
+        _lastAnyPlayback = now;
+        ScheduleAttach();
+    }
+
+    private CancellationTokenSource? _attachDebounce;
+    private void ScheduleAttach()
+    {
+        _attachDebounce?.Cancel();
+        var cts = _attachDebounce = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(350, cts.Token); AttachSession(); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Debug.WriteLine(ex); }
+        });
     }
 
     private void OnSessionEvent(GlobalSystemMediaTransportControlsSession sender, object args) => ScheduleRefresh();

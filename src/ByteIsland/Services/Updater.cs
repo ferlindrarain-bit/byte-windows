@@ -121,24 +121,78 @@ public static class Updater
         finally { TryDelete(zipPath); }
     }
 
-    /// <summary>Hapus sisa Byte lama setelah pembaruan (dipanggil saat Byte baru mulai).</summary>
+    /// <summary>
+    /// Setelah pembaruan (dipanggil saat versi baru mulai): versi sebelumnya disimpan sebagai
+    /// ByteIsland.prev.exe, supaya bisa kembali ke sana dari Pengaturan kalau versi baru bermasalah (7.0).
+    /// Hanya satu versi sebelumnya yang disimpan.
+    /// </summary>
     public static void CleanUp()
     {
         if (!Supported) return;
         string dir = Path.GetDirectoryName(Environment.ProcessPath!)!;
         string old = Path.Combine(dir, "ByteIsland.old.exe");
+        string prev = Path.Combine(dir, "ByteIsland.prev.exe");
         string legacy = Path.Combine(dir, "Byte.old.exe");
-        if (File.Exists(legacy)) TryDelete(legacy);
+        if (File.Exists(legacy) && !File.Exists(old))
+        {
+            try { File.Move(legacy, prev, overwrite: true); } catch { TryDelete(legacy); }
+        }
         if (!File.Exists(old)) return;
-        // Byte lama mungkin masih menutup diri sebentar, jadi coba beberapa kali.
+        // Versi lama mungkin masih menutup diri sebentar, jadi coba beberapa kali.
         Task.Run(async () =>
         {
             for (int i = 0; i < 10 && File.Exists(old); i++)
             {
-                TryDelete(old);
+                try { File.Move(old, prev, overwrite: true); } catch { }
                 await Task.Delay(1500);
             }
         });
+    }
+
+    private static string? PrevPath =>
+        Supported ? Path.Combine(Path.GetDirectoryName(Environment.ProcessPath!)!, "ByteIsland.prev.exe") : null;
+
+    /// <summary>Nomor versi sebelumnya yang masih tersimpan, atau null kalau tidak ada.</summary>
+    public static string? PreviousVersion
+    {
+        get
+        {
+            var p = PrevPath;
+            if (p == null || !File.Exists(p) || !LooksLikeExe(p)) return null;
+            try
+            {
+                var v = (FileVersionInfo.GetVersionInfo(p).ProductVersion ?? "").Split('+')[0].Trim();
+                return v.Length > 0 ? v : "?";
+            }
+            catch { return "?"; }
+        }
+    }
+
+    /// <summary>
+    /// Kembali ke versi sebelumnya: versi sekarang disimpan sebagai ByteIsland.old.exe (jadi bisa maju lagi lewat
+    /// pembaruan), versi sebelumnya dipasang, lalu dijalankan. True kalau versi sebelumnya sudah dijalankan.
+    /// </summary>
+    public static bool RollBack()
+    {
+        var prev = PrevPath;
+        if (prev == null || !File.Exists(prev) || !LooksLikeExe(prev)) return false;
+        string exe = Environment.ProcessPath!;
+        string dir = Path.GetDirectoryName(exe)!;
+        string old = Path.Combine(dir, "ByteIsland.old.exe");
+        try
+        {
+            TryDelete(old);
+            File.Move(exe, old);
+            try { File.Move(prev, exe); }
+            catch { File.Move(old, exe); throw; }
+            Process.Start(new ProcessStartInfo(exe, UpdatedArg) { UseShellExecute = false, WorkingDirectory = dir });
+            return true;
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("Kembali ke versi sebelumnya gagal", ex);
+            return false;
+        }
     }
 
     private static bool LooksLikeExe(string path)

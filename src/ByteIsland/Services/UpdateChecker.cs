@@ -13,12 +13,12 @@ namespace ByteIsland.Services;
 /// </summary>
 public static class UpdateChecker
 {
-    public const string Current = "6.0.2";
+    public const string Current = "7.0.0";
     public const string ReleasesPage = "https://github.com/ferlindrarain-bit/ByteIsland/releases/latest";
     private const string Api = "https://api.github.com/repos/ferlindrarain-bit/ByteIsland/releases/latest";
     private const string RepoPrefix = "https://github.com/ferlindrarain-bit/ByteIsland/";
 
-    public sealed record Result(bool Ok, bool Newer, string Latest, string Url, string? ZipUrl = null, string? Sha256 = null);
+    public sealed record Result(bool Ok, bool Newer, string Latest, string Url, string? ZipUrl = null, string? Sha256 = null, string? Notes = null);
     /// <summary>Alamat unduhan file rilis Byte. Hanya file dari rilis repositori Byte sendiri yang dipakai.</summary>
     public const string DownloadPrefix = "https://github.com/ferlindrarain-bit/ByteIsland/releases/download/";
     public const string ZipName = "ByteIsland-windows-x64.zip";
@@ -61,9 +61,32 @@ public static class UpdateChecker
                     if (name == ExeName || name == "Byte.exe" && exeUrl == null) { exeUrl = dl; exeSha = sha; }
                 }
             if (zip == null) { zip = exeUrl; zipSha = exeSha; }
-            return new Result(true, newer, latest, url, zip, zipSha);
+            string? notes = root.TryGetProperty("body", out var bd) && bd.ValueKind == JsonValueKind.String ? PlainNotes(bd.GetString()) : null;
+            return new Result(true, newer, latest, url, zip, zipSha, notes);
         }
         catch { return new Result(false, false, "", ReleasesPage); }
+    }
+
+    /// <summary>
+    /// Catatan rilis jadi teks biasa yang pendek: tanda Markdown dibuang, paling banyak 14 baris.
+    /// Hanya ditampilkan sebagai tulisan, tidak ada tautan atau isi yang dijalankan.
+    /// </summary>
+    public static string? PlainNotes(string? md)
+    {
+        if (string.IsNullOrWhiteSpace(md)) return null;
+        var lines = new System.Collections.Generic.List<string>();
+        foreach (var raw in md.Replace("\r", "").Split('\n'))
+        {
+            var l = raw.Trim();
+            if (l.Length == 0 || l.StartsWith("---") || l.StartsWith("```") || l.StartsWith("<")) continue;
+            l = l.TrimStart('#', ' ').Replace("**", "").Replace("`", "");
+            l = System.Text.RegularExpressions.Regex.Replace(l, @"\[([^\]]+)\]\([^)]*\)", "$1");
+            if (l.StartsWith("- ") || l.StartsWith("* ")) l = "• " + l[2..];
+            if (l.Length > 160) l = l[..157] + "…";
+            lines.Add(l);
+            if (lines.Count >= 14) { lines.Add("…"); break; }
+        }
+        return lines.Count == 0 ? null : string.Join("\n", lines);
     }
 
     public static string Pad(string v) => v.Split('.').Length == 2 ? v + ".0" : v;

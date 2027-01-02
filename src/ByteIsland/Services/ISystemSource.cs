@@ -4,6 +4,9 @@ using Avalonia.Media.Imaging;
 
 namespace ByteIsland.Services;
 
+/// <summary>Satu pemutar yang punya sesi media di Windows (7.0).</summary>
+public sealed record MediaSourceInfo(string AppId, string Name, bool Playing);
+
 public sealed class MediaInfo
 {
     public string Title { get; init; } = "";
@@ -117,6 +120,16 @@ public interface ISystemSource : IDisposable
     event Action<bool>? MicMuteChanged;
 
     MediaInfo? CurrentMedia { get; }
+    /// <summary>Semua pemutar yang punya sesi media sekarang (7.0).</summary>
+    System.Collections.Generic.IReadOnlyList<MediaSourceInfo> MediaSources => Array.Empty<MediaSourceInfo>();
+    /// <summary>Pemutar yang dipilih pengguna, null kalau otomatis.</summary>
+    string? PickedMediaApp => null;
+    /// <summary>Pilih pemutar yang ditampilkan. Null: otomatis (yang sedang berputar).</summary>
+    void PickMediaSource(string? appId) { }
+    event Action? MediaSourcesChanged { add { } remove { } }
+    /// <summary>Windows sedang dalam mode presentasi (7.0). Pulau diam seperti Jangan Ganggu.</summary>
+    bool PresentationMode => false;
+    event Action<bool>? PresentationChanged { add { } remove { } }
     /// <summary>Apakah mikrofon bawaan sedang dibisukan.</summary>
     bool MicMuted { get; }
     /// <summary>True kalau ada mikrofon yang bisa dibisukan.</summary>

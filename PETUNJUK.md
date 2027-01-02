@@ -1,4 +1,4 @@
-# ByteIsland untuk Windows (versi 6.0.2)
+# ByteIsland untuk Windows (versi 7.0.0)
 
 ByteIsland adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.
@@ -119,6 +119,18 @@ Media dibaca dari kontrol media Windows, jadi bisa dipakai untuk Spotify, YouTub
 
 ByteIsland otomatis bersembunyi saat ada aplikasi layar penuh (game, video layar penuh), lalu muncul lagi setelahnya. Area di sekitar pulau tetap bisa diklik seperti biasa.
 
+## Baru di 7.0
+
+- **Peluncur (Ctrl+Alt+R):** ketik sebagian nama aplikasi atau folder, pilih dengan panah atas dan bawah, lalu Enter. Aplikasinya diambil dari pintasan di menu Start, ditambah Pengaturan Windows, Kalkulator, Pengelola Tugas, File Explorer, Panel Kontrol, Notepad, dan Microsoft Store. Saat kosong, peluncur menampilkan yang terakhir dibuka dan folder Desktop, Dokumen, Unduhan, Gambar, Musik, dan Video. Ketik =1250000*12 untuk menghitung, Enter menyalin hasilnya. Baris terakhir membuka pencarian file di File Explorer atau pencarian web. Esc menutup peluncur. Peluncur juga ada di Pusat Kontrol, menu klik kanan pulau, dan menu tray.
+- **Pilih pemutar:** kalau ada beberapa aplikasi musik atau video sekaligus, pulau terbuka menulis "2 pemutar ▾" di samping nama pemutar. Klik untuk memilih. Pilihan Otomatis menampilkan yang sedang berputar.
+- **Tab Info di pemantau sistem (Ctrl+Alt+G):** nama prosesor, memori, kartu grafis, versi Windows, lama komputer menyala, baterai dengan perkiraan sisa waktu, dan sisa ruang tiap drive internal. Angka pemantau bisa diperbarui tiap 1, 2, atau 5 detik (Pengaturan, Pintasan).
+- **Pemberitahuan dari aplikasi lain:** di Pengaturan, Aktivitas, tiap aplikasi yang pernah mengirim pemberitahuan bisa diatur: tampil, riwayat saja, atau sembunyikan.
+- **Riwayat pemberitahuan (Ctrl+Alt+H):** pemberitahuan dengan judul sama dikelompokkan, misalnya "3×". Klik jumlahnya untuk membuka kelompok. Klik kanan kelompok untuk menghapus semuanya.
+- **Mode presentasi:** saat Windows dalam mode presentasi, misalnya PowerPoint sedang tayang, pemberitahuan kecil ditahan seperti Jangan Ganggu. Bisa dimatikan di Pengaturan, Pintasan.
+- **Aktivitas selesai dan sematan (Ctrl+Alt+A):** timer, stopwatch, unduhan, dan aktivitasmu yang selesai tampil di bawah "Selesai hari ini". Klik lingkaran sebuah aktivitas untuk menyematkannya, supaya selalu tampil duluan dan mengisi gelembung.
+- **Pintasan sendiri:** di Pengaturan, Pintasan, huruf tiap tombol pintas Ctrl+Alt bisa diganti. Kalau huruf itu sudah dipakai tindakan lain atau aplikasi lain, ByteIsland memberi tahu. Klik tengah pada pulau juga bisa diatur.
+- **Pembaruan:** setelah "Periksa sekarang" menemukan versi baru, catatan rilisnya tampil di bawahnya. Setelah memperbarui, versi sebelumnya disimpan sebagai `ByteIsland.prev.exe` dan bisa dipakai lagi dari Pengaturan, Umum, Versi sebelumnya.
+
 ## Cara menjalankan
 
 1. Salin `ByteIsland.exe` ke folder yang tetap, misalnya `Dokumen\ByteIsland`. Tidak perlu instal apa pun.
@@ -177,6 +189,7 @@ Kalau nanti `ByteIsland.exe` dipindah ke folder lain, cukup jalankan sekali dari
 - Pembaruan sekali klik hanya mengambil file dari halaman rilis ByteIsland sendiri di GitHub, dan memeriksa bahwa isinya memang ByteIsland versi yang dimaksud. ByteIsland lama sempat disimpan sebagai ByteIsland.old.exe lalu dihapus otomatis.
 - Unduhan dibaca dari folder Unduhan milikmu, dan tangkapan layar dari folder Gambar > Tangkapan layar. File yang dipindah atau disalin dari tempat lain ke folder Unduhan tidak dianggap unduhan.
 - Kalau memakai dua monitor, pulau hanya bersembunyi atau menyingkir karena jendela di layar tempat pulau berada.
+- Peluncur hanya membaca daftar pintasan di menu Start komputermu. Daftar yang terakhir dibuka disimpan di pengaturanmu. Keterangan perangkat di pemantau dibaca dari Windows dan tidak dikirim ke mana pun.
 - Pengaturan disimpan di `%APPDATA%\ByteIsland\settings.json`. Kalau terjadi galat, catatannya ada di `%APPDATA%\ByteIsland\log.txt`.
 - Dulu aplikasi ini bernama Byte. Saat pertama dijalankan, ByteIsland menyalin pengaturan dari `%APPDATA%\Byte` kalau ada, tanpa menghapus folder itu. Byte dan ByteIsland tidak bisa berjalan bersamaan, jadi keluar dulu dari Byte.
 - Pop-up volume bawaan Windows tetap muncul juga. ByteIsland tidak mematikannya.

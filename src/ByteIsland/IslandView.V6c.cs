@@ -96,6 +96,14 @@ public partial class IslandView
                 var (path, fill) = n.Glyph != null ? (n.Glyph, false) : ActIcons.TryGetValue(n.Icon, out var ic) ? ic : ActIcons["bell"];
                 var c = n.Color != null ? HexOr(n.Color, Violet) : Violet;
                 Action? act = n.ActionUrl is { } u && n.ActionLabel != null ? () => OpenUri(u) : null;
+                // 7.0: aturan per sumber. "hide" dibuang, "quiet" hanya masuk riwayat.
+                string rule = SourceRule(n.Source);
+                if (rule == "hide") continue;
+                if (rule == "quiet")
+                {
+                    LogNotice(n.Title, n.Sub + (n.Source.Length > 0 ? (n.Sub.Length > 0 ? " · " : "") + n.Source : ""), c, fill ? path : null, fill ? null : path, act);
+                    continue;
+                }
                 ShowNotice(n.Title, n.Sub + (n.Source.Length > 0 ? (n.Sub.Length > 0 ? " · " : "") + n.Source : ""), c, fill ? path : null, fill ? null : path, null, act != null ? n.ActionLabel : null, act, n.Seconds, priority: n.Priority);
             }
         var after = string.Join("|", _ext.Select(a => a.Id + a.Title + a.Sub + a.Progress));
@@ -130,6 +138,8 @@ public partial class IslandView
 
     // ---------------- Berbagi dengan Byte Bar ----------------
     /// <summary>Tulis gaya pulau dan daftar aktivitas ke %APPDATA%\ByteShared, hanya kalau berubah.</summary>
+    private string? _sharedState;
+
     private void ShareWithByteBar()
     {
         if (!Settings.Current.ShareWithByteBar) return;
@@ -145,6 +155,15 @@ public partial class IslandView
             ["corner"] = s.Corner, ["language"] = L.En ? "en" : "id",
         }.ToJsonString(SharedJson);
         if (theme != _sharedTheme) { _sharedTheme = theme; ActivityApi.WriteShared("theme.json", theme); }
+        // 7.0: keadaan bersama (Jangan Ganggu, fokus, tombol pintas) untuk Byte Bar, hanya ditulis kalau berubah.
+        var keys = new JsonObject();
+        foreach (var h in Services.Hotkey.Actions) keys[h.Key] = Services.Hotkey.Text(h.Key);
+        var state = new JsonObject
+        {
+            ["format"] = 1, ["app"] = "ByteIsland", ["version"] = UpdateChecker.Current,
+            ["quiet"] = Quiet, ["focus"] = TimerRunning && _timerKind == TimerKind.Focus, ["shortcuts"] = keys,
+        }.ToJsonString(SharedJson);
+        if (state != _sharedState) { _sharedState = state; ActivityApi.WriteShared("state.json", state); }
         var arr = new JsonArray();
         foreach (var a in CurrentActivities().Take(12))
             arr.Add(new JsonObject
