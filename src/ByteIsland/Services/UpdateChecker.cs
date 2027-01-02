@@ -13,7 +13,7 @@ namespace ByteIsland.Services;
 /// </summary>
 public static class UpdateChecker
 {
-    public const string Current = "6.0.1";
+    public const string Current = "6.0.2";
     public const string ReleasesPage = "https://github.com/ferlindrarain-bit/ByteIsland/releases/latest";
     private const string Api = "https://api.github.com/repos/ferlindrarain-bit/ByteIsland/releases/latest";
     private const string RepoPrefix = "https://github.com/ferlindrarain-bit/ByteIsland/";

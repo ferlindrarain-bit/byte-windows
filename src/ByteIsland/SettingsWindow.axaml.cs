@@ -21,7 +21,7 @@ public partial class SettingsWindow : Window
 {
     public const string Version = UpdateChecker.Current;
     /// <summary>Tanggal rilis versi ini.</summary>
-    public static string ReleaseDate => L.T("1 Januari 2027", "January 1, 2027");
+    public static string ReleaseDate => L.T("2 Januari 2027", "January 2, 2027");
 
     /// <summary>Dipanggil saat pengguna ingin melihat contoh sapaan pulau.</summary>
     public Action? OnTryIsland { get; set; }

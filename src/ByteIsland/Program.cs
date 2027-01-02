@@ -13,7 +13,7 @@ internal static class Program
     private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
 #endif
 
-    // Sejak 6.0.1 namanya ByteIsland. Kalau yang masih berjalan ternyata Byte lama,
+    // Sejak 6.0.2 namanya ByteIsland. Kalau yang masih berjalan ternyata Byte lama,
     // beri tahu supaya ByteIsland tidak tampak diam saja.
     private static void TellOldByteRunning()
     {

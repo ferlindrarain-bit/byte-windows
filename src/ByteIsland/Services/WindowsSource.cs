@@ -286,6 +286,7 @@ public sealed class WindowsSource : ISystemSource
                 {
                     var (fs, covered) = CheckForeground();
                     if (fs != _fullscreen) { _fullscreen = fs; Post(() => FullscreenChanged?.Invoke(fs)); }
+                    covered = SteadyCovered(covered);
                     if (covered != _topCovered) { _topCovered = covered; Post(() => TopCoveredChanged?.Invoke(covered)); }
                 }
                 catch { }
@@ -777,12 +778,36 @@ public sealed class WindowsSource : ISystemSource
         return new BatteryInfo(has, pct, has && charging, plugged, left);
     }
 
+    // Penjaga terakhir: kalau keadaan menyingkir berganti terlalu sering, pulau tidak ikut berkedip.
+    private readonly System.Collections.Generic.Queue<DateTime> _coverFlips = new();
+    private DateTime _coverHoldUntil;
+    private IntPtr _coverFg;
+    private bool _lastRaw;
+
+    /// <summary>
+    /// Kalau pulau sudah 4 kali berganti antara tampil dan menyingkir dalam 20 detik untuk jendela yang sama,
+    /// tahan pulau tetap menyingkir selama 30 detik, selama jendela itu masih menempel di atas layar. Lebih baik diam di pinggir daripada muncul dan hilang terus.
+    /// </summary>
+    private bool SteadyCovered(bool covered)
+    {
+        var now = DateTime.UtcNow;
+        var fg = Native.GetForegroundWindow();
+        if (fg != _coverFg) { _coverFg = fg; _coverFlips.Clear(); _coverHoldUntil = default; }
+        if (now < _coverHoldUntil && _lastRaw) return true;
+        if (covered == _topCovered) return covered;
+        while (_coverFlips.Count > 0 && now - _coverFlips.Peek() > TimeSpan.FromSeconds(20)) _coverFlips.Dequeue();
+        _coverFlips.Enqueue(now);
+        if (_coverFlips.Count >= 4) { _coverFlips.Clear(); _coverHoldUntil = now.AddSeconds(30); return true; }
+        return covered;
+    }
+
     /// <summary>
     /// Cek jendela aktif: layar penuh (pulau disembunyikan), atau menutupi bagian atas layar
     /// di bawah pulau, misalnya browser yang dimaksimalkan dengan deretan tab (pulau menyingkir).
     /// </summary>
     private (bool fullscreen, bool topCovered) CheckForeground()
     {
+        _lastRaw = false;
         var fg = Native.GetForegroundWindow();
         if (fg == IntPtr.Zero || fg == OwnWindow || fg == Native.GetShellWindow() || fg == Native.GetDesktopWindow())
             return (false, false);
@@ -804,6 +829,10 @@ public sealed class WindowsSource : ISystemSource
 
         bool fs = r.Left <= mi.rcMonitor.Left && r.Top <= mi.rcMonitor.Top &&
                   r.Right >= mi.rcMonitor.Right && r.Bottom >= mi.rcMonitor.Bottom;
+        // Jendela biasa yang dimaksimalkan (punya bilah judul) bukan layar penuh, walaupun tepinya sedikit
+        // melewati layar, misalnya saat bilah tugas disembunyikan otomatis. Pulau cukup menyingkir, tidak hilang.
+        if (fs && Native.IsZoomed(fg) && (Native.GetWindowLongPtr(fg, Native.GWL_STYLE).ToInt64() & Native.WS_CAPTION) == Native.WS_CAPTION)
+            fs = false;
 
         // Jendela yang bagian atasnya menempel ke atas layar dan melewati posisi pulau.
         var span = IslandSpan?.Invoke() ?? ((mi.rcMonitor.Left + mi.rcMonitor.Right) / 2 - 120,
@@ -812,6 +841,7 @@ public sealed class WindowsSource : ISystemSource
         bool overlaps = r.Left < span.right && r.Right > span.left;
         bool tall = r.Bottom - r.Top > 200;
         bool raw = !fs && nearTop && overlaps && tall;
+        _lastRaw = raw;
         // Mode pintar: pulau hanya menyingkir kalau di bagian atas jendela itu ada tab, tulisan, atau tombol.
         // Kalau hanya latar polos aplikasi, pulau tetap tampil.
         if (raw && Settings.Current.CoverMode != "always" && IslandRegion != null)

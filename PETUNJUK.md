@@ -1,4 +1,4 @@
-# ByteIsland untuk Windows (versi 6.0.1)
+# ByteIsland untuk Windows (versi 6.0.2)
 
 ByteIsland adalah pulau hitam kecil di tengah atas layar, mirip gaya dynamic island di ponsel.
 Pulaunya membesar dengan animasi halus saat ada sesuatu yang perlu kamu lihat, lalu mengecil lagi.

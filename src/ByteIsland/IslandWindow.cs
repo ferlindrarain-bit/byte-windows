@@ -48,6 +48,7 @@ public sealed class IslandWindow : Window
         _view.Settled += () => { UpdateRegion(); FineTimer(false); };
         _view.AnimationStarted += () => FineTimer(true);
         _view.TargetChanged += OnTargetChanged;
+        _view.RestChanged += UpdateSense;
         _view.CursorInsidePill = CursorInsidePill;
         _view.MoveBy = OnDragMove;
         // 6.0: setelah tidur, letakkan ulang pulau (layar bisa berubah saat komputer tidur).
@@ -139,6 +140,7 @@ public sealed class IslandWindow : Window
         int shift = (int)Math.Round(_offset * s);
         Position = new PixelPoint(b.X + shift + (int)Math.Round((b.Width - WinW * _scale * s) / 2), b.Y + (int)Math.Round(_gap * s));
         _posX = Position.X; _posY = Position.Y; _monTop = b.Y;
+        UpdateSense();
         int mid = b.X + shift + b.Width / 2, half = (int)Math.Round(175 * s * _scale);
         _spanL = mid - half; _spanR = mid + half;
     }
@@ -198,8 +200,35 @@ public sealed class IslandWindow : Window
     public (int left, int right) ScreenSpan => (_spanL, _spanR);
 
     /// <summary>Kotak pulau yang terlihat, dalam piksel layar, plus atas layar. Dipakai untuk melihat apa yang ada di sekitarnya.</summary>
-    public (int left, int top, int right, int bottom, int screenTop) RegionScreen => (_posX + _rx1, _posY + _ry1, _posX + _rx2, _posY + _ry2, _monTop);
+    /// Selalu kotak pulau kecil saat diam, bukan ukuran pulau saat ini: kalau pulau mengecil karena menyingkir,
+    /// tempat yang dilihat tetap sama, jadi pulau tidak muncul dan hilang bergantian.
+    public (int left, int top, int right, int bottom, int screenTop) RegionScreen
+    {
+        get
+        {
+            int cx = _posX + _senseCx, l = _senseL, r = _senseR;
+            if (_senseCx <= 0 || l <= 0) return (_posX + _rx1, _posY + _ry1, _posX + _rx2, _posY + _ry2, _monTop);
+            return (cx - l, _posY + _senseTop, cx + r, _posY + _senseTop + _senseH, _monTop);
+        }
+    }
     private volatile int _posX, _posY, _monTop, _rx1, _ry1, _rx2, _ry2;
+    private volatile int _senseCx, _senseL, _senseR, _senseTop, _senseH;
+
+    /// <summary>Hitung ulang kotak pulau kecil saat diam, dalam piksel relatif terhadap jendela.</summary>
+    private void UpdateSense()
+    {
+        double s = RenderScaling;
+        if (s <= 0 || Bounds.Width <= 0) return;
+        double half = (_view.RestW / 2 + 2) * _scale;
+        // Gelembung aktivitas ada di kanan pulau; ikut dihitung supaya tidak terbaca sebagai isi aplikasi.
+        double bub = _view.BubbleExtent * _scale;
+        var top = _view.TranslatePoint(new Point(0, _view.PillRect.Top), this)?.Y ?? 0;
+        _senseL = (int)Math.Ceiling(half * s);
+        _senseR = (int)Math.Ceiling((half + bub) * s);
+        _senseTop = (int)Math.Floor(Math.Max(0, top - 2) * s);
+        _senseH = (int)Math.Ceiling((IslandView.RestH + 4) * _scale * s);
+        _senseCx = (int)Math.Round(Bounds.Width / 2 * s);
+    }
     private volatile int _spanL, _spanR;
 
     private bool? CursorInsidePill(double slackDip)

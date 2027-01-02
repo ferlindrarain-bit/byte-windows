@@ -734,8 +734,18 @@ public partial class IslandView : UserControl
         bool clockLeft = !hasMedia && batt && !wx && !leftDate;
         CompactClock.HorizontalAlignment = clockLeft ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Center;
         CompactClock.Margin = clockLeft ? new Thickness(18, 0, 0, 0) : new Thickness(0);
+        if (Math.Abs(w - RestW) > 0.5) { RestW = w; RestChanged?.Invoke(); }
         Show(CompactLayer, w, CompactH, CompactR);
     }
+
+    /// <summary>
+    /// Lebar pulau kecil saat diam (tanpa hover, pemberitahuan, atau mode menyingkir). Dipakai untuk
+    /// melihat isi di samping pulau di tempat yang sama, apa pun bentuk pulau saat itu. Kalau tempatnya
+    /// ikut bergeser saat pulau menyingkir, pulau bisa muncul dan hilang berulang.
+    /// </summary>
+    public double RestW { get; private set; } = 148;
+    public const double RestH = CompactH;
+    public event Action? RestChanged;
 
     private void Show(Grid layer, double w, double h, double r)
     {

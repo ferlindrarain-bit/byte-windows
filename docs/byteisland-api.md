@@ -11,7 +11,7 @@ Bisa dimatikan di Pengaturan, Aktivitas, "Terima dari aplikasi lain".
 | `%APPDATA%\ByteIsland\activities\` | Satu file per aktivitas, misalnya `build.json`. Aktivitas tampil selama filenya ada, atau sampai waktu `expires`. |
 | `%APPDATA%\ByteIsland\notices\` | Pemberitahuan sekali tampil. ByteIsland membaca filenya, menampilkannya, lalu menghapusnya. |
 
-Sebelum versi 6.0.1 aplikasi ini bernama Byte. Folder lama `%APPDATA%\Byte\activities\` dan `%APPDATA%\Byte\notices\` tetap dibaca, jadi aplikasi atau skrip yang sudah menulis ke sana tidak perlu diubah.
+Sebelum versi 6.0.2 aplikasi ini bernama Byte. Folder lama `%APPDATA%\Byte\activities\` dan `%APPDATA%\Byte\notices\` tetap dibaca, jadi aplikasi atau skrip yang sudah menulis ke sana tidak perlu diubah.
 
 ByteIsland memeriksa kedua folder tiap 2 detik. Tulis file ke nama sementara dulu lalu ganti namanya (misalnya `build.json.tmp` ke `build.json`), supaya ByteIsland tidak membaca file setengah jadi. File lebih dari 16 KB diabaikan. Paling banyak 12 aktivitas dan 5 pemberitahuan sekali baca.
 

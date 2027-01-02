@@ -1,6 +1,6 @@
 # Format pertukaran ByteIsland dan Byte Bar (versi 1)
 
-Dokumen ini untuk Byte Bar (aplikasi taskbar) dan siapa pun yang ingin memakai gaya dan aktivitas ByteIsland (dulu bernama Byte). Kolom "app" berisi "ByteIsland" sejak 6.0.1, sebelumnya "Byte". ByteIsland 6.0 sudah menulis dan membaca semua file di bawah ini. ByteIsland tetap jalan sendiri tanpa Byte Bar, dan Byte Bar sebaiknya juga tetap jalan kalau file-file ini tidak ada.
+Dokumen ini untuk Byte Bar (aplikasi taskbar) dan siapa pun yang ingin memakai gaya dan aktivitas ByteIsland (dulu bernama Byte). Kolom "app" berisi "ByteIsland" sejak 6.0.2, sebelumnya "Byte". ByteIsland 6.0 sudah menulis dan membaca semua file di bawah ini. ByteIsland tetap jalan sendiri tanpa Byte Bar, dan Byte Bar sebaiknya juga tetap jalan kalau file-file ini tidak ada.
 
 Semua file UTF-8, JSON, dan ditulis atomik: tulis ke `nama.tmp` dulu, lalu ganti nama. Pembaca sebaiknya membuka file dengan berbagi baca dan tulis, mengabaikan kolom yang tidak dikenal, dan mengabaikan file yang rusak.
 
@@ -16,7 +16,7 @@ Ditulis saat gaya berubah, termasuk saat gaya malam berganti otomatis.
 {
   "format": 1,
   "app": "ByteIsland",
-  "version": "6.0.1",
+  "version": "6.0.2",
   "theme": "glass",
   "fill": "#24262E",
   "fill2": "#08090D",
@@ -60,7 +60,7 @@ Ditulis saat daftar berubah, paling sering tiap 10 detik kalau hanya kemajuannya
 
 ## 2. Dari Byte Bar ke ByteIsland: `%APPDATA%\ByteIsland\activities\` dan `%APPDATA%\ByteIsland\notices\`
 
-Byte Bar bisa menampilkan aktivitas dan pemberitahuan di pulau dengan menaruh file di dua folder ini. Sebelum versi 6.0.1 aplikasi pulau bernama Byte, dan folder lama `%APPDATA%\Byte\activities\` dan `%APPDATA%\Byte\notices\` tetap dibaca, jadi Byte Bar 3.1.0 tetap tersambung tanpa perubahan. Supaya Byte Bar 3.1.0 tahu pulau terpasang, ByteIsland membuat folder `%APPDATA%\Byte` itu kalau belum ada (hanya saat berbagi dengan Byte Bar dan API menyala). Formatnya ada di `byteisland-api.md`. Pakai `"source": "Byte Bar"` supaya pengguna tahu asalnya, dan `id` dengan awalan `bytebar-` supaya tidak bentrok.
+Byte Bar bisa menampilkan aktivitas dan pemberitahuan di pulau dengan menaruh file di dua folder ini. Sebelum versi 6.0.2 aplikasi pulau bernama Byte, dan folder lama `%APPDATA%\Byte\activities\` dan `%APPDATA%\Byte\notices\` tetap dibaca, jadi Byte Bar 3.1.0 tetap tersambung tanpa perubahan. Supaya Byte Bar 3.1.0 tahu pulau terpasang, ByteIsland membuat folder `%APPDATA%\Byte` itu kalau belum ada (hanya saat berbagi dengan Byte Bar dan API menyala). Formatnya ada di `byteisland-api.md`. Pakai `"source": "Byte Bar"` supaya pengguna tahu asalnya, dan `id` dengan awalan `bytebar-` supaya tidak bentrok.
 
 Contoh aktivitas dari Byte Bar:
 

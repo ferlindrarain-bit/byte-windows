@@ -98,7 +98,7 @@ Klik kanan ikon ByteIsland di dekat jam, lalu pilih **Pengaturan…**. Atur ukur
 2. Buka zip-nya, lalu pindahkan `ByteIsland.exe` ke folder yang tetap, misalnya Dokumen.
 3. Klik dua kali `ByteIsland.exe`. Pulau langsung muncul di tengah atas layar dan menyapamu.
 
-**Dulu bernama Byte.** Sejak 6.0.1 aplikasi ini bernama ByteIsland. Kalau kamu memakai Byte, keluar dulu dari Byte, lalu jalankan `ByteIsland.exe`. Pengaturanmu disalin otomatis, dan "Mulai bersama Windows" ikut pindah. Byte versi lama hanya membuka halaman rilis saat ada versi baru, jadi unduh ByteIsland sekali secara manual.
+**Dulu bernama Byte.** Sejak 6.0.2 aplikasi ini bernama ByteIsland. Kalau kamu memakai Byte, keluar dulu dari Byte, lalu jalankan `ByteIsland.exe`. Pengaturanmu disalin otomatis, dan "Mulai bersama Windows" ikut pindah. Byte versi lama hanya membuka halaman rilis saat ada versi baru, jadi unduh ByteIsland sekali secara manual.
 
 Windows mungkin menampilkan layar "Windows protected your PC" karena ByteIsland belum ditandatangani secara digital. Pilih **More info**, lalu **Run anyway**.
 
